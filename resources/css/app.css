@@ -1,0 +1,5 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {body{font-family:ui-sans-serif,system-ui,sans-serif}h1{@apply text-2xl font-semibold text-emerald-950 mb-3}label{@apply block text-sm}input,select,textarea{@apply block w-full border border-slate-200 rounded-lg px-3 py-2 mt-1 bg-white}input[type=checkbox]{@apply accent-emerald-700}th{@apply text-left text-xs uppercase tracking-wide text-slate-400 bg-slate-50 px-4 py-3 whitespace-nowrap}td{@apply border-t border-slate-100 text-sm px-4 py-3 whitespace-nowrap}button,a,input,select,textarea{@apply focus-visible:outline-emerald-600}}
+@layer components {.panel{@apply bg-white border border-slate-200 rounded-xl p-6}.btn{@apply inline-flex items-center justify-center border border-slate-200 bg-white rounded-lg px-4 py-2 text-sm hover:bg-slate-50}.primary{@apply bg-emerald-800 border-emerald-800 text-white hover:bg-emerald-900}.nav{@apply px-3 py-3 rounded-lg text-sm text-slate-500 hover:bg-emerald-50 hover:text-emerald-800}}

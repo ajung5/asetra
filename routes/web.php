@@ -1,0 +1,38 @@
+<?php
+
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AssetController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BastController;
+use App\Http\Middleware\ActiveAccount;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'form'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+});
+Route::middleware(['auth', ActiveAccount::class])->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/', [AssetController::class, 'index'])->name('dashboard');
+    Route::get('/assets', [AssetController::class, 'index'])->name('assets.index');
+    Route::get('/assets/create', [AssetController::class, 'create'])->name('assets.create');
+    Route::post('/assets', [AssetController::class, 'save'])->name('assets.store');
+    Route::get('/assets/export', [AssetController::class, 'export'])->name('assets.export');
+    Route::post('/labels', [AssetController::class, 'labels'])->name('assets.labels');
+    Route::get('/assets/{asset}', [AssetController::class, 'show'])->name('assets.show');
+    Route::get('/assets/{asset}/edit', [AssetController::class, 'edit'])->name('assets.edit');
+    Route::put('/assets/{asset}', [AssetController::class, 'save'])->name('assets.update');
+    Route::get('/track/{uuid}', [AssetController::class, 'track'])->name('track');
+    Route::get('/assets/{asset}/bast', [BastController::class, 'create'])->name('basts.create');
+    Route::get('/basts', [BastController::class, 'index'])->name('basts.index');
+    Route::post('/basts', [BastController::class, 'store'])->name('basts.store');
+    Route::get('/basts/{bast}', [BastController::class, 'show'])->name('basts.show');
+    Route::post('/basts/{bast}/approve', [BastController::class, 'approve'])->name('basts.approve');
+    Route::post('/basts/{bast}/cancel', [BastController::class, 'cancel'])->name('basts.cancel');
+    Route::get('/basts/{bast}/pdf', [BastController::class, 'pdf'])->name('basts.pdf');
+    Route::get('/admin', [AdminController::class, 'index'])->name('admin');
+    Route::post('/admin/users', [AdminController::class, 'user'])->name('admin.user');
+    Route::post('/admin/opds', [AdminController::class, 'opd'])->name('admin.opd');
+    Route::get('/profile', [AdminController::class, 'profile'])->name('profile');
+    Route::put('/profile',[AdminController::class, 'password'])->name('profile.password');
+});

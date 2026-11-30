@@ -1,0 +1,142 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Controllers\AssetController;
+use App\Models\Asset;
+use App\Models\AssetHistory;
+use App\Models\Bast;
+use App\Models\Opd;
+use App\Models\User;
+use App\Services\BastWorkflow;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class InventoryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function fixture(): array
+    {
+        $o = Opd::create(['name' => 'Dinas Komunikasi dan Informatika', 'address' => 'Jalan Mayjen Soetoyo Nomor 46, Subang, Jawa Barat 41211', 'phone' => 'Telepon (0260) 411318, Faksimile (0260) 411318']);
+        $people = [];
+        foreach (['manager' => 'Ratna Wulandari', 'holder' => 'Rizky Pratama', 'responsible' => 'Hendra Saputra'] as $f => $n) {
+            $people[] = User::create(['name' => $n, 'email' => $f.'@example.test', 'password' => 'TestingPassword123', 'role' => 'user', 'functions' => [$f], 'opd_id' => $o->id, 'active' => true, 'nip' => '198001012006041001', 'position' => ['manager' => 'Pengelola Aset', 'holder' => 'Pengguna Aset', 'responsible' => 'Penanggung Jawab Aset'][$f]]);
+        }
+        $a = Asset::create(['uuid' => (string) Str::uuid(), 'inventory_id' => 'INV-001', 'code' => '1.3.2.06.02.01.022', 'name' => 'Handy Talky', 'category' => 'Komunikasi', 'brand' => 'Hytera', 'model' => 'PNC 380 Pro', 'serial' => 'DEMO-SN-001', 'imei' => 'DEMO-IMEI', 'acquired_at' => '2025-01-12', 'price' => 5000000, 'condition' => 'Baik', 'location' => 'Ruang Persandian', 'opd_id' => $o->id, 'unit' => 'Unit', 'accessories' => "Charger\nBaterai\nBeltclip HT\nTali gantungan\nKartu SIM"]);
+
+        return [$a, ...$people];
+    }
+
+    private function data($a, $m, $u, $p, $type = 'handover', $number = 'BAST/001/2026'): array
+    {
+        return ['asset_id' => $a->id, 'manager_id' => $m->id, 'user_id' => $u->id, 'responsible_id' => $p->id, 'number' => $number, 'type' => $type, 'occurred_at' => '2026-06-02'];
+    }
+
+    public function test_three_approvals_then_return_and_immutable_snapshot(): void
+    {
+        [$a,$m,$u,$p] = $this->fixture();
+        $s = app(BastWorkflow::class);
+        $b = $s->create($m, $this->data($a, $m, $u, $p));
+        $s->approve($m, $b);
+        $s->approve($u, $b);
+        $this->assertNull($a->fresh()->holder_id);
+        $s->approve($p, $b);
+        $this->assertEquals($u->id, $a->fresh()->holder_id);
+        $u->update(['name' => 'Nama baru']);
+        $this->assertEquals('Rizky Pratama', $b->fresh()->snapshot['user']['name']);
+        $pdf = $this->actingAs($m)->get(route('basts.pdf', $b));
+        $pdf->assertOk();
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
+        if (getenv('ASETRA_RENDER_SAMPLES')) {
+            file_put_contents('/tmp/asetra-handover.pdf', $pdf->getContent());
+        }
+        $ret = $s->create($m, $this->data($a->fresh(), $m, $u, $p, 'return', 'BAST/002/2026'));
+        foreach ([$m, $u, $p] as $person) {
+            $s->approve($person, $ret);
+        }$this->assertNull($a->fresh()->holder_id);
+        $this->assertSame(2, AssetHistory::count());
+        $res = $this->actingAs($m)->get(route('basts.pdf', $ret))->assertOk();
+        if (getenv('ASETRA_RENDER_SAMPLES')) {
+            file_put_contents('/tmp/asetra-return.pdf', $res->getContent());
+        }
+    }
+
+    public function test_duplicate_pending_and_invalid_return_are_rejected(): void
+    {
+        [$a,$m,$u,$p] = $this->fixture();
+        $this->actingAs($m)->post(route('basts.store'), $this->data($a, $m, $u, $p, 'return'))->assertStatus(422);
+        $this->post(route('basts.store'), $this->data($a, $m, $u, $p))->assertRedirect();
+        $this->post(route('basts.store'), $this->data($a, $m, $u, $p, 'handover', 'BAST/2'))->assertSessionHasErrors('asset_id');
+        $this->assertSame(1, Bast::count());
+    }
+
+    public function test_cross_opd_and_user_write_are_blocked(): void
+    {
+        [$a,$m,$u,$p] = $this->fixture();
+        $this->actingAs($u)->get(route('assets.show', $a))->assertForbidden();
+        $this->get(route('assets.create'))->assertForbidden();
+        $o = Opd::create(['name' => 'Lain', 'address' => 'Alamat']);
+        $m->update(['opd_id' => $o->id]);
+        $this->actingAs($m)->get(route('assets.show', $a))->assertForbidden();
+        $this->post(route('assets.labels'), ['ids' => [$a->id]])->assertForbidden();
+        $this->get(route('track', $a->uuid))->assertForbidden();
+    }
+
+    public function test_pages_filters_sort_labels_and_admin(): void
+    {
+        [$a,$m,$u,$p] = $this->fixture();
+        $m->update(['role' => 'admin']);
+        foreach (['dashboard', 'assets.index', 'assets.create', 'basts.index', 'admin', 'profile'] as $route) {
+            $this->actingAs($m)->get(route($route))->assertOk();
+        }$this->get(route('assets.show', $a))->assertOk();
+        $this->get(route('assets.edit', $a))->assertOk();
+        $this->get(route('basts.create', $a))->assertOk();
+        $this->post(route('assets.labels'), ['ids' => [$a->id]])->assertOk()->assertSee('50mm', false);
+        foreach (AssetController::FIELDS as $field) {
+            $this->get(route('assets.index', ['sort' => $field, 'dir' => 'asc', 'per_page' => 25]))->assertOk();
+        }$this->get(route('assets.index', ['q' => 'no-match']))->assertSee('Tidak ada aset sesuai filter.');
+        $this->get(route('assets.export'))->assertOk();
+    }
+
+    public function test_only_assigned_accounts_approve_and_cancel_preserves_asset(): void
+    {
+        [$a,$m,$u,$p] = $this->fixture();
+        $b = app(BastWorkflow::class)->create($m, $this->data($a, $m, $u, $p));
+        $admin = User::create(['name' => 'Admin', 'email' => 'admin@example.test', 'password' => 'TestingPassword123', 'role' => 'admin', 'active' => true]);
+        $this->actingAs($admin)->post(route('basts.approve', $b), ['confirmation' => 1])->assertForbidden();
+        $this->actingAs($u)->post(route('basts.cancel', $b), ['reason' => 'Salah dokumen'])->assertForbidden();
+        $this->actingAs($m)->post(route('basts.approve', $b), ['confirmation' => 1])->assertRedirect();
+        $this->post(route('basts.approve', $b), ['confirmation' => 1])->assertStatus(422);
+        $this->post(route('basts.cancel', $b), ['reason' => 'Koreksi dokumen'])->assertRedirect();
+        $this->assertEquals('cancelled', $b->fresh()->status);
+        $this->assertNull($a->fresh()->holder_id);
+        $this->assertNull($b->fresh()->pending_asset_id);
+    }
+
+    public function test_math_captcha_is_one_use_and_account_login_works(): void
+    {
+        [$a,$m] = $this->fixture();
+        $this->get('/login')->assertOk();
+        $this->withSession(['captcha_answer' => '5'])->post('/login', ['email' => $m->email, 'password' => 'TestingPassword123', 'captcha' => '6'])->assertSessionHasErrors('captcha');
+        $this->withSession(['captcha_answer' => '5'])->post('/login', ['email' => $m->email, 'password' => 'TestingPassword123', 'captcha' => '5'])->assertRedirect('/');
+        $this->assertAuthenticatedAs($m);
+        $this->post('/logout')->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
+    public function test_asset_write_validation_and_history(): void
+    {
+        [$a,$m] = $this->fixture();
+        $data = $a->only(AssetController::FIELDS);
+        unset($data['holder_id'],$data['archived']);
+        $data['acquired_at'] = '2025-01-12';
+        $data['inventory_id'] = 'INV-002';
+        $data['serial'] = 'DEMO-SN-002';
+        $this->actingAs($m)->post(route('assets.store'),$data)->assertRedirect();
+        $this->assertDatabaseHas('assets',['inventory_id' => 'INV-002', 'holder_id' => null]);
+        $this->assertSame(1,AssetHistory::count());
+        $this->post(route('assets.store'),$data)->assertSessionHasErrors(['inventory_id', 'serial']);
+    }
+}

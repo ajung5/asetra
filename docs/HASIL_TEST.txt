@@ -1,0 +1,16 @@
+
+   PASS  Tests\Feature\ExampleTest
+  ✓ the application returns a successful response                        0.13s  
+
+   PASS  Tests\Feature\InventoryTest
+  ✓ three approvals then return and immutable snapshot                   0.61s  
+  ✓ duplicate pending and invalid return are rejected                    0.23s  
+  ✓ cross opd and user write are blocked                                 0.02s  
+  ✓ pages filters sort labels and admin                                  0.18s  
+  ✓ only assigned accounts approve and cancel preserves asset            0.13s  
+  ✓ math captcha is one use and account login works                      0.02s  
+  ✓ asset write validation and history                                   0.02s  
+
+  Tests:    8 passed (79 assertions)
+  Duration: 1.37s
+
