@@ -115,3 +115,13 @@ Meliputi alur tiga persetujuan/return, snapshot tetap, PDF, akses lintas OPD, pe
 - `public/images/subang.jpg`: lambang diambil dari PDF referensi pengguna, hanya untuk kop instansi tersebut.
 
 Dependensi `vendor` dan `node_modules` tidak disertakan. Versi terkunci di composer.lock dan package-lock.json. Tidak ada kredensial, database berisi data, atau cache sesi yang dikemas.
+
+## Dummy data untuk pengujian
+
+Seeder opsional `DemoInventorySeeder` menyiapkan 3 OPD, 36 akun non-admin (6 pengguna + 3 pengelola + 3 penanggung jawab per OPD), 30 aset, dan 30 BAST serah terima selesai. Diskominfo bawaan dipakai ulang. Seeder hanya berjalan pada environment lokal/testing, aman diulang, dan tidak mereset akun admin maupun data yang telah dibuat.
+
+```bash
+php artisan db:seed --class=DemoInventorySeeder
+```
+
+Lihat [panduan dummy data dan akun login](docs/DUMMY_DATA.md) untuk password demo, pola email, serta alur pengujian pengembalian.
