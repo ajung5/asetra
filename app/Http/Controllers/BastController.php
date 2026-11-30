@@ -20,7 +20,7 @@ class BastController extends Controller
             $q->where(fn ($q) => $q->where('manager_id', $u->id)->orWhere('user_id', $u->id)->orWhere('responsible_id', $u->id));
         }
 
-return view('basts.index', ['basts' => $q->latest()->paginate(10)]);
+        return view('basts.index', ['basts' => $q->latest()->paginate(10)]);
     }
 
     public function create(Request $r, Asset $asset)
@@ -61,10 +61,21 @@ return view('basts.index', ['basts' => $q->latest()->paginate(10)]);
         return back();
     }
 
+    public function preview(Request $r, Bast $bast)
+    {
+        Access::bast($r->user(), $bast);
+
+        return response()->view('basts.preview', compact('bast'))->header('Cache-Control', 'private, no-store');
+    }
+
     public function pdf(Request $r, Bast $bast)
     {
         Access::bast($r->user(), $bast);
 
-        return Pdf::loadView('basts.pdf', compact('bast'))->setPaper('a4')->download('BAST-'.$bast->id.'.pdf');
+        $pdf = Pdf::loadView('basts.pdf', compact('bast'))->setPaper('a4');
+        $filename = 'BAST-'.$bast->id.'.pdf';
+        $response = $r->boolean('download') ? $pdf->download($filename) : $pdf->stream($filename);
+
+        return $response->header('Cache-Control', 'private, no-store')->header('X-Content-Type-Options', 'nosniff');
     }
 }

@@ -29,10 +29,11 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::get('/basts/{bast}', [BastController::class, 'show'])->name('basts.show');
     Route::post('/basts/{bast}/approve', [BastController::class, 'approve'])->name('basts.approve');
     Route::post('/basts/{bast}/cancel', [BastController::class, 'cancel'])->name('basts.cancel');
+    Route::get('/basts/{bast}/preview', [BastController::class, 'preview'])->name('basts.preview');
     Route::get('/basts/{bast}/pdf', [BastController::class, 'pdf'])->name('basts.pdf');
     Route::get('/admin', [AdminController::class, 'index'])->name('admin');
     Route::post('/admin/users', [AdminController::class, 'user'])->name('admin.user');
     Route::post('/admin/opds', [AdminController::class, 'opd'])->name('admin.opd');
     Route::get('/profile', [AdminController::class, 'profile'])->name('profile');
-    Route::put('/profile',[AdminController::class, 'password'])->name('profile.password');
+    Route::put('/profile', [AdminController::class, 'password'])->name('profile.password');
 });

@@ -3,3 +3,17 @@
 @tailwind utilities;
 @layer base {body{font-family:ui-sans-serif,system-ui,sans-serif}h1{@apply text-2xl font-semibold text-emerald-950 mb-3}label{@apply block text-sm}input,select,textarea{@apply block w-full border border-slate-200 rounded-lg px-3 py-2 mt-1 bg-white}input[type=checkbox]{@apply accent-emerald-700}th{@apply text-left text-xs uppercase tracking-wide text-slate-400 bg-slate-50 px-4 py-3 whitespace-nowrap}td{@apply border-t border-slate-100 text-sm px-4 py-3 whitespace-nowrap}button,a,input,select,textarea{@apply focus-visible:outline-emerald-600}}
 @layer components {.panel{@apply bg-white border border-slate-200 rounded-xl p-6}.btn{@apply inline-flex items-center justify-center border border-slate-200 bg-white rounded-lg px-4 py-2 text-sm hover:bg-slate-50}.primary{@apply bg-emerald-800 border-emerald-800 text-white hover:bg-emerald-900}.nav{@apply px-3 py-3 rounded-lg text-sm text-slate-500 hover:bg-emerald-50 hover:text-emerald-800}}
+
+/* Local SVG components do not require icon fonts, CDN scripts, or initialization. */
+.app-icon{display:inline-block;width:20px;height:20px;flex-shrink:0;vertical-align:middle}
+.brand{display:inline-flex;align-items:center;gap:10px}
+.brand-mark{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;background:#065f46;color:white}
+.brand-mark .app-icon{width:26px;height:26px}
+.nav{display:flex;align-items:center;gap:10px}.btn{gap:8px}
+.asset-icon{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:9px;background:#ecfdf5;color:#52745f;flex-shrink:0}
+.asset-name{display:inline-flex;align-items:center;gap:10px}
+.stat-label{display:flex;align-items:center;gap:8px;margin-bottom:12px;color:#64748b}
+.preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.preview-toolbar p{overflow-wrap:anywhere}.preview-actions{display:flex;gap:8px;flex-wrap:wrap}
+.bast-pdf-frame{display:block;width:100%;height:78vh;min-height:440px;border:0;background:#e2e8f0}
+@media(max-width:640px){.preview-actions{width:100%}.preview-actions .btn{flex:1}.bast-pdf-frame{height:70vh;min-height:360px}}
