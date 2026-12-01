@@ -116,15 +116,21 @@ Meliputi alur tiga persetujuan/return, snapshot tetap, PDF, akses lintas OPD, pe
 
 Dependensi `vendor` dan `node_modules` tidak disertakan. Versi terkunci di composer.lock dan package-lock.json. Tidak ada kredensial, database berisi data, atau cache sesi yang dikemas.
 
-## Dummy data untuk pengujian
+## Pembersihan data demo lama
 
-Seeder opsional `DemoInventorySeeder` menyiapkan 3 OPD, 36 akun non-admin (6 pengguna + 3 pengelola + 3 penanggung jawab per OPD), 30 aset, dan 30 BAST serah terima selesai. Diskominfo bawaan dipakai ulang. Seeder hanya berjalan pada environment lokal/testing, aman diulang, dan tidak mereset akun admin maupun data yang telah dibuat.
+Seeder demo sudah dihapus. DatabaseSeeder hanya menyiapkan OPD Diskominfo; admin dibuat secara interaktif.
+
+Backup database dan hentikan akses aplikasi, termasuk worker, sebelum pembersihan. Jalankan:
 
 ```bash
-php artisan db:seed --class=DemoInventorySeeder
+php artisan asetra:purge-demo
+php artisan asetra:purge-demo --apply
+php artisan asetra:purge-demo
 ```
 
-Lihat [panduan dummy data dan akun login](docs/DUMMY_DATA.md) untuk password demo, pola email, serta alur pengujian pengembalian.
+Perintah pertama dan terakhir hanya preview. Opsi `--apply` menghapus permanen record dengan identitas demo lama beserta BAST, riwayat, audit dan sesi database terkait dalam satu transaksi. Admin dan OPD Diskominfo dipertahankan. Relasi campuran dengan data asli atau identitas ambigu membatalkan pembersihan. Record yang telah diubah hingga identitas utamanya hilang tidak dapat dikenali otomatis; periksa manual. Jangan gunakan `migrate:fresh` pada database berisi data asli.
+
+Tes: `php artisan test --filter=PurgeDemoDataTest`.
 
 ## Impor Excel (v1.1.0)
 
