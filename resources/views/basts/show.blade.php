@@ -40,16 +40,20 @@
                 @endif
     </div>
 
-    @if(auth()->user()->admin())
+    @include('basts.evidence')
+
+    @if(auth()->user()->admin() && $documents->isEmpty())
         <link rel="stylesheet" href="{{ asset('css/bast-management.css') }}?v={{ config('asetra.version') }}">
         <section class="panel mt-6">
             <h2 class="font-semibold text-xl">Penghapusan BAST</h2>
             <p class="text-sm text-slate-500 my-3">Penghapusan permanen hanya untuk Admin. Status pengguna aset disesuaikan jika diperlukan.</p>
             <button type="button" class="btn bast-danger" data-bast-open="bast-single-dialog">Hapus BAST</button>
-            <form method="post" action="{{ route('basts.destroy', $bast) }}">@csrf @method('DELETE')
+            <form method="post" action="{{ route('basts.destroy', $bast) }}">@csrf @method('DELETE')<input type="hidden" name="list_type" value="{{ $bast->type }}">
                 @include('basts.delete-dialog', ['dialogId'=>'bast-single-dialog', 'dialogTitle'=>'Hapus BAST '.$bast->number, 'phrase'=>'HAPUS BAST', 'message'=>'Dokumen dan riwayat terkait akan dihapus permanen. Penghapusan diblokir jika masih ada transaksi lanjutan yang bergantung pada BAST ini.'])
             </form>
         </section>
         <script src="{{ asset('js/bast-management.js') }}?v={{ config('asetra.version') }}" defer></script>
+    @elseif(auth()->user()->admin() && $documents->isNotEmpty())
+        <p class="panel mt-6 text-sm">Transaksi ini memiliki arsip bertanda tangan dan dilindungi dari penghapusan.</p>
     @endif
 @endsection

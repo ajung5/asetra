@@ -17,7 +17,8 @@
             <p class="text-xs text-slate-400 mt-1 mb-8">MANAJEMEN ASET OPD</p>
             <nav class="flex flex-wrap lg:flex-col gap-2"><a class="nav" href="{{ route('assets.index') }}"><x-icon
                         name="grid" /><span>Inventaris & dashboard</span></a><a class="nav"
-                    href="{{ route('basts.index') }}"><x-icon name="file" /><span>BAST & pengembalian</span></a>
+                    href="{{ route('basts.index') }}"><x-icon name="file" /><span>Serah Terima</span></a>
+                <a class="nav" href="{{ route('basts.returns') }}"><x-icon name="file" /><span>Pengembalian</span></a>
                 @if (auth()->user()->admin())
                     <span class="text-xs text-slate-400 mt-4">MASTER DATA</span><a
                         class="nav {{ request()->routeIs('admin.users.*') || (request()->routeIs('imports.*') && request()->route('kind') === 'users') ? 'bg-emerald-50 text-emerald-800' : '' }}"

@@ -1,4 +1,4 @@
-# Asetra v1.7.0
+# Asetra v1.7.1
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -300,3 +300,10 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Finalisasi wajib PDF gabungan persetujuan dan BA, nomor dokumen, tanggal, metode, petugas, kondisi, alasan; foto JPG/PNG wajib untuk pemusnahan. Batas 2 MB per file, disimpan base64 privat di DB secara transaksional, hash SHA-256 diverifikasi saat unduh; akses sesuai OPD dan peran. Simpan backup DB terenkripsi, batasi akses DB, sesuaikan PHP upload_max_filesize/post_max_size dan ukuran paket DB. Tidak ada pemindaian antivirus bawaan; lakukan pemeriksaan dokumen di lingkungan kerja.
 - Aset nonaktif tidak dapat diedit atau dibuatkan/disetujui BAST; penghapusan/reset BAST dilindungi pada aset nonaktif. QR tetap mengarah ke detail yang berotorisasi kecuali data salah yang benar-benar dihapus permanen. Tidak ada bulk delete/pemusnahan.
 - Migration additive: backup DB terlebih dahulu, jalankan `php artisan migrate` setelah source patch lulus pengujian, sebelum menggunakan aplikasi. Jangan gunakan migrate:fresh. Migration down menolak penghapusan skema bila ada riwayat lifecycle operasional; pemulihan harus melalui backup terverifikasi. Lifecycle management bukan pengganti prosedur BMD resmi.
+
+## v1.7.1 — Arsip BAST Bertanda Tangan & Laporan Transaksi
+
+- Menu Serah Terima (/basts, URL lama tetap kompatibel) dan Pengembalian (/pengembalian) memiliki daftar, filter tanggal kejadian, status persetujuan, status arsip, ringkasan, tren transaksi selesai 12 bulan, dan CSV masing-masing. Semua menggunakan scope akses BAST; statistik tidak mencampur kedua jenis. CSV mengikuti filter, bukan pagination.
+- Arsip PDF TTE atau scan tanda tangan basah baru dapat diunggah setelah status completed dan seluruh slot persetujuan (termasuk tiga pihak legacy) benar-benar tercatat. Admin, pengelola OPD pemilik snapshot, atau penandatangan aktif dapat mengunggah. Satu foto JPG/PNG opsional dapat ditambahkan bersama PDF atau sesudahnya. File asli tidak dikonversi, disimpan privat di database (base64, maksimal 2 MB per file), hash SHA-256 diperiksa saat unduh. Unduh memerlukan akses ke BAST yang bersangkutan, dengan attachment/no-store/nosniff.
+- Tidak ada validasi kriptografis TTE, pencocokan otomatis isi/nomor dokumen, atau pemindaian antivirus. Pengunggah wajib memastikan dokumen benar dan lengkap. Arsip bersifat immutable melalui UI: tidak ada overwrite/delete; koreksi arsip memerlukan prosedur terkontrol yang belum disediakan. Upload tidak mengubah workflow, holder, atau snapshot BAST. PDF sistem tetap terpisah dan bukan PDF yang telah ditandatangani.
+- BAST dengan arsip dilindungi dari delete/bulk/reset/purge demo. Simpan backup DB aman; sesuaikan upload_max_filesize, post_max_size dan kapasitas DB. Migration additive `2026_12_02_000002_create_bast_evidence` diperlukan sebelum aplikasi digunakan; rollback skema menolak jika arsip sudah ada. Jangan menggunakan migrate:fresh.

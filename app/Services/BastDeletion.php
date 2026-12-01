@@ -70,6 +70,9 @@ class BastDeletion
                 if (! $asset->isOperational()) $this->reject('BAST aset nonaktif '.$asset->inventory_id.' dilindungi.');
                 $records = Bast::where('asset_id', $asset->id)->orderBy('occurred_at')->orderBy('id')->lockForUpdate()->get();
                 $remove = $records->filter(fn ($b) => in_array((int) $b->id, $ids, true));
+                if (DB::table('bast_evidence')->whereIn('bast_id', $remove->pluck('id'))->exists()) {
+                    $this->reject('Dokumen BAST bertanda tangan dilindungi dan tidak dapat dihapus.');
+                }
                 $found += $remove->count();
                 $remaining = $records->reject(fn ($b) => in_array((int) $b->id, $ids, true));
                 $completed = $records->where('status', 'completed');
@@ -168,6 +171,7 @@ class BastDeletion
             $protected = $assets->filter(fn ($a) => $a->lifecycle_state !== 'active' || $a->archived)->pluck('id');
             if ($assets->contains(fn ($a) => $protected->contains($a->id) && $a->holder_id !== null) || DB::table('basts')->whereIn('asset_id',$protected)->exists()) $this->reject('Reset ditolak: terdapat BAST aset nonaktif yang harus dipertahankan.');
             $basts = DB::table('basts')->orderBy('id')->lockForUpdate()->get();
+            if (DB::table('bast_evidence')->exists()) $this->reject('Reset ditolak: arsip dokumen BAST bertanda tangan harus dipertahankan.');
             $historyQuery = fn () => DB::table('asset_histories')->where(fn ($q) => $q->whereNotNull('bast_id')->orWhereIn('event', ['handover', 'return']));
             $histories = $historyQuery()->orderBy('id')->lockForUpdate()->get();
             $backup = $this->backup([

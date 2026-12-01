@@ -37,6 +37,14 @@ class Bast extends Model {
         return count(array_intersect_key($this->approvals ?? [], $this->signerSlots()));
     }
 
+    public function evidence() {
+        return $this->hasMany(BastEvidence::class);
+    }
+
+    public function signedDocument() {
+        return $this->hasOne(BastEvidence::class)->where('kind', 'signed');
+    }
+
     public function asset() {
         return $this->belongsTo(Asset::class);
     }

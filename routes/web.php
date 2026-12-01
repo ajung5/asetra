@@ -6,6 +6,7 @@ use App\Http\Controllers\AssetLifecycleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BastController;
 use App\Http\Controllers\BastDeletionController;
+use App\Http\Controllers\BastEvidenceController;
 use App\Http\Controllers\ImportController;
 use App\Http\Middleware\ActiveAccount;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +35,8 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::get('/track/{uuid}', [AssetController::class, 'track'])->name('track');
     Route::get('/assets/{asset}/bast', [BastController::class, 'create'])->name('basts.create');
     Route::get('/basts', [BastController::class, 'index'])->name('basts.index');
+    Route::get('/pengembalian', [BastController::class, 'index'])->name('basts.returns');
+    Route::get('/basts/report/{type}', [BastController::class, 'report'])->whereIn('type', ['handover','return'])->name('basts.report');
     Route::post('/basts', [BastController::class, 'store'])->name('basts.store');
     Route::post('/basts/bulk-delete', [BastDeletionController::class, 'bulk'])->name('basts.bulk-delete');
     Route::post('/basts/reset', [BastDeletionController::class, 'reset'])->name('basts.reset');
@@ -43,6 +46,9 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::post('/basts/{bast}/cancel', [BastController::class, 'cancel'])->name('basts.cancel');
     Route::get('/basts/{bast}/preview', [BastController::class, 'preview'])->name('basts.preview');
     Route::get('/basts/{bast}/pdf', [BastController::class, 'pdf'])->name('basts.pdf');
+    Route::post('/basts/{bast}/evidence', [BastEvidenceController::class, 'store'])->middleware('throttle:20,1')->name('basts.evidence.store');
+    Route::post('/basts/{bast}/evidence/photo', [BastEvidenceController::class, 'photo'])->middleware('throttle:20,1')->name('basts.evidence.photo');
+    Route::get('/basts/{bast}/evidence/{evidence}', [BastEvidenceController::class, 'download'])->whereNumber('evidence')->name('basts.evidence.download');
     Route::get('/admin', [AdminController::class, 'index'])->name('admin');
     Route::get('/admin/users', [AdminController::class, 'users'])->name('admin.users.index');
     Route::get('/admin/users/create', [AdminController::class, 'createUser'])->name('admin.users.create');
