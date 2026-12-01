@@ -12,9 +12,9 @@ class ImportSchema
 
     public static function authorize(User $actor, string $kind): void
     {
-        abort_unless(in_array($kind, ['assets', 'users'], true), 404);
+        abort_unless(in_array($kind, ['assets', 'users', 'opds'], true), 404);
         abort_unless($actor->active, 403);
-        if ($kind === 'users') {
+        if (in_array($kind, ['users', 'opds'], true)) {
             abort_unless($actor->admin(), 403);
         } else {
             Access::manage($actor);
@@ -28,12 +28,24 @@ class ImportSchema
 
     public static function limit(string $kind): int
     {
-        return $kind === 'users' ? 100 : 500;
+        return $kind === 'assets' ? 500 : 100;
+    }
+
+    public static function label(string $kind): string
+    {
+        return match ($kind) { 'users' => 'pengguna', 'opds' => 'OPD', default => 'aset' };
     }
 
     /** Header => [model attribute, required, instruction, example]. */
     public static function columns(string $kind): array
     {
+        if ($kind === 'opds') {
+            return [
+                'nama_opd' => ['name', true, 'Nama OPD unik, maksimal 150 karakter.', 'Nama perangkat daerah'],
+                'alamat' => ['address', true, 'Alamat kop dokumen, maksimal 400 karakter.', 'Alamat kantor'],
+                'telepon' => ['phone', false, 'Telepon/faks, maksimal 100 karakter. Gunakan TEXT untuk mempertahankan nol awal.', '0260411318'],
+            ];
+        }
         if ($kind === 'users') {
             return [
                 'nama' => ['name', true, 'Nama lengkap pengguna.', 'Siti Rahma'],

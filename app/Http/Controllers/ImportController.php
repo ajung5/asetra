@@ -15,7 +15,7 @@ class ImportController extends Controller
         ImportSchema::authorize($request->user(), $kind);
 
         return view('imports.form', [
-            'kind' => $kind, 'columns' => ImportSchema::columns($kind),
+            'kind' => $kind, 'label' => ImportSchema::label($kind), 'columns' => ImportSchema::columns($kind),
             'limit' => ImportSchema::limit($kind), 'opds' => ImportSchema::opds($request->user()),
         ]);
     }
@@ -31,7 +31,7 @@ class ImportController extends Controller
             } finally {
                 $book->disconnectWorksheets();
             }
-        }, 'Template_Asetra_'.($kind === 'users' ? 'Pengguna' : 'Aset').'.xlsx', [
+        }, 'Template_Asetra_'.ucfirst(ImportSchema::label($kind)).'.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Cache-Control' => 'private, no-store',
         ]);

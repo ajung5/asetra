@@ -1,4 +1,4 @@
-# Asetra v1.1.0
+# Asetra v1.2.0
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -34,7 +34,7 @@ npm run build
 
 ## Alur awal
 
-1. Login admin; buka Akun, OPD & audit. Ubah kop OPD jika diperlukan.
+1. Login admin; buka menu OPD untuk menambah atau mengimpor OPD dan mengubah kop dokumen. Buka menu Pengguna untuk mengelola akun; Audit log tersedia terpisah.
 2. Buat akun User untuk pengelola (manager), pengguna (holder), dan penanggung jawab (responsible). Isi NIP, jabatan, OPD dan fungsi. Satu akun boleh beberapa fungsi, tetapi tiga penandatangan pada satu BAST wajib orang yang berbeda.
 3. Input aset, satu record per unit fisik. Nomor inventaris dan serial unik. Pengguna tidak diisi langsung melalui edit aset.
 4. Dari detail aset, buat BAST serah terima: pilih pengguna dan tiga pihak. Nomor BAST diisi sesuai register resmi, unik dalam aplikasi.
@@ -132,14 +132,24 @@ Perintah pertama dan terakhir hanya preview. Opsi `--apply` menghapus permanen r
 
 Tes: `php artisan test --filter=PurgeDemoDataTest`.
 
-## Impor Excel (v1.1.0)
+## Impor Excel
 
 - **Aset:** tombol **Impor Excel** pada Inventaris. Admin dapat memilih semua OPD; pengelola hanya OPD sendiri.
-- **Pengguna:** tombol **Impor pengguna dari Excel** pada Akun, OPD & audit (khusus admin).
+- **Pengguna:** tombol **Impor Excel** pada menu Pengguna (khusus admin).
+- **OPD:** tombol **Impor Excel** pada menu OPD (khusus admin). Kolom `nama_opd`, `alamat`, `telepon` (opsional, TEXT). ID otomatis. Impor OPD sebelum pengguna/aset.
 - Unduh template `.xlsx` langsung dari halaman impor. Sheet **Data** disiapkan kosong; **Panduan** berisi aturan dan contoh; **Referensi OPD** mengikuti database dan hak akses akun yang mengunduh.
-- Isi mulai baris 2, lalu klik **Validasi & impor**. Maksimal 500 aset atau 100 pengguna per file, ukuran maksimal 5 MB.
+- Isi mulai baris 2, lalu klik **Validasi & impor**. Maksimal 500 aset atau 100 pengguna/OPD per file, ukuran maksimal 5 MB.
 - Seluruh file harus valid sebelum disimpan. Laporan menampilkan nomor baris Excel, kolom, dan perbaikannya (maksimal 100 pesan per unggahan). File kosong, formula, identitas numerik yang dapat kehilangan digit, dan duplikat ditolak.
 - Impor hanya menambah data, tidak memperbarui data lama. Aset masuk sebagai tersedia; penetapan pemegang tetap melalui BAST. Akun hasil impor selalu role User.
 - Password pengguna wajib minimal 12 karakter, huruf besar/kecil dan angka; disimpan sebagai hash. Jangan membagikan file berisi password kepada pihak yang tidak berwenang.
 - Dependency baru: `phpoffice/phpspreadsheet`. Setelah menerapkan patch, jalankan `composer install` dan `php artisan optimize:clear`. Tidak ada migrasi baru atau seeder yang perlu dijalankan.
 - Panduan pemasangan: [docs/IMPORT_EXCEL.md](docs/IMPORT_EXCEL.md). Tes khusus: `php artisan test --filter=ExcelImportTest`.
+
+## Changelog v1.2.0 — Master Data Management
+
+- Menu Pengguna, OPD, dan Audit log dipisah. Form tambah/edit berada pada halaman tersendiri; reset password menggunakan form edit pengguna.
+- Tabel pengguna dan OPD memiliki pencarian, sorting kolom dengan allowlist, pagination Prev/Next dan nomor halaman, serta pilihan 10/25/50/100 baris. OPD menampilkan jumlah pengguna dan aset. Sorting fungsi menggunakan nilai JSON tersimpan; aksi tidak diurutkan.
+- Impor OPD menggunakan template XLSX kosong dan validasi semua baris sebelum transaksi. Nama duplikat (termasuk perbedaan kapital pada nama OPD umum) ditolak saat validasi; nama OPD lama tidak ditimpa. Aktivitas dicatat sebagai `opd.imported`.
+- Tidak ada migrasi atau dependency baru. Karena tidak menambahkan unique index pada nama OPD, hindari impor/edit OPD serentak oleh beberapa admin; validasi aplikasi bukan jaminan uniqueness pada penulisan konkuren.
+- Versi aplikasi/footer dan dokumentasi impor diperbarui. Tes `MasterDataManagementTest` mencakup menu, tabel, pagination, sorting, validasi impor, dan hak akses. Jalankan `php artisan test`.
+- Patch lokal berbasis commit `311b008580052fbce4688c692bad18554996ab29`; backup file di luar repo, lint PHP, full test suite, rollback jika gagal, dan self-delete hanya setelah sukses. Tidak mengubah database operasional.

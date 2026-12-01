@@ -3,10 +3,10 @@
 @section('content')
     <div class="flex flex-wrap justify-between gap-4 mb-6">
         <div>
-            <h1>Impor {{ $kind === 'users' ? 'pengguna' : 'aset' }} dari Excel</h1>
+            <h1>Impor {{ $label }} dari Excel</h1>
             <p class="text-slate-500">Unduh template, isi data, lalu unggah file .xlsx.</p>
         </div>
-        <a class="btn h-fit" href="{{ $kind === 'users' ? route('admin') : route('assets.index') }}">Kembali</a>
+        <a class="btn h-fit" href="{{ route(match ($kind) { 'users' => 'admin.users.index', 'opds' => 'admin.opds.index', default => 'assets.index' }) }}">Kembali</a>
     </div>
     @php($report = session('import_report'))
     @if($report && $report['kind'] === $kind)
@@ -34,7 +34,7 @@
             <p class="mb-4">Template berisi sheet Data yang siap diisi, panduan setiap kolom, dan ID OPD yang dapat Anda gunakan.</p>
             <a class="btn" href="{{ route('imports.template', $kind) }}"><x-icon name="download" />Unduh template Excel</a>
             <p class="mt-4 text-sm text-slate-500">Isi sheet Data mulai baris 2. Pertahankan header. Maksimal {{ $limit }} baris per unggahan. Gunakan nilai biasa, bukan formula.</p>
-            <p class="mt-4 text-sm text-slate-500">NIP, ID inventaris, kode barang, serial, dan IMEI memakai format TEXT agar nol awal dan digit panjang tetap utuh.</p>
+            <p class="mt-4 text-sm text-slate-500">{{ $kind === 'opds' ? 'Telepon/faks memakai format TEXT agar nol awal tidak hilang.' : 'NIP, ID inventaris, kode barang, serial, dan IMEI memakai format TEXT agar nol awal dan digit panjang tetap utuh.' }}</p>
         </section>
         <form class="panel space-y-5" method="post" action="{{ route('imports.store', $kind) }}" enctype="multipart/form-data">
             @csrf
@@ -44,10 +44,12 @@
             <p id="import-note" class="text-sm text-slate-500">Semua baris diperiksa sebelum penyimpanan. Jika satu baris tidak valid, seluruh impor dibatalkan. Data yang sudah ada tidak ditimpa.</p>
             @if($kind === 'users')
                 <p class="text-sm text-slate-500">Akun dibuat dengan role User dan fungsi sesuai Excel. Isi password awal berbeda untuk setiap pengguna. Password tidak ditampilkan pada laporan hasil.</p>
+            @elseif($kind === 'opds')
+                <p class="text-sm text-slate-500">ID OPD dibuat otomatis. Nama OPD yang sudah terdaftar tidak ditimpa. Impor OPD terlebih dahulu sebelum pengguna atau aset.</p>
             @else
                 <p class="text-sm text-slate-500">Aset masuk sebagai tersedia. Penetapan pengguna dilakukan melalui BAST untuk mencatat riwayat serah terima.</p>
             @endif
-            <button class="btn primary" type="submit">Validasi & impor {{ $kind === 'users' ? 'pengguna' : 'aset' }}</button>
+            <button class="btn primary" type="submit">Validasi & impor {{ $label }}</button>
         </form>
     </div>
     <details class="panel mt-6">

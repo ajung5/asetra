@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Asset;
 use App\Models\AssetHistory;
 use App\Models\Audit;
+use App\Models\Opd;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
@@ -45,7 +46,7 @@ class ExcelImport
                     $add($row['row'], $header, 'Gunakan nilai biasa, bukan formula atau error Excel.');
                     $value = null;
                 }
-                if (in_array($header, ['nip', 'id_inventaris', 'kode_barang', 'serial', 'imei'], true)
+                if (in_array($header, ['nip', 'id_inventaris', 'kode_barang', 'serial', 'imei', 'telepon'], true)
                     && $value !== null && $value !== '' && $type !== DataType::TYPE_STRING && $type !== DataType::TYPE_INLINE) {
                     $add($row['row'], $header, 'Kolom identitas harus TEXT. Periksa kembali digit asli sebelum mengunggah.');
                 }
@@ -82,7 +83,7 @@ class ExcelImport
                 $header = array_search($base, array_column($columns, 0), true);
                 $add($row['row'], array_keys($columns)[$header === false ? 0 : $header], implode(' ', $messages));
             }
-            foreach ($kind === 'users' ? ['email'] : ['inventory_id', 'serial'] as $key) {
+            foreach (match ($kind) { 'users' => ['email'], 'opds' => ['name'], default => ['inventory_id', 'serial'] } as $key) {
                 if (! filled($data[$key] ?? null)) {
                     continue;
                 }
@@ -111,6 +112,9 @@ class ExcelImport
                     if ($kind === 'users') {
                         $user = User::create([...$data, 'role' => 'user']);
                         Audit::create(['actor_id' => $actor->id, 'action' => 'user.imported', 'data' => ['user' => $user->id]]);
+                    } elseif ($kind === 'opds') {
+                        $opd = Opd::create($data);
+                        Audit::create(['actor_id' => $actor->id, 'action' => 'opd.imported', 'data' => ['opd' => $opd->id]]);
                     } else {
                         $asset = Asset::create([...$data, 'uuid' => (string) Str::uuid(), 'holder_id' => null, 'archived' => false]);
                         AssetHistory::create(['asset_id' => $asset->id, 'event' => 'registered',
@@ -130,6 +134,17 @@ class ExcelImport
 
     private function rules(string $kind, array $opds): array
     {
+        if ($kind === 'opds') {
+            return [
+                'name' => ['required', 'string', 'max:150', function ($attribute, $value, $fail) {
+                    if (Opd::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($value)])->exists()) {
+                        $fail('Nama OPD sudah terdaftar.');
+                    }
+                }],
+                'address' => 'required|string|max:400',
+                'phone' => 'nullable|string|max:100',
+            ];
+        }
         if ($kind === 'users') {
             return [
                 'name' => 'required|string|max:150',

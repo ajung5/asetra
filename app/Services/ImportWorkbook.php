@@ -26,7 +26,7 @@ class ImportWorkbook
         foreach ($headers as $i => $header) {
             $col = Coordinate::stringFromColumnIndex($i + 1);
             $data->setCellValueExplicit($col.'1', $header, DataType::TYPE_STRING);
-            $data->getColumnDimension($col)->setWidth(in_array($header, ['nama_aset', 'nama', 'email', 'kelengkapan', 'catatan']) ? 32 : 24);
+            $data->getColumnDimension($col)->setWidth(in_array($header, ['nama_aset', 'nama', 'email', 'kelengkapan', 'catatan', 'nama_opd', 'alamat']) ? 32 : 24);
             $format = match ($header) {
                 'harga' => '#,##0.00', 'opd_id', 'aktif' => '0', 'tanggal_perolehan' => 'yyyy-mm-dd', default => '@',
             };
@@ -38,11 +38,11 @@ class ImportWorkbook
         $data->setAutoFilter('A1:'.$last.($limit + 1));
         $guide = $book->createSheet()->setTitle('Panduan');
         $intro = [
-            ['ASETRA — IMPOR '.($kind === 'users' ? 'PENGGUNA' : 'ASET')],
+            ['ASETRA — IMPOR '.mb_strtoupper(ImportSchema::label($kind))],
             ['Isi sheet Data mulai baris 2. Jangan ubah nama sheet atau header. Contoh hanya ada di Panduan; tidak ikut diimpor.'],
             ['Maksimal '.$limit.' baris dan 5 MB per file .xlsx. Semua baris harus valid sebelum data disimpan.'],
             ['Impor hanya menambah data. Duplikat dalam file atau database ditolak; tidak menimpa data lama.'],
-            [$kind === 'users' ? 'Role selalu user. Password disimpan sebagai hash; file unggahan tidak disimpan oleh aplikasi. Jaga kerahasiaan file Excel.' : 'Aset masuk sebagai tersedia. Tetapkan pengguna melalui BAST agar riwayat serah terima tetap tercatat.'],
+            [match ($kind) { 'users' => 'Role selalu user. Password disimpan sebagai hash; jaga kerahasiaan file Excel.', 'opds' => 'Nama OPD harus unik. ID dibuat otomatis. Telepon harus TEXT.', default => 'Aset masuk sebagai tersedia. Tetapkan pengguna melalui BAST.' }],
             ['Gunakan nilai biasa, bukan formula. NIP, kode, serial, IMEI, dan ID inventaris harus berupa TEXT.'],
         ];
         foreach ($intro as $i => $line) {
@@ -125,7 +125,7 @@ class ImportWorkbook
                 $actual[] = $cell->getDataType() === DataType::TYPE_FORMULA ? '' : trim((string) $cell->getValue());
             }
             if (count(array_unique($actual)) !== count($headers) || array_diff($actual, $headers) || array_diff($headers, $actual)) {
-                throw ValidationException::withMessages(['file' => 'Header tidak sesuai template '.($kind === 'users' ? 'pengguna' : 'aset').'. Unduh template yang sesuai dan jangan menghapus atau menambahkan kolom.']);
+                throw ValidationException::withMessages(['file' => 'Header tidak sesuai template '.ImportSchema::label($kind).'. Unduh template yang sesuai dan jangan menghapus atau menambahkan kolom.']);
             }
             $rows = [];
             for ($row = 2; $row <= $sheet->getHighestDataRow(); $row++) {

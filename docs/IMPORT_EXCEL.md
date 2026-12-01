@@ -1,4 +1,4 @@
-# Asetra v1.1.0 — Impor aset dan pengguna dari Excel
+# Asetra v1.2.0 — Impor aset, pengguna dan OPD dari Excel
 
 Dasar patch: commit 3bed583a291e6f2c2b37d333536a9a901077f22d (main), diperiksa 1 Desember 2026.
 
@@ -21,8 +21,8 @@ Patch ini tidak mengubah BastWorkflow, formulir BAST, atau tes pengajuan BAST da
 
 ## Penggunaan
 
-1. Siapkan OPD terlebih dahulu melalui admin.
-2. Untuk pengguna, buka Akun, OPD & audit → Impor pengguna dari Excel. Untuk aset, buka Inventaris → Impor Excel.
+1. Siapkan OPD melalui menu OPD → Tambah OPD atau Impor Excel.
+2. Untuk pengguna, buka Pengguna → Impor Excel. Untuk OPD, buka OPD → Impor Excel. Untuk aset, buka Inventaris → Impor Excel.
 3. Unduh template dari sistem, agar ID OPD pada Referensi OPD sesuai database Anda.
 4. Isi sheet Data mulai baris 2. Jangan hapus, menambah, atau mengganti nama header/sheet. Kolom boleh diurutkan ulang. Contoh hanya ditaruh di Panduan agar tidak ikut tersimpan.
 5. Unggah `.xlsx` dan klik Validasi & impor.
@@ -32,6 +32,7 @@ Patch ini tidak mengubah BastWorkflow, formulir BAST, atau tes pengajuan BAST da
 | --- | --- | --- | --- |
 | Aset | Admin / pengelola OPD terkait | 500 | Aset tersedia, UUID otomatis, riwayat registered, audit impor |
 | Pengguna | Admin | 100 | Role user, fungsi sesuai file, password di-hash, audit impor |
+| OPD | Admin | 100 | ID otomatis, nama, alamat, telepon/faks, audit impor |
 
 Batas ukuran file 5 MB. File lama `.xls` dan CSV tidak diterima; simpan sebagai `.xlsx`. Untuk batch lebih besar, pecah menjadi beberapa file. Batas PHP `upload_max_filesize` dan `post_max_size` server harus mencukupi bila ingin mengunggah sampai 5 MB.
 
@@ -53,3 +54,7 @@ Impor hanya menambah data. Duplikat ID inventaris, serial atau email dalam file 
 ## Verifikasi
 
 Pengujian dijalankan dengan PHP 8.4.27, Laravel 13.44.1, PhpSpreadsheet 5.12.0 dan SQLite. PHP 8.5.10/MySQL pada mesin pengguna belum diuji langsung. Suite mencakup otorisasi, template, keberhasilan impor, presisi identitas, password, duplikat, error per baris, kalender Excel, format salah, batas ukuran/baris, serta rollback transaksi.
+
+## Tambahan v1.2.0
+
+Template OPD: `nama_opd` (wajib, maks 150), `alamat` (wajib, maks 400), `telepon` (opsional, maks 100, format TEXT). Nama OPD yang sama ditolak tanpa menimpa data, termasuk duplikat dalam file. Lakukan impor OPD terlebih dahulu, kemudian unduh ulang template pengguna/aset untuk memperoleh ID terbaru. Jangan jalankan beberapa impor/edit OPD secara bersamaan karena database lama tidak mempunyai unique index nama OPD. Tidak diperlukan migrasi atau dependency baru. Validasi patch lokal: `php artisan test --filter=MasterDataManagementTest`, kemudian full suite.

@@ -14,9 +14,9 @@ Route::middleware('guest')->group(function () {
 });
 Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-    Route::get('/imports/{kind}', [ImportController::class, 'form'])->whereIn('kind', ['assets', 'users'])->name('imports.form');
-    Route::get('/imports/{kind}/template', [ImportController::class, 'template'])->whereIn('kind', ['assets', 'users'])->name('imports.template');
-    Route::post('/imports/{kind}', [ImportController::class, 'store'])->whereIn('kind', ['assets', 'users'])->middleware('throttle:10,1')->name('imports.store');
+    Route::get('/imports/{kind}', [ImportController::class, 'form'])->whereIn('kind', ['assets', 'users', 'opds'])->name('imports.form');
+    Route::get('/imports/{kind}/template', [ImportController::class, 'template'])->whereIn('kind', ['assets', 'users', 'opds'])->name('imports.template');
+    Route::post('/imports/{kind}', [ImportController::class, 'store'])->whereIn('kind', ['assets', 'users', 'opds'])->middleware('throttle:10,1')->name('imports.store');
     Route::get('/', [AssetController::class, 'index'])->name('dashboard');
     Route::get('/assets', [AssetController::class, 'index'])->name('assets.index');
     Route::get('/assets/create', [AssetController::class, 'create'])->name('assets.create');
@@ -36,6 +36,12 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::get('/basts/{bast}/preview', [BastController::class, 'preview'])->name('basts.preview');
     Route::get('/basts/{bast}/pdf', [BastController::class, 'pdf'])->name('basts.pdf');
     Route::get('/admin', [AdminController::class, 'index'])->name('admin');
+    Route::get('/admin/users', [AdminController::class, 'users'])->name('admin.users.index');
+    Route::get('/admin/users/create', [AdminController::class, 'createUser'])->name('admin.users.create');
+    Route::get('/admin/users/{person}/edit', [AdminController::class, 'editUser'])->name('admin.users.edit');
+    Route::get('/admin/opds', [AdminController::class, 'opds'])->name('admin.opds.index');
+    Route::get('/admin/opds/create', [AdminController::class, 'createOpd'])->name('admin.opds.create');
+    Route::get('/admin/opds/{opd}/edit', [AdminController::class, 'editOpd'])->name('admin.opds.edit');
     Route::post('/admin/users', [AdminController::class, 'user'])->name('admin.user');
     Route::post('/admin/opds', [AdminController::class, 'opd'])->name('admin.opd');
     Route::get('/profile', [AdminController::class, 'profile'])->name('profile');

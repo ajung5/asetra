@@ -17,7 +17,85 @@ class AdminController extends Controller
     {
         abort_unless($r->user()->admin(), 403);
 
-        return view('admin.index', ['users' => User::with('opd')->paginate(10), 'opds' => Opd::all(), 'audits' => Audit::latest()->limit(30)->get()]);
+        return view('admin.index', ['audits' => Audit::latest()->limit(30)->get()]);
+    }
+
+    private function tableOptions(Request $r, array $fields): array
+    {
+        $sort = $r->query('sort', 'name');
+        $sort = is_string($sort) && array_key_exists($sort, $fields) ? $sort : 'name';
+        $dir = $r->query('dir') === 'desc' ? 'desc' : 'asc';
+        $size = $r->query('per_page', '10');
+        $perPage = is_scalar($size) && in_array((string) $size, ['10', '25', '50', '100'], true) ? (int) $size : 10;
+        $search = $r->query('q', '');
+        $q = is_string($search) ? mb_substr(trim($search), 0, 150) : '';
+
+        return compact('sort', 'dir', 'perPage', 'q');
+    }
+
+    public function users(Request $r)
+    {
+        abort_unless($r->user()->admin(), 403);
+        $fields = ['name' => 'Nama', 'email' => 'Email', 'nip' => 'NIP', 'position' => 'Jabatan', 'opd' => 'OPD', 'role' => 'Role', 'functions' => 'Fungsi', 'active' => 'Status'];
+        $opts = $this->tableOptions($r, $fields);
+        $query = User::query()->select('users.*')->leftJoin('opds', 'opds.id', '=', 'users.opd_id')->with('opd');
+        if ($opts['q'] !== '') {
+            $value = '%'.$opts['q'].'%';
+            $query->where(function ($query) use ($value) {
+                foreach (['users.name', 'users.email', 'users.nip', 'users.position', 'opds.name'] as $field) {
+                    $query->orWhere($field, 'like', $value);
+                }
+            });
+        }
+        $column = $opts['sort'] === 'opd' ? 'opds.name' : 'users.'.$opts['sort'];
+        $records = $query->orderBy($column, $opts['dir'])->orderBy('users.id')->paginate($opts['perPage'])
+            ->appends(['sort' => $opts['sort'], 'dir' => $opts['dir'], 'per_page' => $opts['perPage'], 'q' => $opts['q']]);
+
+        return view('admin.users', [...$opts, 'fields' => $fields, 'records' => $records]);
+    }
+
+    public function opds(Request $r)
+    {
+        abort_unless($r->user()->admin(), 403);
+        $fields = ['id' => 'ID OPD', 'name' => 'Nama OPD', 'address' => 'Alamat', 'phone' => 'Telepon / faks', 'users_count' => 'Pengguna', 'assets_count' => 'Aset'];
+        $opts = $this->tableOptions($r, $fields);
+        $query = Opd::query()->withCount(['users', 'assets']);
+        if ($opts['q'] !== '') {
+            $value = '%'.$opts['q'].'%';
+            $query->where(fn ($query) => $query->where('name', 'like', $value)->orWhere('address', 'like', $value)->orWhere('phone', 'like', $value));
+        }
+        $records = $query->orderBy($opts['sort'], $opts['dir'])->orderBy('id')->paginate($opts['perPage'])
+            ->appends(['sort' => $opts['sort'], 'dir' => $opts['dir'], 'per_page' => $opts['perPage'], 'q' => $opts['q']]);
+
+        return view('admin.opds', [...$opts, 'fields' => $fields, 'records' => $records]);
+    }
+
+    public function createUser(Request $r)
+    {
+        abort_unless($r->user()->admin(), 403);
+
+        return view('admin.user-page', ['person' => new User, 'opds' => Opd::orderBy('name')->get()]);
+    }
+
+    public function editUser(Request $r, User $person)
+    {
+        abort_unless($r->user()->admin(), 403);
+
+        return view('admin.user-page', ['person' => $person, 'opds' => Opd::orderBy('name')->get()]);
+    }
+
+    public function createOpd(Request $r)
+    {
+        abort_unless($r->user()->admin(), 403);
+
+        return view('admin.opd-page', ['opd' => new Opd]);
+    }
+
+    public function editOpd(Request $r, Opd $opd)
+    {
+        abort_unless($r->user()->admin(), 403);
+
+        return view('admin.opd-page', ['opd' => $opd]);
     }
 
     public function user(Request $r)
@@ -36,19 +114,23 @@ class AdminController extends Controller
         }$u->fill($d)->save();
         Audit::create(['actor_id' => $r->user()->id, 'action' => 'user.saved', 'data' => ['user' => $u->id]]);
 
-        return back()->with('success', 'Akun disimpan.');
+        return redirect()->route('admin.users.index')->with('success', 'Akun disimpan.');
     }
 
     public function opd(Request $r)
     {
         abort_unless($r->user()->admin(), 403);
         $d = $r->validate(['id' => 'nullable|exists:opds,id', 'name' => 'required|string|max:150', 'address' => 'required|string|max:400', 'phone' => 'nullable|string|max:100']);
+        $d['name'] = trim($d['name']);
+        if (Opd::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($d['name'])])->when(isset($d['id']), fn ($q) => $q->where('id', '!=', $d['id']))->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['name' => 'Nama OPD sudah terdaftar.']);
+        }
         $o = isset($d['id']) ? Opd::findOrFail($d['id']) : new Opd;
         unset($d['id']);
         $o->fill($d)->save();
         Audit::create(['actor_id' => $r->user()->id, 'action' => 'opd.saved', 'data' => ['opd' => $o->id]]);
 
-        return back();
+        return redirect()->route('admin.opds.index')->with('success', 'OPD disimpan.');
     }
 
     public function profile()
