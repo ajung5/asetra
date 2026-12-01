@@ -1,4 +1,4 @@
-# Asetra v1.6.9
+# Asetra v1.6.10
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -266,3 +266,9 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Geometry test memeriksa A4, posisi identitas pada halaman pertama, seluruh klausul dan tanda tangan pada halaman kedua untuk handover standar, serta tidak adanya klausul pada return. Tidak ada perubahan snapshot, workflow, akses, database, atau migration.
 - Template PDF dirender dinamis: BAST handover lama yang dicetak ulang juga akan memuat ketentuan baru. PDF yang sudah diunduh tidak berubah. Pertahankan arsip dokumen yang telah disahkan; jangan mengganti dokumen resmi lama tanpa prosedur koreksi yang sesuai.
 - Teks menyebut Diskominfo dan komunikasi sandi secara tetap sesuai naskah yang diberikan; pastikan ketentuan cocok untuk BAST dari OPD/aset lain sebelum digunakan.
+
+## v1.6.10 — Penyederhanaan redaksi PDF BAST
+
+- Hapus paragraf tambahan OPD pemilik barang dan OPD pengguna barang dari PDF serah terima maupun pengembalian lintas OPD.
+- Kop, identitas pihak, rincian aset, checklist, ketentuan peminjaman dan tanda tangan dipertahankan. Snapshot OPD, tampilan detail, riwayat, hak akses dan workflow tidak berubah.
+- Geometry test sebelumnya dipertahankan; tambah regression test bahwa kedua jenis PDF tidak lagi memuat paragraf OPD tersebut. Tidak ada migration atau perubahan data.

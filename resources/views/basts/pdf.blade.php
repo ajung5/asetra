@@ -151,9 +151,6 @@
             </div>
         @endforeach
     </div>
-    @if (isset($s['holder_opd']) && $s['holder_opd']['id'] != $s['opd']['id'])
-        <p>OPD pemilik barang: {{ $s['opd']['name'] }}. OPD pengguna barang: {{ $s['holder_opd']['name'] }}.</p>
-    @endif
     <p>
         Dengan identitas barang sebagai berikut:</p>
     <div class="goods">

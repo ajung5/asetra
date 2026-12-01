@@ -188,6 +188,22 @@ class BastPdfGeometryTest extends TestCase
         $this->assertStringNotContainsString('<table class="accessory-columns">', $singleHtml);
     }
 
+    public function test_pdf_omits_redundant_opd_paragraph_for_both_types(): void
+    {
+        foreach (['handover', 'return'] as $type) {
+            $bast = $this->specimen($type);
+            $snapshot = $bast->snapshot;
+            $this->assertNotSame($snapshot['opd']['id'], $snapshot['holder_opd']['id']);
+            $html = view('basts.pdf', compact('bast'))->render();
+            $this->assertStringNotContainsString('OPD pemilik barang:', $html);
+            $this->assertStringNotContainsString('OPD pengguna barang:', $html);
+            $this->assertStringContainsString($snapshot['opd']['name'], $html);
+            $this->assertStringContainsString('data-layout="goods-10"', $html);
+            $this->assertStringContainsString('data-layout="signatures"', $html);
+            $this->assertSame($snapshot, $bast->snapshot);
+        }
+    }
+
     public function test_loan_terms_are_complete_and_only_present_on_handover(): void
     {
         $handover = $this->specimen('handover');
