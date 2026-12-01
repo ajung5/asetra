@@ -67,6 +67,7 @@ class BastDeletion
             $plans = [];
             $found = 0;
             foreach ($assets as $asset) {
+                if (! $asset->isOperational()) $this->reject('BAST aset nonaktif '.$asset->inventory_id.' dilindungi.');
                 $records = Bast::where('asset_id', $asset->id)->orderBy('occurred_at')->orderBy('id')->lockForUpdate()->get();
                 $remove = $records->filter(fn ($b) => in_array((int) $b->id, $ids, true));
                 $found += $remove->count();
@@ -163,7 +164,9 @@ class BastDeletion
         }
 
         return DB::transaction(function () use ($actor, $reason) {
-            $assets = DB::table('assets')->orderBy('id')->lockForUpdate()->get(['id', 'holder_id', 'updated_at']);
+            $assets = DB::table('assets')->orderBy('id')->lockForUpdate()->get(['id', 'holder_id', 'updated_at','lifecycle_state','archived']);
+            $protected = $assets->filter(fn ($a) => $a->lifecycle_state !== 'active' || $a->archived)->pluck('id');
+            if ($assets->contains(fn ($a) => $protected->contains($a->id) && $a->holder_id !== null) || DB::table('basts')->whereIn('asset_id',$protected)->exists()) $this->reject('Reset ditolak: terdapat BAST aset nonaktif yang harus dipertahankan.');
             $basts = DB::table('basts')->orderBy('id')->lockForUpdate()->get();
             $historyQuery = fn () => DB::table('asset_histories')->where(fn ($q) => $q->whereNotNull('bast_id')->orWhereIn('event', ['handover', 'return']));
             $histories = $historyQuery()->orderBy('id')->lockForUpdate()->get();

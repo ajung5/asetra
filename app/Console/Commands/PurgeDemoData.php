@@ -34,6 +34,11 @@ class PurgeDemoData extends Command
 
                 $assets = DB::table('assets')->whereIn('inventory_id', array_keys($expectedAssets))->lockForUpdate()->get();
                 foreach ($assets as $asset) {
+                    if ($asset->lifecycle_state !== 'active' || $asset->archived
+                        || DB::table('asset_histories')->where('asset_id',$asset->id)->where('event','like','lifecycle.%')->exists()
+                        || DB::table('asset_disposals')->where('asset_id',$asset->id)->exists()) {
+                        throw new RuntimeException('Aset demo telah memiliki riwayat lifecycle; purge dibatalkan: '.$asset->inventory_id);
+                    }
                     $identity = $expectedAssets[$asset->inventory_id] ?? null;
                     if (! $identity || ($asset->serial !== 'DEMO-SN-'.$identity && $asset->document !== 'DEMO/PENGADAAN/'.$identity)) {
                         throw new RuntimeException('Identitas aset ambigu: '.$asset->inventory_id);

@@ -1,4 +1,4 @@
-# Asetra v1.6.13
+# Asetra v1.7.0
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -291,3 +291,12 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Tombol Tambah dihapus. Ketik atau paste daftar lalu tekan Enter untuk membuat tag, tanpa submit form.
 - Paste daftar tetap mendukung koma, titik koma dan baris baru; tag baru dibuat setelah Enter. Draft yang belum dikonfirmasi tetap ikut disimpan pada submit yang disengaja.
 - Tombol hapus per item, nilai lama, validasi 1.500 karakter, fallback textarea, Excel, snapshot dan PDF BAST dipertahankan.
+
+## v1.7.0 — Asset Lifecycle & Disposal Management
+
+- Default inventaris dan nilai perolehan menampilkan aset aktif; filter lifecycle membuka arsip, koreksi terhapus, usulan, dimusnahkan, dan penghapusan administratif. CSV mengikuti filter, dengan kolom lifecycle_state baru; template impor Excel tetap sama.
+- Pengelola dalam OPD pemilik atau admin dapat mengarsipkan, mengaktifkan kembali, dan melakukan soft delete hanya untuk kesalahan pencatatan tanpa riwayat BAST/usulan BMD. Restore menuju arsip. Admin saja dapat menghapus permanen setelah soft delete, dengan konfirmasi dan tombstone audit beserta riwayat administrasi. BAST yang pernah tercatat (termasuk kemudian dihapus/reset) memblokir penghapusan data. Jika audit reset BAST lama ditemukan, semua aset lama ditandai konservatif pernah memiliki BAST.
+- Usulan pemusnahan fisik dan penghapusan administratif adalah proses berbeda. Pengelola/admin mengusulkan; penanggung jawab OPD pemilik/admin lain memverifikasi; admin berbeda dari pengusul mencatat finalisasi berdasarkan persetujuan dan BA yang sah. Pemusnahan tetap menyimpan aset dan dapat dilanjutkan dengan penghapusan administratif. Verifikasi akun bukan kewenangan hukum untuk menyetujui pemusnahan BMD.
+- Finalisasi wajib PDF gabungan persetujuan dan BA, nomor dokumen, tanggal, metode, petugas, kondisi, alasan; foto JPG/PNG wajib untuk pemusnahan. Batas 2 MB per file, disimpan base64 privat di DB secara transaksional, hash SHA-256 diverifikasi saat unduh; akses sesuai OPD dan peran. Simpan backup DB terenkripsi, batasi akses DB, sesuaikan PHP upload_max_filesize/post_max_size dan ukuran paket DB. Tidak ada pemindaian antivirus bawaan; lakukan pemeriksaan dokumen di lingkungan kerja.
+- Aset nonaktif tidak dapat diedit atau dibuatkan/disetujui BAST; penghapusan/reset BAST dilindungi pada aset nonaktif. QR tetap mengarah ke detail yang berotorisasi kecuali data salah yang benar-benar dihapus permanen. Tidak ada bulk delete/pemusnahan.
+- Migration additive: backup DB terlebih dahulu, jalankan `php artisan migrate` setelah source patch lulus pengujian, sebelum menggunakan aplikasi. Jangan gunakan migrate:fresh. Migration down menolak penghapusan skema bila ada riwayat lifecycle operasional; pemulihan harus melalui backup terverifikasi. Lifecycle management bukan pengganti prosedur BMD resmi.

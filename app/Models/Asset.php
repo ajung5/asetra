@@ -8,7 +8,26 @@ class Asset extends Model {
     protected $guarded = ['id'];
 
     protected function casts(): array {
-        return ['acquired_at' => 'date', 'archived' => 'boolean', 'price' => 'decimal:2'];
+        return ['acquired_at' => 'date', 'archived' => 'boolean', 'ever_bast' => 'boolean', 'price' => 'decimal:2'];
+    }
+
+    /** Soft deletion is a retained lifecycle state, not a global Eloquent scope.
+     * Historical BAST, QR and authorized detail routes remain readable. */
+    public function lifecycleState(): string {
+        $state = $this->lifecycle_state ?? 'active';
+        return $state === 'active' && $this->archived ? 'archived' : $state;
+    }
+
+    public function isOperational(): bool {
+        return $this->lifecycleState() === 'active';
+    }
+
+    public function scopeOperational($query) {
+        return $query->where('lifecycle_state', 'active')->where('archived', false);
+    }
+
+    public function disposals() {
+        return $this->hasMany(AssetDisposal::class);
     }
 
     public function opd() {

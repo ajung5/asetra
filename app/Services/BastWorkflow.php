@@ -54,7 +54,7 @@ class BastWorkflow
         return DB::transaction(function () use ($actor, $d) {
             $a = Asset::lockForUpdate()->findOrFail($d['asset_id']);
             Access::prepareBast($actor, $a);
-            abort_if($a->archived, 422, 'Aset telah diarsipkan.');
+            abort_unless($a->isOperational(), 422, 'Aset nonaktif tidak dapat dibuatkan BAST.');
             if (Bast::where('pending_asset_id', $a->id)->exists()) {
                 throw ValidationException::withMessages(['asset_id' => 'Masih ada BAST menunggu untuk aset ini.']);
             }
@@ -72,6 +72,8 @@ class BastWorkflow
             unset($d['holder_opd_id'], $d['manager_id']);
             abort_unless($u->id !== $r->id, 422, 'Penanggung jawab dan pengguna harus berbeda.');
             $this->validateDate($a, $d['occurred_at'] ?? null);
+            // Monotonic marker: deletion/reset of a BAST never makes this asset eligible for permanent deletion.
+            $a->forceFill(['ever_bast' => true])->save();
             $party = fn ($p, $opdId) => [...$p->only(['id', 'name', 'nip']), 'position' => $p->positionForOpd($opdId)];
             $b = Bast::create([...$d, 'uuid' => (string) Str::uuid(), 'pending_asset_id' => $a->id, 'manager_id' => $actor->id, 'snapshot' => ['approval_scheme' => 'two_party', 'prepared_by' => $actor->only(['id', 'name']), 'asset' => $a->toArray(), 'opd' => $a->opd->toArray(), 'holder_opd' => $holderOpd->toArray(), 'user' => $party($u, $holderOpdId), 'responsible' => $party($r, $ownerId)], 'approvals' => []]);
             Audit::create(['actor_id' => $actor->id, 'action' => 'bast.created', 'data' => ['bast' => $b->id]]);
@@ -87,6 +89,7 @@ class BastWorkflow
             $b = Bast::lockForUpdate()->findOrFail($b->id);
             Access::bast($actor, $b);
             abort_unless($b->status === 'pending', 422, 'BAST sudah ditutup.');
+            abort_unless($a->isOperational(), 422, 'Aset nonaktif tidak dapat disetujui.');
             $slot = $b->signerSlot((int) $actor->id);
             abort_unless($slot, 403);
             abort_unless($actor->active && $actor->hasFunctionInOpd(['manager' => 'manager', 'user' => 'holder', 'responsible' => 'responsible'][$slot], $slot === 'user' ? $b->holderOpdId() : (int) $a->opd_id), 403);

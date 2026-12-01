@@ -27,6 +27,7 @@ class BastController extends Controller {
 
     public function create(Request $r, Asset $asset) {
         Access::prepareBast($r->user(), $asset);
+        abort_unless($asset->isOperational(), 422, 'Aset nonaktif tidak dapat dibuatkan BAST.');
 
         $ownerPeople = User::assignedTo((int) $asset->opd_id)->where('active', true)->orderBy('name')->get();
         $opds = Opd::orderBy('name')->get()->keyBy('id');

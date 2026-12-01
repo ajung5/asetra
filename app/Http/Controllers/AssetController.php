@@ -9,6 +9,7 @@ use App\Models\Bast;
 use App\Models\Opd;
 use App\Models\User;
 use App\Services\Access;
+use App\Services\AssetLifecycle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -36,11 +37,22 @@ class AssetController extends Controller {
         'note',
         'opd_id',
         'holder_id',
-        'archived'
+        'archived',
+        'lifecycle_state'
     ];
 
     public function query(Request $r) {
         $q = Access::assets($r->user())->with(['opd', 'holder']);
+        $lifecycle = $r->input('lifecycle', 'active');
+        if ($lifecycle === 'archived') {
+            $q->where(fn ($q) => $q->where('lifecycle_state','archived')->orWhere(fn ($q) => $q->where('lifecycle_state','active')->where('archived',true)));
+        } elseif ($lifecycle !== 'all') {
+            if (is_string($lifecycle) && $lifecycle !== 'active' && array_key_exists($lifecycle, AssetLifecycle::STATES)) {
+                $q->where('lifecycle_state',$lifecycle);
+            } else {
+                $q->operational();
+            }
+        }
         if ($r->filled('q')) {
             $term = '%' . $r->string('q') . '%';
             $q->where(
@@ -58,10 +70,10 @@ class AssetController extends Controller {
             $q->where('opd_id', $r->integer('opd_id'));
         }
         if ($r->input('status') === 'available') {
-            $q->whereNull('holder_id');
+            $q->operational()->whereNull('holder_id');
         }
         if ($r->input('status') === 'used') {
-            $q->whereNotNull('holder_id');
+            $q->operational()->whereNotNull('holder_id');
         }
         $sort = in_array($r->input('sort'), self::FIELDS, true) ? $r->input('sort') : 'id';
         $dir = $r->input('dir') === 'asc' ? 'asc' : 'desc';
@@ -82,8 +94,9 @@ class AssetController extends Controller {
         return view('assets.index', [
             'assets' => $this->query($r)->paginate($per)->withQueryString(),
             'fields' => ['inventory_id', 'name', 'opd_id', 'holder_id', 'condition'],
-            'total' => Access::assets($r->user())->count(),
-            'value' => Access::assets($r->user())->sum('price')
+            'total' => Access::assets($r->user())->operational()->count(),
+            'inactiveTotal' => Access::assets($r->user())->where(fn ($q) => $q->where('lifecycle_state','!=','active')->orWhere('archived',true))->count(),
+            'value' => Access::assets($r->user())->operational()->sum('price')
         ]);
     }
 
@@ -100,6 +113,7 @@ class AssetController extends Controller {
 
     public function edit(Request $r, Asset $asset) {
         Access::manage($r->user(), $asset);
+        abort_unless($asset->isOperational(), 422, 'Aset nonaktif tidak dapat diedit.');
 
         return view('assets.form', ['asset' => $asset, 'opds' => Opd::whereKey($asset->opd_id)->get()]);
     }
@@ -129,6 +143,7 @@ class AssetController extends Controller {
         $a = DB::transaction(function () use ($asset, $d, $r) {
             if ($asset) {
                 $a = Asset::lockForUpdate()->findOrFail($asset->id);
+                abort_unless($a->isOperational(), 422, 'Aset nonaktif tidak dapat diedit.');
                 abort_if(
                     Bast::where('pending_asset_id', $a->id)->exists(),
                     422,

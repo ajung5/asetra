@@ -13,16 +13,16 @@
     </div>
     <div class="grid md:grid-cols-3 gap-4 mb-6">
         <div class="panel">
-            <p class="stat-label"><x-icon name="box" />Total aset</p><strong
+            <p class="stat-label"><x-icon name="box" />Aset aktif</p><strong
                 class="text-3xl">{{ $total }}</strong>
         </div>
         <div class="panel">
-            <p class="stat-label"><x-icon name="building" />Nilai perolehan</p><strong class="text-2xl">Rp
+            <p class="stat-label"><x-icon name="building" />Nilai perolehan aktif</p><strong class="text-2xl">Rp
                 {{ number_format($value, 0, ',', '.') }}</strong>
         </div>
         <div class="panel">
-            <p class="stat-label"><x-icon name="history" />Jejak inventaris</p><a href="{{ route('basts.index') }}"
-                class="text-emerald-700">BAST serah terima & pengembalian →</a>
+            <p class="stat-label"><x-icon name="history" />Aset nonaktif</p><strong class="text-3xl">{{ $inactiveTotal }}</strong>
+            <p class="text-xs text-slate-500 mt-2">Arsip, koreksi, usulan dan BMD nonaktif</p>
         </div>
     </div>
     <div class="panel !p-0 overflow-hidden">
@@ -32,6 +32,11 @@
                     <option value="">Semua</option>
                     <option value="available" @selected(request('status') === 'available')>Tersedia</option>
                     <option value="used" @selected(request('status') === 'used')>Digunakan</option>
+                </select></label><label>Lifecycle<select name="lifecycle">
+                    <option value="all" @selected(request('lifecycle') === 'all')>Semua lifecycle</option>
+                    @foreach(App\Services\AssetLifecycle::STATES as $state => $label)
+                        <option value="{{ $state }}" @selected(request('lifecycle', 'active') === $state)>{{ $label }}</option>
+                    @endforeach
                 </select></label><label>Kondisi<select name="condition">
                     <option value="">Semua</option>
                     @foreach (['Baik', 'Rusak ringan', 'Rusak berat'] as $c)

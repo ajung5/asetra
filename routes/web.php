@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AssetController;
+use App\Http\Controllers\AssetLifecycleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BastController;
 use App\Http\Controllers\BastDeletionController;
@@ -27,6 +28,9 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::get('/assets/{asset}', [AssetController::class, 'show'])->name('assets.show');
     Route::get('/assets/{asset}/edit', [AssetController::class, 'edit'])->name('assets.edit');
     Route::put('/assets/{asset}', [AssetController::class, 'save'])->name('assets.update');
+    Route::get('/assets/{asset}/lifecycle', [AssetLifecycleController::class, 'show'])->name('assets.lifecycle');
+    Route::post('/assets/{asset}/lifecycle/{action}', [AssetLifecycleController::class, 'update'])->middleware('throttle:30,1')->name('assets.lifecycle.update');
+    Route::get('/assets/{asset}/lifecycle/evidence/{evidence}', [AssetLifecycleController::class, 'evidence'])->whereNumber('evidence')->name('assets.lifecycle.evidence');
     Route::get('/track/{uuid}', [AssetController::class, 'track'])->name('track');
     Route::get('/assets/{asset}/bast', [BastController::class, 'create'])->name('basts.create');
     Route::get('/basts', [BastController::class, 'index'])->name('basts.index');

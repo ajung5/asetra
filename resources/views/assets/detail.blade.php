@@ -3,8 +3,11 @@
 <div class="flex flex-wrap justify-between gap-3 mb-6">
     <div><p class="text-emerald-700">{{ $asset->inventory_id }}</p><h1 class="asset-name"><x-asset-icon :asset="$asset" />{{ $asset->name }}</h1>@include('assets.status')</div>
     <div class="flex flex-wrap gap-2 items-center">
-        @if($canManage)<a class="btn" target="_top" href="{{ route('assets.edit', $asset) }}"><x-icon name="edit" />Edit</a>@endif
-        @if(App\Services\Access::canPrepareBast(auth()->user(), $asset) && !$asset->archived)
+        @if($canManage && $asset->isOperational())<a class="btn" target="_top" href="{{ route('assets.edit', $asset) }}"><x-icon name="edit" />Edit</a>@endif
+        @if(App\Services\AssetLifecycle::canRead(auth()->user(), $asset))
+            <a class="btn" target="_top" href="{{ route('assets.lifecycle', $asset) }}">Manajemen lifecycle</a>
+        @endif
+        @if(App\Services\Access::canPrepareBast(auth()->user(), $asset) && $asset->isOperational())
             <a class="btn primary" target="_top" href="{{ route('basts.create', $asset) }}"><x-icon name="file" />{{ $asset->holder_id ? 'Buat pengembalian' : 'Buat BAST' }}</a>
         @endif
     </div>
@@ -70,5 +73,5 @@
 </section>
 @if($changes->isNotEmpty())
     <h2 class="text-xl font-semibold mt-8 mb-4">Riwayat administrasi aset</h2>
-    <section class="panel space-y-3">@foreach($changes as $h)<div class="border-l-2 border-emerald-200 pl-5"><p class="text-xs text-slate-500">{{ $h->created_at->format('d-m-Y H:i') }}</p><strong>{{ ['registered'=>'Registrasi', 'updated'=>'Pembaruan informasi'][$h->event] ?? $h->event }}</strong><p>{{ $h->snapshot['actor'] ?? '' }}</p></div>@endforeach</section>
+    <section class="panel space-y-3">@foreach($changes as $h)<div class="border-l-2 border-emerald-200 pl-5"><p class="text-xs text-slate-500">{{ $h->created_at->format('d-m-Y H:i') }}</p><strong>{{ ['registered'=>'Registrasi', 'updated'=>'Pembaruan informasi'][$h->event] ?? $h->event }}</strong><p>{{ $h->snapshot['actor'] ?? '' }}</p>@if(isset($h->snapshot['reason']))<p class="text-sm break-words">{{ $h->snapshot['reason'] }}</p>@endif</div>@endforeach</section>
 @endif
