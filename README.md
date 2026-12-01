@@ -1,4 +1,4 @@
-# Asetra v1.5.3
+# Asetra v1.5.5
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -198,3 +198,15 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 ## v1.5.3 — Riwayat pengguna aset proporsional
 
 - Styling riwayat terpisah dari tabel inventaris; tanggal BAST utuh dalam format DD-MM-YYYY, kolom pengguna dan OPD lebih luas, transaksi dan nomor BAST tetap tersedia. Pada container sempit, riwayat menjadi kartu vertikal. Berlaku untuk modal dan halaman detail. Pagination serta otorisasi dan snapshot tetap dipertahankan. Tidak ada perubahan database atau rebuild Tailwind.
+
+## v1.5.4 — Standardisasi format PDF BAST
+
+- Referensi format: LeaveApps commit `2a0cbf883988eeddd30aea2b23e5845fc667104e`, `resources/views/pdf/document.blade.php` dan `_permission.blade.php`. A4 portrait, margin atas/kanan/bawah 20 mm, kiri 30 mm, bidang cetak 160 mm. Isi Arial 12 pt dengan line-height 1.15 (LeaveApps memakai Bookman; Arial dipilih sesuai permintaan Asetra). Kop 12/16/9 pt, logo maksimum 18 × 20 mm, garis 3 pt dan 0.85 pt dengan sela 0.6 mm. Judul 12 pt bold underline.
+- Identitas dan rincian barang menggunakan seluruh lebar cetak. Ruang tanda tangan 24 mm tetap, termasuk BAST historis tiga pihak. Dokumen panjang boleh lebih dari satu halaman; ukuran isi tidak diperkecil. Skema persetujuan, snapshot, nomor, akses dan data tidak diubah. Preview dan download memakai template yang sama. PDF lama yang telah diunduh tidak ditulis ulang; hasil render ulang akan memakai layout terbaru.
+- Arial asli tidak disertakan dalam Git. Patch menyalin font reguler dan bold yang tersedia secara sah di komputer ke `storage/app/private/asetra-fonts/Arial.ttf` dan `Arial-Bold.ttf` (lokasi privat). Untuk deployment, siapkan kedua font secara terpisah sesuai lisensi, dengan izin baca proses PHP. Bila keduanya tidak tersedia, renderer memakai Arial/Helvetica fallback, bukan jaminan Arial asli. Jangan commit atau mendistribusikan font proprietary. Tidak ada dependency atau migrasi baru.
+- Jalankan `php artisan test --filter=TwoPartyBastTest` dan seluruh suite. Verifikasi visual dan font PDF hasil render, terutama dokumen dengan OPD/jabatan panjang. Jika `pdffonts` tersedia, gunakan untuk memeriksa font yang tertanam.
+
+## v1.5.5 — Perbaikan cache font Dompdf
+
+- Menggantikan patch v1.5.4 yang gagal pada instalasi tanpa `storage/fonts`. Direktori font dan cache dibuat dari opsi aktual Dompdf sebelum render, dengan pemeriksaan izin tulis. Direktori `storage/fonts/` dikecualikan dari Git; cache dapat dibuat ulang. Font Arial tetap disiapkan secara lokal dan tidak didistribusikan.
+- Tes regresi membuat direktori font dan cache terisolasi yang belum tersedia, memeriksa respons PDF, dan memeriksa file metrics Arial bila font tersedia. Tidak ada migrasi atau reset database.

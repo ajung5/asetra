@@ -14,133 +14,66 @@
 <head>
     <meta charset="utf-8">
     <style>
-        @page {
-            margin: 20mm 18mm 16mm
+        {{-- Arial files are installed locally, never distributed with the application. --}}
+        @if(is_readable(storage_path('app/private/asetra-fonts/Arial.ttf')) && is_readable(storage_path('app/private/asetra-fonts/Arial-Bold.ttf')))
+        @font-face {
+            font-family: 'AsetraArial';
+            src: url("file://{{ storage_path('app/private/asetra-fonts/Arial.ttf') }}") format('truetype');
+            font-weight: 400;
+            font-style: normal;
         }
-
+        @font-face {
+            font-family: 'AsetraArial';
+            src: url("file://{{ storage_path('app/private/asetra-fonts/Arial-Bold.ttf') }}") format('truetype');
+            font-weight: 700;
+            font-style: normal;
+        }
+        @endif
+        @page { size: A4 portrait; margin: 20mm 20mm 20mm 30mm; }
+        * { box-sizing: border-box; }
         body {
-            font-family: "DejaVu Sans", sans-serif;
-            font-size: 9pt;
-            line-height: 1.3;
-            color: #111
+            font-family: 'AsetraArial', Arial, Helvetica, sans-serif;
+            font-size: 12pt;
+            line-height: 1.15;
+            color: #111;
+            margin: 0;
         }
-
-        .kop {
-            border-bottom: 3px solid #111;
-            padding-bottom: 7px;
-            text-align: center
-        }
-
-        .kop table {
-            width: 100%
-        }
-
-        .gov {
-            font-size: 11pt;
-            letter-spacing: 1px
-        }
-
-        .agency {
-            font-size: 14pt;
-            font-weight: bold;
-            text-transform: uppercase
-        }
-
-        .small {
-            font-size: 8.5pt
-        }
-
-        .title {
-            text-align: center;
-            font-weight: bold;
-            letter-spacing: 1px;
-            margin-top: 14px;
-            line-height: 1.6
-        }
-
-        .number {
-            text-align: center;
-            margin: 8px 0 14px
-        }
-
-        .identity {
-            width: 100%;
-            margin: 6px 0
-        }
-
-        .identity td {
-            vertical-align: top
-        }
-
-        .key {
-            width: 17%
-        }
-
-        .colon {
-            width: 3%
-        }
-
-        .goods {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 8.5pt
-        }
-
-        .goods td {
-            vertical-align: top;
-            padding: 2px
-        }
-
-        .signatures {
-            width: 100%;
-            text-align: center;
-            page-break-inside: avoid;
-            margin-top: 12px
-        }
-
-        .signatures td {
-            width: 33.33%;
-            vertical-align: top
-        }
-
+        table { border-collapse: collapse; }
+        td { vertical-align: top; overflow-wrap: break-word; }
+        .kop { border-bottom: 0; padding: 0; margin: 0 0 8.5mm; min-height: 27mm; page-break-inside: avoid; }
+        .kop table { width: 100%; table-layout: fixed; }
+        .logo-cell { width: 22mm; padding: 0 4mm 0 0; vertical-align: middle; }
+        .logo { width: 18mm; height: auto; max-height: 20mm; }
+        .letterhead-text { text-align: center; vertical-align: middle; padding: 0; }
+        .gov { font-size: 12pt; font-weight: normal; line-height: 1; }
+        .agency { font-size: 16pt; font-weight: bold; line-height: 1.05; text-transform: uppercase; }
+        .addr { font-size: 9pt; line-height: 1.05; }
+        .letterhead-rules { clear: both; padding-top: 2.3mm; }
+        .letterhead-rule-primary { border-top: 3pt solid #111; height: 0; font-size: 0; line-height: 0; }
+        .letterhead-rule-secondary { border-top: .85pt solid #111; height: 0; margin-top: .6mm; font-size: 0; line-height: 0; }
+        .title { font-size: 12pt; font-weight: bold; text-align: center; text-decoration: underline; line-height: 1.15; margin: 0; page-break-after: avoid; }
+        .number { text-align: center; font-size: 12pt; margin: 1mm 0 4mm; page-break-after: avoid; }
+        p { margin: 0 0 2.5mm; text-align: justify; }
+        .identity { width: 100%; table-layout: fixed; margin: 0 0 2.5mm; }
+        .identity td { font-size: 12pt; line-height: 1.15; padding: .25mm .5mm; }
+        .key { width: 30mm; }
+        .colon { width: 4.5mm; text-align: center; }
+        .goods { width: 100%; table-layout: fixed; font-size: 12pt; margin: 0 0 1mm; }
+        .goods td { padding: .15mm .5mm; font-size: 12pt; line-height: 1.15; }
+        .goods-key { width: 44mm; }
+        .goods-sep { width: 4.5mm; text-align: center; }
+        .goods-extra { margin: 0 0 1mm; text-align: left; padding-left: .5mm; }
+        .goods-extra-last { margin-bottom: 3mm; }
+        .signatures { width: 100%; table-layout: fixed; text-align: center; page-break-inside: avoid; margin-top: 3mm; font-size: 12pt; line-height: 1.15; }
+        .signatures td { width: 33.33%; vertical-align: top; padding: 0 1mm; }
         .signatures.two-party td { width: 50%; }
         .signatures.two-party .space { height: 24mm; }
-        .space {
-            height: 42px
-        }
-
-        .responsible {
-            text-align: center;
-            page-break-inside: avoid;
-            margin-top: 12px
-        }
-
-        .stamp {
-            font-size: 8pt;
-            color: #777;
-            text-align: center;
-            border: 1px solid #bbb;
-            padding: 4px;
-            margin: 10px 0
-        }
-
-        p {
-            text-align: justify
-        }
-
-        .name {
-            font-weight: bold;
-            text-decoration: underline
-        }
-
-        .footer {
-            position: fixed;
-            bottom: -7mm;
-            font-size: 7pt;
-            color: #888;
-            left: 0;
-            right: 0
-        }
+        .space { height: 24mm; }
+        .small { font-size: 12pt; }
+        .signature-label { height: 12mm; }
+        .name { font-weight: bold; text-decoration: underline; }
+        .stamp { font-size: 10pt; color: #777; text-align: center; border: 1px solid #bbb; padding: 1mm; margin: 0 0 2.5mm; }
+        .footer { position: fixed; bottom: -9mm; font-size: 7pt; color: #777; line-height: 1.1; left: 0; right: 0; }
     </style>
 </head>
 
@@ -148,15 +81,16 @@
     <div class="kop">
         <table>
             <tr>
-                <td style="width:15%"><img src="{{ public_path('images/subang.jpg') }}" style="width:52px"
-                        alt="Lambang Subang"></td>
-                <td>
+                <td class="logo-cell"><img src="{{ public_path('images/subang.jpg') }}" class="logo" alt="Lambang Subang"></td>
+                <td class="letterhead-text">
                     <div class="gov">{{ config('asetra.government') }}</div>
                     <div class="agency">{{ $s['opd']['name'] }}</div>
-                    <div class="small">{{ $s['opd']['address'] }}<br>{{ $s['opd']['phone'] }}</div>
+                    <div class="addr">{{ $s['opd']['address'] ?? '' }}</div>
+                    @if(!empty($s['opd']['phone']))<div class="addr">{{ $s['opd']['phone'] }}</div>@endif
                 </td>
             </tr>
         </table>
+        <div class="letterhead-rules" aria-hidden="true"><div class="letterhead-rule-primary"></div><div class="letterhead-rule-secondary"></div></div>
     </div>
     <div class="title">BERITA ACARA SERAH
         TERIMA<br>{{ $return ? 'PENGEMBALIAN BARANG INVENTARIS' : 'PENYERAHAN BARANG INVENTARIS' }}<br>MILIK PEMERINTAH
@@ -195,36 +129,30 @@
     <p>
         Dengan identitas barang sebagai berikut:</p>
     <table class="goods">
-        <tr>
-            <td style="width:60%">
-                <table class="goods">
-                    @foreach (['Kode Barang' => $a['code'], 'ID Barang' => $a['inventory_id'], 'Nama Barang' => $a['name'], 'Merek/Type' => $a['brand'] . ' / ' . $a['model'], 'IMEI' => $a['imei'] ?? '-', 'Serial Number' => $a['serial'] ?? '-', 'Tahun Perolehan' => substr($a['acquired_at'], 0, 4), 'Jumlah' => '1 ' . $a['unit']] as $label => $value)
-                        <tr>
-                            <td style="width:43%">{{ $loop->iteration }}. {{ $label }}</td>
-                            <td style="width:4%">:</td>
-                            <td>{{ $value }}</td>
-                        </tr>
-                    @endforeach
-                </table>
-            </td>
-            <td style="width:40%">9. Kelengkapan:<br>{!! nl2br(e($a['accessories'] ?? '-')) !!}<br><br>10. Kondisi: {{ $a['condition'] }}
-            </td>
-        </tr>
+        @foreach (['Kode Barang' => $a['code'], 'ID Barang' => $a['inventory_id'], 'Nama Barang' => $a['name'], 'Merek/Type' => $a['brand'] . ' / ' . $a['model'], 'IMEI' => $a['imei'] ?? '-', 'Serial Number' => $a['serial'] ?? '-', 'Tahun Perolehan' => substr($a['acquired_at'], 0, 4), 'Jumlah' => '1 ' . $a['unit']] as $label => $value)
+            <tr>
+                <td class="goods-key">{{ $loop->iteration }}. {{ $label }}</td>
+                <td class="goods-sep">:</td>
+                <td>{{ $value }}</td>
+            </tr>
+        @endforeach
     </table>
+    <p class="goods-extra">9. Kelengkapan: {!! nl2br(e($a['accessories'] ?? '-')) !!}</p>
+    <p class="goods-extra goods-extra-last">10. Kondisi: {{ $a['condition'] }}</p>
     <p>Demikian Berita Acara Serah Terima {{ $return ? 'Pengembalian' : '' }} ini dibuat dalam rangkap 2 (dua) untuk
         dipergunakan sebagaimana mestinya.</p>
     <table class="signatures{{ $two ? ' two-party' : '' }}">
         <tr>
-            <td>Yang Menerima,<br><span class="small">{{ $return ? $ownerRole : 'Pengguna Aset' }}</span>
+            <td><div class="signature-label">Yang Menerima,<br><span class="small">{{ $return ? $ownerRole : 'Pengguna Aset' }}</span></div>
                 <div class="space"></div><span class="name">{{ $recipient['name'] }}</span><br>NIP.
                 {{ $recipient['nip'] ?: '—' }}
             </td>
-            <td>Yang Menyerahkan,<br><span class="small">{{ $return ? 'Pengguna Aset' : $ownerRole }}</span>
+            <td><div class="signature-label">Yang Menyerahkan,<br><span class="small">{{ $return ? 'Pengguna Aset' : $ownerRole }}</span></div>
                 <div class="space"></div><span class="name">{{ $sender['name'] }}</span><br>NIP.
                 {{ $sender['nip'] ?: '—' }}
             </td>
             @unless($two)
-            <td>Mengetahui/Menyetujui,<br><span class="small">Penanggung Jawab Aset</span>
+            <td><div class="signature-label">Mengetahui/Menyetujui,<br><span class="small">Penanggung Jawab Aset</span></div>
                 <div class="space"></div><span class="name">{{ $s['responsible']['name'] }}</span><br>NIP.
                 {{ $s['responsible']['nip'] ?: '—' }}
             </td>

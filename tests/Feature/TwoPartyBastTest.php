@@ -45,6 +45,19 @@ class TwoPartyBastTest extends TestCase
         $this->assertStringNotContainsString('Preparer',$html);
         $this->assertStringContainsString('Penanggung Jawab Aset',$html);
         $this->assertStringContainsString('height: 24mm',$html);
+        $this->assertStringContainsString('size: A4 portrait; margin: 20mm 20mm 20mm 30mm;', $html);
+        $this->assertStringContainsString("font-family: 'AsetraArial', Arial, Helvetica, sans-serif;", $html);
+        $this->assertStringContainsString('font-size: 12pt;', $html);
+        $this->assertStringContainsString('class="letterhead-rule-primary"', $html);
+        $this->assertStringContainsString('class="letterhead-rule-secondary"', $html);
+        $this->assertStringContainsString('border-top: 3pt solid #111', $html);
+        $this->assertStringContainsString('border-top: .85pt solid #111', $html);
+        $this->assertStringContainsString('class="goods-key"', $html);
+        $this->assertStringContainsString('Yang Menyerahkan,<br><span class="small">Penanggung Jawab Aset', $html);
+        if (is_readable(storage_path('app/private/asetra-fonts/Arial.ttf')) && is_readable(storage_path('app/private/asetra-fonts/Arial-Bold.ttf'))) {
+            $this->assertStringContainsString('@font-face', $html);
+            $this->assertStringContainsString('Arial-Bold.ttf', $html);
+        }
         $this->post(route('basts.approve',$b),['confirmation'=>1])->assertForbidden();
         $this->actingAs($responsible)->post(route('basts.approve',$b),['confirmation'=>1])->assertRedirect();
         $this->assertNull($asset->fresh()->holder_id);
@@ -63,10 +76,44 @@ class TwoPartyBastTest extends TestCase
         $workflow=app(BastWorkflow::class);
         $returned=$workflow->create($responsible,array_replace($data,['type'=>'return','number'=>'TWO/002','occurred_at'=>'2025-02-02']));
         foreach ([$holder,$responsible] as $person) $workflow->approve($person,$returned);
+        $returnHtml = view('basts.pdf', ['bast' => $returned->fresh()])->render();
+        $this->assertStringContainsString('PENGEMBALIAN BARANG INVENTARIS', $returnHtml);
+        $this->assertStringContainsString('Yang Menyerahkan,<br><span class="small">Pengguna Aset', $returnHtml);
+        $this->assertStringContainsString('Yang Menerima,<br><span class="small">Penanggung Jawab Aset', $returnHtml);
+        $this->assertStringContainsString('class="letterhead-rule-primary"', $returnHtml);
+        $this->assertStringContainsString('class="letterhead-rule-secondary"', $returnHtml);
+        $pdf = $this->actingAs($manager)->get(route('basts.pdf', $returned))->assertOk();
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
         $this->assertNull($asset->fresh()->holder_id);
         $holder->update(['name'=>'Renamed']);
         $this->actingAs($manager)->get(route('assets.show',$asset))->assertOk()->assertSeeInOrder(['TWO/002','TWO/001'])->assertSee('Holder');
         $this->actingAs($holder)->get(route('assets.show',['asset'=>$asset,'modal'=>1]))->assertForbidden();
+    }
+
+    public function test_pdf_creates_missing_font_directories(): void
+    {
+        extract($this->fixture());
+        $bast = app(BastWorkflow::class)->create($manager, $data);
+        $base = storage_path('framework/testing/asetra-pdf-'.Str::uuid());
+        $fontDir = $base.'/fonts';
+        $fontCache = $base.'/cache';
+        $originalOptions = config('dompdf.options');
+        config(['dompdf.options.font_dir' => $fontDir, 'dompdf.options.font_cache' => $fontCache]);
+        try {
+            $this->assertDirectoryDoesNotExist($fontDir);
+            $this->assertDirectoryDoesNotExist($fontCache);
+            $pdf = $this->actingAs($manager)->get(route('basts.pdf', $bast))->assertOk();
+            $this->assertStringStartsWith('%PDF', $pdf->getContent());
+            $this->assertDirectoryExists($fontDir);
+            $this->assertDirectoryExists($fontCache);
+            if (is_readable(storage_path('app/private/asetra-fonts/Arial.ttf')) && is_readable(storage_path('app/private/asetra-fonts/Arial-Bold.ttf'))) {
+                $this->assertNotEmpty(glob($fontDir.'/asetraarial_normal_*.ufm'));
+                $this->assertNotEmpty(glob($fontDir.'/asetraarial_bold_*.ufm'));
+            }
+        } finally {
+            config(['dompdf.options' => $originalOptions]);
+            \Illuminate\Support\Facades\File::deleteDirectory($base);
+        }
     }
 
     public function test_legacy_pending_requires_three_and_retains_three_signature_pdf(): void

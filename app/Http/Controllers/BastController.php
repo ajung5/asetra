@@ -117,6 +117,15 @@ class BastController extends Controller {
         Access::bast($r->user(), $bast);
 
         $pdf = Pdf::loadView('basts.pdf', compact('bast'))->setPaper('a4');
+        $options = $pdf->getDomPDF()->getOptions();
+        foreach (array_unique([$options->getFontDir(), $options->getFontCache()]) as $directory) {
+            if (! is_dir($directory) && ! @mkdir($directory, 0755, true) && ! is_dir($directory)) {
+                throw new \RuntimeException('Direktori cache font PDF tidak dapat dibuat: '.$directory);
+            }
+            if (! is_writable($directory)) {
+                throw new \RuntimeException('Direktori cache font PDF tidak dapat ditulis: '.$directory);
+            }
+        }
         $filename = 'BAST-' . $bast->id . '.pdf';
         $response = $r->boolean('download') ? $pdf->download($filename) : $pdf->stream($filename);
 
