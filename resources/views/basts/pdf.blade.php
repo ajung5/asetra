@@ -54,7 +54,7 @@
         .letterhead-rules { clear: both; padding-top: 1mm; }
         .letterhead-rule-primary { border-top: 2.25pt solid #111; height: 0; font-size: 0; line-height: 0; }
         .letterhead-rule-secondary { border-top: .75pt solid #111; height: 0; margin-top: .45mm; font-size: 0; line-height: 0; }
-        .title { font-size: 12pt; font-weight: normal; text-align: center; text-decoration: none; line-height: 12.96pt; margin: 0; page-break-after: avoid; }
+        .title { font-size: 12pt; font-weight: bold; text-align: center; text-decoration: none; line-height: 12.96pt; margin: 0; page-break-after: avoid; }
         .number { text-align: center; font-size: 12pt; line-height: 12.96pt; margin: 0 0 2mm; page-break-after: avoid; }
         p { margin: 0 0 .7mm; text-align: justify; line-height: 12.96pt; }
         /* No table sizing or hidden guide rows for the sixteen data rows.
@@ -89,7 +89,7 @@
 <body>
     <div class="kop" data-layout="kop">
         <div class="kop-header">
-            <img src="{{ public_path('images/subang.jpg') }}" class="logo" data-layout="logo" alt="Lambang Subang">
+            <img src="{{ public_path('images/subang.png') }}" class="logo" data-layout="logo" alt="Lambang Subang">
             <div class="letterhead-text" data-layout="kop-text">
                 <div class="gov" data-layout="gov">{{ config('asetra.government') }}</div>
                 <div class="agency" data-layout="agency">{{ $s['opd']['name'] }}</div>

@@ -49,6 +49,8 @@ class TwoPartyBastTest extends TestCase
         $this->assertStringContainsString("font-family: 'AsetraArial', Arial, Helvetica, sans-serif;", $html);
         $this->assertStringContainsString('font-size: 12pt;', $html);
         $this->assertStringContainsString('class="letterhead-rule-primary"', $html);
+        $this->assertStringContainsString('.title { font-size: 12pt; font-weight: bold;', $html);
+        $this->assertStringContainsString(public_path('images/subang.png'), $html);
         $this->assertStringContainsString('class="letterhead-rule-secondary"', $html);
         $this->assertStringContainsString('border-top: 2.25pt solid #111', $html);
         $this->assertStringContainsString('border-top: .75pt solid #111', $html);
@@ -90,6 +92,8 @@ class TwoPartyBastTest extends TestCase
         $this->assertStringContainsString('Yang Menyerahkan,<br><span class="small">Pengguna Aset', $returnHtml);
         $this->assertStringContainsString('Yang Menerima,<br><span class="small">Penanggung Jawab Aset', $returnHtml);
         $this->assertStringContainsString('class="letterhead-rule-primary"', $returnHtml);
+        $this->assertStringContainsString('.title { font-size: 12pt; font-weight: bold;', $returnHtml);
+        $this->assertStringContainsString(public_path('images/subang.png'), $returnHtml);
         $this->assertStringContainsString('class="letterhead-rule-secondary"', $returnHtml);
         $this->assertStringContainsString('size: A4 portrait; margin: 25mm 25mm 17.85mm 25mm;', $returnHtml);
         $this->assertStringContainsString('@page :first { margin-top: 10.2mm; }', $returnHtml);
@@ -101,6 +105,16 @@ class TwoPartyBastTest extends TestCase
         $holder->update(['name'=>'Renamed']);
         $this->actingAs($manager)->get(route('assets.show',$asset))->assertOk()->assertSeeInOrder(['TWO/002','TWO/001'])->assertSee('Holder');
         $this->actingAs($holder)->get(route('assets.show',['asset'=>$asset,'modal'=>1]))->assertForbidden();
+    }
+
+
+    public function test_subang_crest_is_original_png(): void
+    {
+        $path = public_path('images/subang.png');
+        $this->assertFileExists($path);
+        $info = getimagesize($path);
+        $this->assertSame([461, 521, IMAGETYPE_PNG], array_slice($info, 0, 3));
+        $this->assertSame('474f0089e5cf4537b976bd8c2ce0776fffa62a9c20d735e2d7fdbd5fc67f0909', hash_file('sha256', $path));
     }
 
     public function test_pdf_creates_missing_font_directories(): void

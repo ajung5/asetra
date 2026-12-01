@@ -1,4 +1,4 @@
-# Asetra v1.6.5
+# Asetra v1.6.6
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -236,3 +236,9 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - `App\Services\BastPdf` mengatur `fontHeightRatio=1.0` hanya pada generator BAST, bukan global. Font dan ruang tanda tangan tidak diperkecil. Controller dan QA memakai renderer yang sama.
 - `BastPdfGeometryTest` merender dua fixture lintas OPD normal dengan Dompdf, memeriksa dimensi kertas, jumlah halaman, posisi logo/kop, kolom nilai, baris barang tanpa tumpang tindih, dan tanda tangan; fixture panjang boleh lebih dari satu halaman. Untuk menyimpan PDF serta laporan koordinat, buat direktori privat dan set `ASETRA_PDF_QA_DIR` ke direktori tersebut saat menjalankan test. Patch menyimpan sampel di direktori backup di luar repo, termasuk hasil render sebelum kegagalan jika ada.
 - Tidak mengubah workflow, BAST historis, penghapusan, audit, migration, database, font lokal atau dependency. BAST baru tetap dua pihak; BAST lama tetap skema asal. PDF yang sudah diunduh tidak berubah.
+
+## v1.6.6 — Judul BAST dan lambang Subang
+
+- Judul BAST serah terima dan pengembalian dicetak Arial 12 pt bold; nomor surat tetap normal.
+- Kop PDF menggunakan `public/images/subang.png` (PNG asli 461 × 521 px, transparan). `public/images/subang.jpg` diperbarui sebagai kompatibilitas tautan lama dengan latar putih. Ukuran dan koordinat kotak logo tetap.
+- Margin A4, fontHeightRatio, blok tanda tangan, geometri dan pengujian satu halaman tidak diubah. Tidak ada perubahan database.
