@@ -21,7 +21,8 @@ class BastController extends Controller {
             );
         }
 
-        return view('basts.index', ['basts' => $q->latest()->paginate(10)]);
+        $perPage = in_array($r->integer('per_page'), [10, 25, 50, 100], true) ? $r->integer('per_page') : 10;
+        return view('basts.index', ['basts' => $q->orderByDesc('id')->paginate($perPage)->withQueryString()]);
     }
 
     public function create(Request $r, Asset $asset) {

@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BastController;
+use App\Http\Controllers\BastDeletionController;
 use App\Http\Controllers\ImportController;
 use App\Http\Middleware\ActiveAccount;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +31,9 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::get('/assets/{asset}/bast', [BastController::class, 'create'])->name('basts.create');
     Route::get('/basts', [BastController::class, 'index'])->name('basts.index');
     Route::post('/basts', [BastController::class, 'store'])->name('basts.store');
+    Route::post('/basts/bulk-delete', [BastDeletionController::class, 'bulk'])->name('basts.bulk-delete');
+    Route::post('/basts/reset', [BastDeletionController::class, 'reset'])->name('basts.reset');
+    Route::delete('/basts/{bast}', [BastDeletionController::class, 'destroy'])->name('basts.destroy');
     Route::get('/basts/{bast}', [BastController::class, 'show'])->name('basts.show');
     Route::post('/basts/{bast}/approve', [BastController::class, 'approve'])->name('basts.approve');
     Route::post('/basts/{bast}/cancel', [BastController::class, 'cancel'])->name('basts.cancel');

@@ -39,4 +39,17 @@
                     <p class="mt-4">Alasan pembatalan: {{ $bast->reason }}</p>
                 @endif
     </div>
+
+    @if(auth()->user()->admin())
+        <link rel="stylesheet" href="{{ asset('css/bast-management.css') }}?v={{ config('asetra.version') }}">
+        <section class="panel mt-6">
+            <h2 class="font-semibold text-xl">Penghapusan BAST</h2>
+            <p class="text-sm text-slate-500 my-3">Penghapusan permanen hanya untuk Admin. Status pengguna aset disesuaikan jika diperlukan.</p>
+            <button type="button" class="btn bast-danger" data-bast-open="bast-single-dialog">Hapus BAST</button>
+            <form method="post" action="{{ route('basts.destroy', $bast) }}">@csrf @method('DELETE')
+                @include('basts.delete-dialog', ['dialogId'=>'bast-single-dialog', 'dialogTitle'=>'Hapus BAST '.$bast->number, 'phrase'=>'HAPUS BAST', 'message'=>'Dokumen dan riwayat terkait akan dihapus permanen. Penghapusan diblokir jika masih ada transaksi lanjutan yang bergantung pada BAST ini.'])
+            </form>
+        </section>
+        <script src="{{ asset('js/bast-management.js') }}?v={{ config('asetra.version') }}" defer></script>
+    @endif
 @endsection

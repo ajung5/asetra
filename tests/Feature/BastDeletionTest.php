@@ -1,0 +1,158 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Asset;
+use App\Models\AssetHistory;
+use App\Models\Audit;
+use App\Models\Bast;
+use App\Models\Opd;
+use App\Models\User;
+use App\Services\BastWorkflow;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class BastDeletionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function fixture(): array
+    {
+        $owner = Opd::create(['name'=>'Owner','address'=>'Alamat']);
+        $target = Opd::create(['name'=>'Target','address'=>'Alamat']);
+        $person = fn ($name, $opd, $role, $functions) => User::create(['name'=>$name, 'email'=>$name.'@example.test', 'password'=>'TestingPassword123', 'role'=>$role, 'opd_id'=>$opd->id, 'functions'=>$functions, 'active'=>true, 'position'=>'Jabatan']);
+        $admin = $person('Admin', $owner, 'admin', []);
+        $responsible = $person('Responsible', $owner, 'user', ['responsible']);
+        $holder = $person('Holder', $target, 'user', ['holder']);
+        $asset = Asset::create(['uuid'=>(string)Str::uuid(), 'inventory_id'=>'DELETE-01', 'code'=>'K', 'name'=>'Radio', 'category'=>'Komunikasi', 'brand'=>'Test', 'acquired_at'=>'2025-01-01', 'condition'=>'Baik', 'location'=>'Ruang', 'opd_id'=>$owner->id]);
+        AssetHistory::create(['asset_id'=>$asset->id, 'event'=>'registered', 'snapshot'=>[]]);
+        $data = ['asset_id'=>$asset->id, 'type'=>'handover', 'number'=>'DEL/001', 'occurred_at'=>'2025-02-01', 'holder_opd_id'=>$target->id, 'user_id'=>$holder->id, 'responsible_id'=>$responsible->id];
+        return compact('owner','target','admin','responsible','holder','asset','data');
+    }
+
+    private function complete(array $f, array $overrides = []): Bast
+    {
+        $workflow = app(BastWorkflow::class);
+        $bast = $workflow->create($f['admin'], array_replace($f['data'], $overrides));
+        $workflow->approve($f['responsible'], $bast);
+        $workflow->approve($f['holder'], $bast);
+        return $bast->fresh();
+    }
+
+    private function confirmation(array $extra = []): array
+    {
+        return array_replace(['reason'=>'Koreksi data uji', 'confirmation'=>'HAPUS BAST'], $extra);
+    }
+
+    public function test_admin_only_confirmation_pending_deletion_and_audit(): void
+    {
+        $f = $this->fixture(); extract($f);
+        $b = app(BastWorkflow::class)->create($admin, $data);
+        $this->actingAs($responsible)->delete(route('basts.destroy',$b), $this->confirmation())->assertForbidden();
+        $this->post(route('basts.bulk-delete'), $this->confirmation(['ids'=>[$b->id]]))->assertForbidden();
+        $this->actingAs($admin)->get(route('basts.index'))->assertOk()->assertSee('id="bast-select-all"', false)->assertSee('Hapus terpilih');
+        $this->get(route('basts.show',$b))->assertOk()->assertSee('id="bast-single-dialog"',false);
+        $this->delete(route('basts.destroy',$b), $this->confirmation(['confirmation'=>'SALAH']))->assertSessionHasErrors('confirmation');
+        $this->assertDatabaseHas('basts',['id'=>$b->id]);
+        $this->delete(route('basts.destroy',$b), $this->confirmation())->assertRedirect(route('basts.index'));
+        $this->assertDatabaseMissing('basts',['id'=>$b->id]);
+        $this->assertDatabaseHas('audits',['action'=>'bast.deleted','actor_id'=>$admin->id]);
+        $this->assertNull($asset->fresh()->holder_id);
+        $this->get(route('basts.pdf',$b))->assertNotFound();
+    }
+
+    public function test_latest_return_restores_cross_opd_then_handover_removal_releases_asset(): void
+    {
+        $f = $this->fixture(); extract($f);
+        $first = $this->complete($f);
+        $last = $this->complete($f, ['type'=>'return','number'=>'DEL/002','occurred_at'=>'2025-02-02']);
+        $this->actingAs($admin)->delete(route('basts.destroy',$first), $this->confirmation())->assertSessionHasErrors('ids');
+        $this->assertDatabaseCount('basts',2);
+        $this->delete(route('basts.destroy',$last), $this->confirmation())->assertRedirect(route('basts.index'));
+        $this->assertSame($holder->id,$asset->fresh()->holder_id);
+        $this->assertSame($target->id,$asset->fresh()->holderOpdId());
+        $this->delete(route('basts.destroy',$first), $this->confirmation())->assertRedirect(route('basts.index'));
+        $this->assertNull($asset->fresh()->holder_id);
+        $this->assertSame($owner->id,$asset->fresh()->opd_id);
+        $this->assertDatabaseCount('basts',0);
+        $this->assertDatabaseCount('asset_histories',1);
+    }
+
+    public function test_bulk_suffix_is_atomic_and_pending_dependency_is_blocked(): void
+    {
+        $f = $this->fixture(); extract($f);
+        $first = $this->complete($f);
+        $pending = app(BastWorkflow::class)->create($admin, array_replace($data,['type'=>'return','number'=>'DEL/002','occurred_at'=>'2025-02-02']));
+        $this->actingAs($admin)->post(route('basts.bulk-delete'), $this->confirmation(['ids'=>[$first->id]]))->assertSessionHasErrors('ids');
+        $this->assertSame($holder->id,$asset->fresh()->holder_id);
+        $this->post(route('basts.bulk-delete'), $this->confirmation(['ids'=>[$pending->id,$first->id]]))->assertRedirect(route('basts.index'));
+        $this->assertNull($asset->fresh()->holder_id);
+        $this->assertDatabaseCount('basts',0);
+    }
+
+    public function test_bulk_completed_suffix_and_invalid_restored_assignment(): void
+    {
+        $f = $this->fixture(); extract($f);
+        $first = $this->complete($f);
+        $last = $this->complete($f,['type'=>'return','number'=>'DEL/002','occurred_at'=>'2025-02-02']);
+        $holder->update(['functions'=>[]]);
+        $this->actingAs($admin)->delete(route('basts.destroy',$last), $this->confirmation())->assertSessionHasErrors('ids');
+        $this->assertDatabaseCount('basts',2);
+        $this->post(route('basts.bulk-delete'), $this->confirmation(['ids'=>[$first->id,$last->id]]))->assertRedirect(route('basts.index'));
+        $this->assertNull($asset->fresh()->holder_id);
+        $this->assertDatabaseCount('basts',0);
+        $this->assertDatabaseCount('asset_histories',1);
+    }
+
+    public function test_reset_is_local_only_and_preserves_master_data_with_backup(): void
+    {
+        $f = $this->fixture(); extract($f);
+        $this->complete($f);
+        $payload = $this->confirmation(['confirmation'=>'RESET SEMUA BAST']);
+        $this->actingAs($admin)->post(route('basts.reset'),$payload)->assertForbidden();
+        $this->assertDatabaseCount('basts',1);
+        $path = storage_path('framework/testing/bast-reset-'.Str::uuid());
+        $originalStorage = storage_path();
+        $originalEnv = app()->environment();
+        // The TestCase guard has already verified this connection is SQLite :memory:.
+        // Only change the environment label to exercise the local-only route.
+        app()->instance('env','local');
+        app()->useStoragePath($path);
+        try {
+            // Changing app()->environment() to local re-enables Laravel CSRF validation.
+            // Use an explicit session token for every valid HTTP request, never bypass middleware.
+            $csrf = Str::random(40);
+            $this->actingAs($admin)->withSession(['_token'=>$csrf])
+                ->post(route('basts.reset'),$payload)->assertStatus(419);
+            $this->assertDatabaseCount('basts',1);
+            $payload['_token'] = $csrf;
+            $this->actingAs($responsible)->withSession(['_token'=>$csrf])
+                ->post(route('basts.reset'),$payload)->assertForbidden();
+            $this->assertDatabaseCount('basts',1);
+            $this->actingAs($admin)->withSession(['_token'=>$csrf])
+                ->post(route('basts.reset'),array_replace($payload,['confirmation'=>'SALAH']))->assertSessionHasErrors('confirmation');
+            $this->assertDatabaseCount('basts',1);
+            $this->withSession(['_token'=>$csrf])->post(route('basts.reset'),$payload)->assertRedirect(route('basts.index'));
+            $files = glob($path.'/app/private/bast-reset-backups/*.json');
+            $this->assertCount(1,$files);
+            $backup = json_decode(file_get_contents($files[0]),true,512,JSON_THROW_ON_ERROR);
+            $this->assertCount(1,$backup['basts']);
+            $this->assertCount(1,$backup['asset_histories']);
+            $this->assertSame($holder->id,$backup['asset_holders'][0]['holder_id']);
+            $this->assertDatabaseCount('assets',1);
+            $this->assertDatabaseCount('opds',2);
+            $this->assertDatabaseCount('users',3);
+            $this->assertDatabaseCount('basts',0);
+            $this->assertDatabaseCount('asset_histories',1);
+            $this->assertDatabaseHas('audits',['action'=>'bast.reset']);
+            $this->assertNotEmpty(Audit::where('action','bast.created')->get());
+            $this->assertNull($asset->fresh()->holder_id);
+        } finally {
+            app()->instance('env',$originalEnv);
+            app()->useStoragePath($originalStorage);
+            File::deleteDirectory($path);
+        }
+    }
+}

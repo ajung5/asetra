@@ -1,4 +1,4 @@
-# Asetra v1.5.5
+# Asetra v1.6.2
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -59,7 +59,7 @@ Dua kolom tanda tangan pada BAST baru ditempatkan sejajar agar contoh BAST tetap
 - Satu BAST memuat satu unit aset. Untuk beberapa unit, buat BAST terpisah.
 - Snapshot identitas dan data aset dibekukan saat BAST dibuat. Perubahan profil/data master tidak menulis ulang BAST lama.
 - Status pending diberi tanda DRAFT pada PDF; cancelled diberi tanda DIBATALKAN.
-- BAST selesai tidak dapat diedit, dibatalkan, atau dihapus. Koreksi administratif dilakukan sebagai transaksi baru; jangan edit database langsung.
+- BAST selesai tidak dapat diedit atau dibatalkan. Sejak v1.6.1, Admin dapat menghapus transaksi selesai terakhir atau rangkaian transaksi terakhir dengan alasan dan konfirmasi; dokumen resmi tetap mengutamakan koreksi administratif dan retensi. Jangan edit database langsung.
 - Satu aset hanya boleh memiliki satu BAST pending. Persetujuan dua kali ditolak.
 - BAST pending bisa dibatalkan pengelola yang tercantum, penanggung jawab yang tercantum, atau Admin, dengan alasan tercatat.
 - Tidak ada upload scan BAST, gambar tanda tangan, ataupun integrasi BSrE pada versi ini. Tanda tangan dokumen dilakukan secara manual setelah cetak.
@@ -210,3 +210,21 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 
 - Menggantikan patch v1.5.4 yang gagal pada instalasi tanpa `storage/fonts`. Direktori font dan cache dibuat dari opsi aktual Dompdf sebelum render, dengan pemeriksaan izin tulis. Direktori `storage/fonts/` dikecualikan dari Git; cache dapat dibuat ulang. Font Arial tetap disiapkan secara lokal dan tidak didistribusikan.
 - Tes regresi membuat direktori font dan cache terisolasi yang belum tersedia, memeriksa respons PDF, dan memeriksa file metrics Arial bila font tersedia. Tidak ada migrasi atau reset database.
+
+
+## v1.6.1 — BAST lifecycle management
+
+- Admin dapat menghapus satu BAST dari detail atau daftar, memilih beberapa BAST (maksimal 100 per operasi), dan menggunakan checkbox header untuk memilih halaman aktif.
+- Konfirmasi `HAPUS BAST` dan alasan wajib. BAST selesai hanya dapat dihapus jika merupakan rangkaian terakhir transaksi selesai per aset; pending terkait harus ikut dipilih atau ditutup. Seluruh batch atomik. Pengembalian yang dihapus memulihkan pengguna sebelumnya hanya jika penugasan OPD dan fungsi masih valid; penyerahan terakhir yang dihapus mengembalikan aset menjadi tersedia. OPD pemilik tidak berubah.
+- Dokumen PDF dibuat dinamis; URL record yang dihapus menjadi 404. PDF yang sudah diunduh tidak ikut terhapus. Audit penciptaan/persetujuan tetap ada; audit `bast.deleted` mencatat identitas dokumen, alasan, aktor, dan perubahan holder.
+- Reset total hanya tersedia untuk Admin pada APP_ENV=local dan SQLite; konfirmasi `RESET SEMUA BAST` dan alasan wajib. Reset menghapus BAST dan riwayat pemakaian, mengosongkan holder_id, mempertahankan master aset/OPD/pengguna, riwayat administrasi, dan audit. ID tidak direset. Backup logis JSON diverifikasi sebelum penghapusan, disimpan privat di `storage/app/private/bast-reset-backups/`. Backup bukan pengganti backup database lengkap dan tidak ada fitur restore otomatis. Lindungi file tersebut sesuai retensi dan PDP.
+- Jangan hapus arsip BAST resmi yang masih wajib disimpan. Lakukan backup database lengkap sebelum menghapus data operasional. Reset hanya untuk development; jangan mengubah APP_ENV produksi agar tombol reset muncul.
+- Tidak ada migration, seeder, composer update, atau rebuild Tailwind. Jalankan `php artisan test --filter=BastDeletionTest` dan seluruh PHPUnit. Patch instalasi tidak menghapus data BAST.
+- Fix v1.6.1: regression test reset lokal menggunakan token CSRF session yang valid. Request tanpa token tetap ditolak 419, non-admin 403, dan konfirmasi salah tetap ditolak. Proteksi aplikasi tidak diubah.
+
+## v1.6.2 — Format surat BAST mengacu pada ST Kec Serangpanjang.docx
+
+- A4 portrait; margin normal kiri/kanan/atas 25 mm, bawah 17.85 mm (pembulatan pengukuran DOCX). Kop floating pada halaman pertama direplikasi melalui `@page :first` dengan margin atas 10.2 mm. Halaman lanjutan menggunakan margin normal 25 mm.
+- Bidang cetak 160 mm, kolom logo 25 mm dan teks kop 135 mm, logo proporsional dalam area 22.98 × 26 mm. Kop Arial 16/18.5/12 pt; isi 12 pt dengan line-height 1.08. Garis kop ganda didekati dengan CSS 2.25/0.75 pt; sela 0.45 mm. Jarak kop ke judul 12 mm. Judul normal 12 pt tanpa garis bawah mengikuti referensi Surat Tugas; nomor tetap dari BAST.
+- Kop menggunakan snapshot OPD pemilik. Ruang tanda tangan 24 mm, status, persetujuan, data BAST dan akses tidak berubah; BAST historis tiga pihak tetap tiga pihak. Jika data panjang, dokumen dapat menggunakan halaman tambahan tanpa mengecilkan font. PDF hasil render ulang memakai format baru; PDF lama yang sudah diunduh tidak berubah.
+- Font Arial asli tetap memakai instalasi privat v1.5.5, dengan Helvetica fallback bila font tidak tersedia. Tidak ada migrasi, seeder, perubahan database, maupun pemasangan font baru. Regression test memeriksa konfigurasi format serah terima dan pengembalian.

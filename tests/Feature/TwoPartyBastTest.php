@@ -45,14 +45,21 @@ class TwoPartyBastTest extends TestCase
         $this->assertStringNotContainsString('Preparer',$html);
         $this->assertStringContainsString('Penanggung Jawab Aset',$html);
         $this->assertStringContainsString('height: 24mm',$html);
-        $this->assertStringContainsString('size: A4 portrait; margin: 20mm 20mm 20mm 30mm;', $html);
+        $this->assertStringContainsString('size: A4 portrait; margin: 25mm 25mm 17.85mm 25mm;', $html);
         $this->assertStringContainsString("font-family: 'AsetraArial', Arial, Helvetica, sans-serif;", $html);
         $this->assertStringContainsString('font-size: 12pt;', $html);
         $this->assertStringContainsString('class="letterhead-rule-primary"', $html);
         $this->assertStringContainsString('class="letterhead-rule-secondary"', $html);
-        $this->assertStringContainsString('border-top: 3pt solid #111', $html);
-        $this->assertStringContainsString('border-top: .85pt solid #111', $html);
+        $this->assertStringContainsString('border-top: 2.25pt solid #111', $html);
+        $this->assertStringContainsString('border-top: .75pt solid #111', $html);
         $this->assertStringContainsString('class="goods-key"', $html);
+        $this->assertStringContainsString('@page :first { margin-top: 10.2mm; }', $html);
+        $this->assertStringContainsString('.gov { font-size: 16pt;', $html);
+        $this->assertStringContainsString('.agency { font-size: 18.5pt;', $html);
+        $this->assertStringContainsString('.addr { font-size: 12pt;', $html);
+        $this->assertStringContainsString('.logo-cell { width: 25mm;', $html);
+        $this->assertStringContainsString('.logo { width: 22.98mm; height: auto; max-height: 26mm;', $html);
+        $this->assertStringContainsString('NOMOR: TWO/001', $html);
         $this->assertStringContainsString('Yang Menyerahkan,<br><span class="small">Penanggung Jawab Aset', $html);
         if (is_readable(storage_path('app/private/asetra-fonts/Arial.ttf')) && is_readable(storage_path('app/private/asetra-fonts/Arial-Bold.ttf'))) {
             $this->assertStringContainsString('@font-face', $html);
@@ -82,6 +89,10 @@ class TwoPartyBastTest extends TestCase
         $this->assertStringContainsString('Yang Menerima,<br><span class="small">Penanggung Jawab Aset', $returnHtml);
         $this->assertStringContainsString('class="letterhead-rule-primary"', $returnHtml);
         $this->assertStringContainsString('class="letterhead-rule-secondary"', $returnHtml);
+        $this->assertStringContainsString('size: A4 portrait; margin: 25mm 25mm 17.85mm 25mm;', $returnHtml);
+        $this->assertStringContainsString('@page :first { margin-top: 10.2mm; }', $returnHtml);
+        $this->assertStringContainsString('.agency { font-size: 18.5pt;', $returnHtml);
+        $this->assertStringContainsString('NOMOR: TWO/002', $returnHtml);
         $pdf = $this->actingAs($manager)->get(route('basts.pdf', $returned))->assertOk();
         $this->assertStringStartsWith('%PDF', $pdf->getContent());
         $this->assertNull($asset->fresh()->holder_id);

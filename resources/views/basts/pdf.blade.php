@@ -29,42 +29,45 @@
             font-style: normal;
         }
         @endif
-        @page { size: A4 portrait; margin: 20mm 20mm 20mm 30mm; }
+        /* DOCX: page margins 1418/1418/1012/1418 twips; floating kop offset -840 twips.
+           First page starts at the kop; continuation pages use normal top margin. */
+        @page { size: A4 portrait; margin: 25mm 25mm 17.85mm 25mm; }
+        @page :first { margin-top: 10.2mm; }
         * { box-sizing: border-box; }
         body {
             font-family: 'AsetraArial', Arial, Helvetica, sans-serif;
             font-size: 12pt;
-            line-height: 1.15;
+            line-height: 1.08;
             color: #111;
             margin: 0;
         }
         table { border-collapse: collapse; }
         td { vertical-align: top; overflow-wrap: break-word; }
-        .kop { border-bottom: 0; padding: 0; margin: 0 0 8.5mm; min-height: 27mm; page-break-inside: avoid; }
+        .kop { border-bottom: 0; padding: 0; margin: 0 0 12mm; page-break-inside: avoid; page-break-after: avoid; }
         .kop table { width: 100%; table-layout: fixed; }
-        .logo-cell { width: 22mm; padding: 0 4mm 0 0; vertical-align: middle; }
-        .logo { width: 18mm; height: auto; max-height: 20mm; }
-        .letterhead-text { text-align: center; vertical-align: middle; padding: 0; }
-        .gov { font-size: 12pt; font-weight: normal; line-height: 1; }
-        .agency { font-size: 16pt; font-weight: bold; line-height: 1.05; text-transform: uppercase; }
-        .addr { font-size: 9pt; line-height: 1.05; }
-        .letterhead-rules { clear: both; padding-top: 2.3mm; }
-        .letterhead-rule-primary { border-top: 3pt solid #111; height: 0; font-size: 0; line-height: 0; }
-        .letterhead-rule-secondary { border-top: .85pt solid #111; height: 0; margin-top: .6mm; font-size: 0; line-height: 0; }
-        .title { font-size: 12pt; font-weight: bold; text-align: center; text-decoration: underline; line-height: 1.15; margin: 0; page-break-after: avoid; }
-        .number { text-align: center; font-size: 12pt; margin: 1mm 0 4mm; page-break-after: avoid; }
+        .logo-cell { width: 25mm; padding: 0; text-align: center; vertical-align: middle; }
+        .logo { width: 22.98mm; height: auto; max-height: 26mm; }
+        .letterhead-text { width: 135mm; text-align: center; vertical-align: middle; padding: 0 1mm; }
+        .gov { font-size: 16pt; font-weight: normal; line-height: 1.08; }
+        .agency { font-size: 18.5pt; font-weight: bold; line-height: 1.08; text-transform: uppercase; }
+        .addr { font-size: 12pt; line-height: 1.08; }
+        .letterhead-rules { clear: both; padding-top: 1mm; }
+        .letterhead-rule-primary { border-top: 2.25pt solid #111; height: 0; font-size: 0; line-height: 0; }
+        .letterhead-rule-secondary { border-top: .75pt solid #111; height: 0; margin-top: .45mm; font-size: 0; line-height: 0; }
+        .title { font-size: 12pt; font-weight: normal; text-align: center; text-decoration: none; line-height: 1.08; margin: 0; page-break-after: avoid; }
+        .number { text-align: center; font-size: 12pt; margin: .5mm 0 6mm; page-break-after: avoid; }
         p { margin: 0 0 2.5mm; text-align: justify; }
         .identity { width: 100%; table-layout: fixed; margin: 0 0 2.5mm; }
-        .identity td { font-size: 12pt; line-height: 1.15; padding: .25mm .5mm; }
+        .identity td { font-size: 12pt; line-height: 1.08; padding: .25mm .5mm; }
         .key { width: 30mm; }
         .colon { width: 4.5mm; text-align: center; }
         .goods { width: 100%; table-layout: fixed; font-size: 12pt; margin: 0 0 1mm; }
-        .goods td { padding: .15mm .5mm; font-size: 12pt; line-height: 1.15; }
+        .goods td { padding: .15mm .5mm; font-size: 12pt; line-height: 1.08; }
         .goods-key { width: 44mm; }
         .goods-sep { width: 4.5mm; text-align: center; }
         .goods-extra { margin: 0 0 1mm; text-align: left; padding-left: .5mm; }
         .goods-extra-last { margin-bottom: 3mm; }
-        .signatures { width: 100%; table-layout: fixed; text-align: center; page-break-inside: avoid; margin-top: 3mm; font-size: 12pt; line-height: 1.15; }
+        .signatures { width: 100%; table-layout: fixed; text-align: center; page-break-inside: avoid; margin-top: 3mm; font-size: 12pt; line-height: 1.08; }
         .signatures td { width: 33.33%; vertical-align: top; padding: 0 1mm; }
         .signatures.two-party td { width: 50%; }
         .signatures.two-party .space { height: 24mm; }
@@ -95,7 +98,7 @@
     <div class="title">BERITA ACARA SERAH
         TERIMA<br>{{ $return ? 'PENGEMBALIAN BARANG INVENTARIS' : 'PENYERAHAN BARANG INVENTARIS' }}<br>MILIK PEMERINTAH
         DAERAH KABUPATEN SUBANG<br>PADA {{ mb_strtoupper($s['opd']['name']) }}</div>
-    <div class="number">Nomor: {{ $bast->number }}</div>
+    <div class="number">NOMOR: {{ $bast->number }}</div>
     @if ($bast->status !== 'completed')
         <div class="stamp">{{ $bast->status === 'cancelled' ? 'DIBATALKAN' : ($two ? 'DRAFT — MENUNGGU PERSETUJUAN DUA PIHAK' : 'DRAFT — MENUNGGU PERSETUJUAN TIGA PIHAK') }}
         </div>

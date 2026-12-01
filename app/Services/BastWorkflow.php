@@ -83,12 +83,12 @@ class BastWorkflow
     public function approve(User $actor, Bast $b): void
     {
         DB::transaction(function () use ($actor, $b) {
+            $a = Asset::lockForUpdate()->findOrFail($b->asset_id);
             $b = Bast::lockForUpdate()->findOrFail($b->id);
             Access::bast($actor, $b);
             abort_unless($b->status === 'pending', 422, 'BAST sudah ditutup.');
             $slot = $b->signerSlot((int) $actor->id);
             abort_unless($slot, 403);
-            $a = Asset::lockForUpdate()->findOrFail($b->asset_id);
             abort_unless($actor->active && $actor->hasFunctionInOpd(['manager' => 'manager', 'user' => 'holder', 'responsible' => 'responsible'][$slot], $slot === 'user' ? $b->holderOpdId() : (int) $a->opd_id), 403);
             $approvals = $b->approvals;
             abort_if(isset($approvals[$slot]), 422, 'Persetujuan sudah dicatat.');
@@ -110,6 +110,7 @@ class BastWorkflow
     public function cancel(User $actor, Bast $b, string $reason): void
     {
         DB::transaction(function () use ($actor, $b, $reason) {
+            $a = Asset::lockForUpdate()->findOrFail($b->asset_id);
             $b = Bast::lockForUpdate()->findOrFail($b->id);
             Access::bast($actor, $b);
             $canCancel = $actor->admin() || $actor->id === $b->responsible_id
