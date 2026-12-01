@@ -4,40 +4,38 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Asset extends Model
-{
+class Asset extends Model {
     protected $guarded = ['id'];
 
-    protected function casts(): array
-    {
+    protected function casts(): array {
         return ['acquired_at' => 'date', 'archived' => 'boolean', 'price' => 'decimal:2'];
     }
 
-    public function opd()
-    {
+    public function opd() {
         return $this->belongsTo(Opd::class);
     }
 
-    public function holder()
-    {
+    public function holder() {
         return $this->belongsTo(User::class, 'holder_id');
     }
 
     /** OPD of the current custodian, fixed by the completed handover. */
-    public function holderOpdId(): ?int
-    {
-        if (! $this->holder_id) {
+    public function holderOpdId(): ?int {
+        if (!$this->holder_id) {
             return null;
         }
-        $handover = Bast::where('asset_id', $this->id)->where('type', 'handover')
-            ->where('status', 'completed')->where('user_id', $this->holder_id)->latest('id')->first();
+        $handover = Bast::where('asset_id', $this->id)
+            ->where('type', 'handover')
+            ->where('status', 'completed')
+            ->where('user_id', $this->holder_id)
+            ->latest('id')
+            ->first();
 
         // Legacy handovers were restricted to the owner OPD.
         return $handover?->holderOpdId() ?? (int) $this->opd_id;
     }
 
-    public function histories()
-    {
+    public function histories() {
         return $this->hasMany(AssetHistory::class);
     }
 }

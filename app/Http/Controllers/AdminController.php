@@ -11,17 +11,14 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
-class AdminController extends Controller
-{
-    public function index(Request $r)
-    {
+class AdminController extends Controller {
+    public function index(Request $r) {
         abort_unless($r->user()->admin(), 403);
 
         return view('admin.index', ['audits' => Audit::latest()->limit(30)->get()]);
     }
 
-    private function tableOptions(Request $r, array $fields): array
-    {
+    private function tableOptions(Request $r, array $fields): array {
         $sort = $r->query('sort', 'name');
         $sort = is_string($sort) && array_key_exists($sort, $fields) ? $sort : 'name';
         $dir = $r->query('dir') === 'desc' ? 'desc' : 'asc';
@@ -33,106 +30,178 @@ class AdminController extends Controller
         return compact('sort', 'dir', 'perPage', 'q');
     }
 
-    public function users(Request $r)
-    {
+    public function users(Request $r) {
         abort_unless($r->user()->admin(), 403);
-        $fields = ['name' => 'Nama', 'email' => 'Email', 'nip' => 'NIP', 'position' => 'Jabatan', 'opd' => 'OPD utama & tambahan', 'role' => 'Role', 'functions' => 'Fungsi', 'active' => 'Status'];
+        $fields = [
+            'name' => 'Nama',
+            'email' => 'Email',
+            'nip' => 'NIP',
+            'position' => 'Jabatan',
+            'opd' => 'OPD utama & tambahan',
+            'role' => 'Role',
+            'functions' => 'Fungsi',
+            'active' => 'Status'
+        ];
         $opts = $this->tableOptions($r, $fields);
-        $query = User::query()->select('users.*')->leftJoin('opds', 'opds.id', '=', 'users.opd_id')->with(['opd', 'additionalAssignments.opd']);
+        $query = User::query()
+            ->select('users.*')
+            ->leftJoin('opds', 'opds.id', '=', 'users.opd_id')
+            ->with(['opd', 'additionalAssignments.opd']);
         if ($opts['q'] !== '') {
-            $value = '%'.$opts['q'].'%';
+            $value = '%' . $opts['q'] . '%';
             $query->where(function ($query) use ($value) {
                 foreach (['users.name', 'users.email', 'users.nip', 'users.position', 'opds.name'] as $field) {
                     $query->orWhere($field, 'like', $value);
                 }
-                $query->orWhereHas('additionalAssignments', fn ($a) => $a->where('position', 'like', $value)->orWhereHas('opd', fn ($o) => $o->where('name', 'like', $value)));
+                $query->orWhereHas(
+                    'additionalAssignments',
+                    fn($a) => $a
+                        ->where('position', 'like', $value)
+                        ->orWhereHas('opd', fn($o) => $o->where('name', 'like', $value))
+                );
             });
         }
-        $column = $opts['sort'] === 'opd' ? 'opds.name' : 'users.'.$opts['sort'];
-        $records = $query->orderBy($column, $opts['dir'])->orderBy('users.id')->paginate($opts['perPage'])
-            ->appends(['sort' => $opts['sort'], 'dir' => $opts['dir'], 'per_page' => $opts['perPage'], 'q' => $opts['q']]);
+        $column = $opts['sort'] === 'opd' ? 'opds.name' : 'users.' . $opts['sort'];
+        $records = $query
+            ->orderBy($column, $opts['dir'])
+            ->orderBy('users.id')
+            ->paginate($opts['perPage'])
+            ->appends([
+                'sort' => $opts['sort'],
+                'dir' => $opts['dir'],
+                'per_page' => $opts['perPage'],
+                'q' => $opts['q']
+            ]);
 
         return view('admin.users', [...$opts, 'fields' => $fields, 'records' => $records]);
     }
 
-    public function opds(Request $r)
-    {
+    public function opds(Request $r) {
         abort_unless($r->user()->admin(), 403);
-        $fields = ['id' => 'ID OPD', 'name' => 'Nama OPD', 'address' => 'Alamat', 'phone' => 'Telepon / faks', 'users_count' => 'Pengguna', 'assets_count' => 'Aset'];
+        $fields = [
+            'id' => 'ID OPD',
+            'name' => 'Nama OPD',
+            'address' => 'Alamat',
+            'phone' => 'Telepon / faks',
+            'users_count' => 'Pengguna',
+            'assets_count' => 'Aset'
+        ];
         $opts = $this->tableOptions($r, $fields);
         $query = Opd::query()->withCount(['users', 'additionalUsers', 'assets']);
         if ($opts['q'] !== '') {
-            $value = '%'.$opts['q'].'%';
-            $query->where(fn ($query) => $query->where('name', 'like', $value)->orWhere('address', 'like', $value)->orWhere('phone', 'like', $value));
+            $value = '%' . $opts['q'] . '%';
+            $query->where(
+                fn($query) => $query
+                    ->where('name', 'like', $value)
+                    ->orWhere('address', 'like', $value)
+                    ->orWhere('phone', 'like', $value)
+            );
         }
-        $records = ($opts['sort'] === 'users_count' ? $query->orderByRaw('users_count + additional_users_count '.$opts['dir']) : $query->orderBy($opts['sort'], $opts['dir']))->orderBy('id')->paginate($opts['perPage'])
-            ->appends(['sort' => $opts['sort'], 'dir' => $opts['dir'], 'per_page' => $opts['perPage'], 'q' => $opts['q']]);
+        $records = ($opts['sort'] === 'users_count'
+            ? $query->orderByRaw('users_count + additional_users_count ' . $opts['dir'])
+            : $query->orderBy($opts['sort'], $opts['dir'])
+        )
+            ->orderBy('id')
+            ->paginate($opts['perPage'])
+            ->appends([
+                'sort' => $opts['sort'],
+                'dir' => $opts['dir'],
+                'per_page' => $opts['perPage'],
+                'q' => $opts['q']
+            ]);
 
         return view('admin.opds', [...$opts, 'fields' => $fields, 'records' => $records]);
     }
 
-    public function createUser(Request $r)
-    {
+    public function createUser(Request $r) {
         abort_unless($r->user()->admin(), 403);
 
-        return view('admin.user-page', ['person' => new User, 'opds' => Opd::orderBy('name')->get()]);
+        return view('admin.user-page', ['person' => new User(), 'opds' => Opd::orderBy('name')->get()]);
     }
 
-    public function editUser(Request $r, User $person)
-    {
+    public function editUser(Request $r, User $person) {
         abort_unless($r->user()->admin(), 403);
 
         return view('admin.user-page', ['person' => $person, 'opds' => Opd::orderBy('name')->get()]);
     }
 
-    public function createOpd(Request $r)
-    {
+    public function createOpd(Request $r) {
         abort_unless($r->user()->admin(), 403);
 
-        return view('admin.opd-page', ['opd' => new Opd]);
+        return view('admin.opd-page', ['opd' => new Opd()]);
     }
 
-    public function editOpd(Request $r, Opd $opd)
-    {
+    public function editOpd(Request $r, Opd $opd) {
         abort_unless($r->user()->admin(), 403);
 
         return view('admin.opd-page', ['opd' => $opd]);
     }
 
-    public function user(Request $r)
-    {
+    public function user(Request $r) {
         abort_unless($r->user()->admin(), 403);
         $d = $r->validate([
-            'id' => 'nullable|exists:users,id', 'name' => 'required|string|max:150',
+            'id' => 'nullable|exists:users,id',
+            'name' => 'required|string|max:150',
             'email' => ['required', 'email', Rule::unique('users')->ignore($r->input('id'))],
             'password' => [$r->filled('id') ? 'nullable' : 'required', Password::min(12)->mixedCase()->numbers()],
-            'role' => 'required|in:admin,user', 'functions' => 'nullable|array',
-            'functions.*' => 'in:manager,holder,responsible', 'opd_id' => 'required|exists:opds,id',
-            'nip' => 'nullable|string|max:30', 'position' => 'nullable|string|max:150', 'active' => 'required|boolean',
-            'assignments_present' => 'nullable|in:1', 'assignments' => 'nullable|array|max:20',
-            'assignments.*' => 'array', 'assignments.*.opd_id' => 'nullable|integer|exists:opds,id',
+            'role' => 'required|in:admin,user',
+            'functions' => 'nullable|array',
+            'functions.*' => 'in:manager,holder,responsible',
+            'opd_id' => 'required|exists:opds,id',
+            'nip' => 'nullable|string|max:30',
+            'position' => 'nullable|string|max:150',
+            'active' => 'required|boolean',
+            'assignments_present' => 'nullable|in:1',
+            'assignments' => 'nullable|array|max:20',
+            'assignments.*' => 'array',
+            'assignments.*.opd_id' => 'nullable|integer|exists:opds,id',
             'assignments.*.position' => 'nullable|string|max:150',
-            'assignments.*.functions' => 'nullable|array|max:3', 'assignments.*.functions.*' => 'in:manager,holder,responsible',
+            'assignments.*.functions' => 'nullable|array|max:3',
+            'assignments.*.functions.*' => 'in:manager,holder,responsible'
         ]);
         if ((int) ($d['id'] ?? 0) === $r->user()->id) {
-            abort_unless($d['role'] === 'admin' && $d['active'], 422, 'Akun admin aktif sendiri tidak boleh diturunkan.');
+            abort_unless(
+                $d['role'] === 'admin' && $d['active'],
+                422,
+                'Akun admin aktif sendiri tidak boleh diturunkan.'
+            );
         }
         \Illuminate\Support\Facades\DB::transaction(function () use ($d, $r) {
-            $u = isset($d['id']) ? User::lockForUpdate()->findOrFail($d['id']) : new User;
+            $u = isset($d['id']) ? User::lockForUpdate()->findOrFail($d['id']) : new User();
             $additional = [];
             $primary = (int) $d['opd_id'];
             $functions = array_values(array_unique($d['functions'] ?? []));
-            $rows = isset($d['assignments_present']) || isset($d['assignments']) ? ($d['assignments'] ?? []) :
-                ($u->exists ? $u->additionalAssignments()->get()->map->only(['opd_id', 'position', 'functions'])->all() : []);
+            $rows =
+                isset($d['assignments_present']) || isset($d['assignments'])
+                    ? $d['assignments'] ?? []
+                    : ($u->exists
+                        ? $u
+                            ->additionalAssignments()
+                            ->get()
+                            ->map->only(['opd_id', 'position', 'functions'])
+                            ->all()
+                        : []);
             foreach ($rows as $row) {
                 if (empty($row['opd_id']) && empty($row['position']) && empty($row['functions'])) {
                     continue;
                 }
                 $id = (int) ($row['opd_id'] ?? 0);
-                if (! $id || $id === $primary || isset($additional[$id]) || ! filled($row['position'] ?? null) || empty($row['functions'])) {
-                    throw \Illuminate\Validation\ValidationException::withMessages(['assignments' => 'Setiap penugasan perlu OPD berbeda, jabatan dan minimal satu fungsi.']);
+                if (
+                    !$id ||
+                    $id === $primary ||
+                    isset($additional[$id]) ||
+                    !filled($row['position'] ?? null) ||
+                    empty($row['functions'])
+                ) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'assignments' => 'Setiap penugasan perlu OPD berbeda, jabatan dan minimal satu fungsi.'
+                    ]);
                 }
-                $additional[$id] = ['opd_id' => $id, 'position' => $row['position'], 'functions' => array_values(array_unique($row['functions']))];
+                $additional[$id] = [
+                    'opd_id' => $id,
+                    'position' => $row['position'],
+                    'functions' => array_values(array_unique($row['functions']))
+                ];
             }
             $scope = [$primary => $functions];
             foreach ($additional as $id => $row) {
@@ -140,12 +209,38 @@ class AdminController extends Controller
             }
             if ($u->exists) {
                 foreach (Asset::where('holder_id', $u->id)->get() as $asset) {
-                    abort_unless($d['active'] && in_array('holder', $scope[$asset->holderOpdId()] ?? [], true), 422, 'Selesaikan pengembalian aset sebelum mencabut penugasan.');
+                    abort_unless(
+                        $d['active'] && in_array('holder', $scope[$asset->holderOpdId()] ?? [], true),
+                        422,
+                        'Selesaikan pengembalian aset sebelum mencabut penugasan.'
+                    );
                 }
-                $pending = Bast::where('status', 'pending')->where(fn ($q) => $q->where('manager_id', $u->id)->orWhere('user_id', $u->id)->orWhere('responsible_id', $u->id))->with('asset')->get();
+                $pending = Bast::where('status', 'pending')
+                    ->where(
+                        fn($q) => $q
+                            ->where('manager_id', $u->id)
+                            ->orWhere('user_id', $u->id)
+                            ->orWhere('responsible_id', $u->id)
+                    )
+                    ->with('asset')
+                    ->get();
                 foreach ($pending as $bast) {
-                    $function = $bast->manager_id === $u->id ? 'manager' : ($bast->user_id === $u->id ? 'holder' : 'responsible');
-                    abort_unless($d['active'] && in_array($function, $scope[$function === 'holder' ? $bast->holderOpdId() : $bast->asset->opd_id] ?? [], true), 422, 'Selesaikan atau batalkan BAST pending sebelum mencabut penugasan.');
+                    $function =
+                        $bast->manager_id === $u->id
+                            ? 'manager'
+                            : ($bast->user_id === $u->id
+                                ? 'holder'
+                                : 'responsible');
+                    abort_unless(
+                        $d['active'] &&
+                            in_array(
+                                $function,
+                                $scope[$function === 'holder' ? $bast->holderOpdId() : $bast->asset->opd_id] ?? [],
+                                true
+                            ),
+                        422,
+                        'Selesaikan atau batalkan BAST pending sebelum mencabut penugasan.'
+                    );
                 }
             }
             unset($d['id'], $d['assignments'], $d['assignments_present']);
@@ -156,21 +251,33 @@ class AdminController extends Controller
             $u->fill($d)->save();
             $u->additionalAssignments()->delete();
             $u->additionalAssignments()->createMany(array_values($additional));
-            Audit::create(['actor_id' => $r->user()->id, 'action' => 'user.saved', 'data' => ['user' => $u->id, 'assignments' => array_values($additional)]]);
+            Audit::create([
+                'actor_id' => $r->user()->id,
+                'action' => 'user.saved',
+                'data' => ['user' => $u->id, 'assignments' => array_values($additional)]
+            ]);
         });
 
         return redirect()->route('admin.users.index')->with('success', 'Akun disimpan.');
     }
 
-    public function opd(Request $r)
-    {
+    public function opd(Request $r) {
         abort_unless($r->user()->admin(), 403);
-        $d = $r->validate(['id' => 'nullable|exists:opds,id', 'name' => 'required|string|max:150', 'address' => 'required|string|max:400', 'phone' => 'nullable|string|max:100']);
+        $d = $r->validate([
+            'id' => 'nullable|exists:opds,id',
+            'name' => 'required|string|max:150',
+            'address' => 'required|string|max:400',
+            'phone' => 'nullable|string|max:100'
+        ]);
         $d['name'] = trim($d['name']);
-        if (Opd::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($d['name'])])->when(isset($d['id']), fn ($q) => $q->where('id', '!=', $d['id']))->exists()) {
+        if (
+            Opd::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($d['name'])])
+                ->when(isset($d['id']), fn($q) => $q->where('id', '!=', $d['id']))
+                ->exists()
+        ) {
             throw \Illuminate\Validation\ValidationException::withMessages(['name' => 'Nama OPD sudah terdaftar.']);
         }
-        $o = isset($d['id']) ? Opd::findOrFail($d['id']) : new Opd;
+        $o = isset($d['id']) ? Opd::findOrFail($d['id']) : new Opd();
         unset($d['id']);
         $o->fill($d)->save();
         Audit::create(['actor_id' => $r->user()->id, 'action' => 'opd.saved', 'data' => ['opd' => $o->id]]);
@@ -178,17 +285,18 @@ class AdminController extends Controller
         return redirect()->route('admin.opds.index')->with('success', 'OPD disimpan.');
     }
 
-    public function profile()
-    {
+    public function profile() {
         return view('auth.profile');
     }
 
-    public function password(Request $r)
-    {
-        $d = $r->validate(['current_password' => 'required|current_password', 'password' => ['required', 'confirmed', Password::min(12)->mixedCase()->numbers()]]);
+    public function password(Request $r) {
+        $d = $r->validate([
+            'current_password' => 'required|current_password',
+            'password' => ['required', 'confirmed', Password::min(12)->mixedCase()->numbers()]
+        ]);
         $r->user()->update(['password' => $d['password']]);
         $r->session()->regenerate();
 
-        return back()->with('success','Kata sandi diperbarui.');
+        return back()->with('success', 'Kata sandi diperbarui.');
     }
 }

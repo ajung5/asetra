@@ -14,25 +14,56 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-class AssetController extends Controller
-{
-    public const FIELDS = ['inventory_id', 'code', 'name', 'category', 'brand', 'model', 'serial', 'imei', 'acquired_at', 'price', 'source', 'vendor', 'document', 'accessories', 'condition', 'location', 'unit', 'note', 'opd_id', 'holder_id', 'archived'];
+class AssetController extends Controller {
+    public const FIELDS = [
+        'inventory_id',
+        'code',
+        'name',
+        'category',
+        'brand',
+        'model',
+        'serial',
+        'imei',
+        'acquired_at',
+        'price',
+        'source',
+        'vendor',
+        'document',
+        'accessories',
+        'condition',
+        'location',
+        'unit',
+        'note',
+        'opd_id',
+        'holder_id',
+        'archived'
+    ];
 
-    public function query(Request $r)
-    {
+    public function query(Request $r) {
         $q = Access::assets($r->user())->with(['opd', 'holder']);
         if ($r->filled('q')) {
-            $term = '%'.$r->string('q').'%';
-            $q->where(fn ($b) => $b->where('name', 'like', $term)->orWhere('inventory_id', 'like', $term)->orWhere('serial', 'like', $term)->orWhereHas('holder', fn ($u) => $u->where('name', 'like', $term)));
-        }if ($r->filled('condition')) {
+            $term = '%' . $r->string('q') . '%';
+            $q->where(
+                fn($b) => $b
+                    ->where('name', 'like', $term)
+                    ->orWhere('inventory_id', 'like', $term)
+                    ->orWhere('serial', 'like', $term)
+                    ->orWhereHas('holder', fn($u) => $u->where('name', 'like', $term))
+            );
+        }
+        if ($r->filled('condition')) {
             $q->where('condition', $r->input('condition'));
-        }if ($r->filled('opd_id')) {
+        }
+        if ($r->filled('opd_id')) {
             $q->where('opd_id', $r->integer('opd_id'));
-        }if ($r->input('status') === 'available') {
+        }
+        if ($r->input('status') === 'available') {
             $q->whereNull('holder_id');
-        }if ($r->input('status') === 'used') {
+        }
+        if ($r->input('status') === 'used') {
             $q->whereNotNull('holder_id');
-        }$sort = in_array($r->input('sort'), self::FIELDS, true) ? $r->input('sort') : 'id';
+        }
+        $sort = in_array($r->input('sort'), self::FIELDS, true) ? $r->input('sort') : 'id';
         $dir = $r->input('dir') === 'asc' ? 'asc' : 'desc';
         if ($sort === 'holder_id') {
             $q->orderBy(User::select('name')->whereColumn('users.id', 'assets.holder_id')->limit(1), $dir);
@@ -42,61 +73,79 @@ class AssetController extends Controller
             $q->orderBy($sort, $dir);
         }
 
-return $q->orderBy('id');
+        return $q->orderBy('id');
     }
 
-    public function index(Request $r)
-    {
+    public function index(Request $r) {
         $per = in_array($r->integer('per_page'), [10, 25, 50, 100]) ? $r->integer('per_page') : 10;
 
-        return view('assets.index', ['assets' => $this->query($r)->paginate($per)->withQueryString(), 'fields' => self::FIELDS, 'total' => Access::assets($r->user())->count(), 'value' => Access::assets($r->user())->sum('price')]);
+        return view('assets.index', [
+            'assets' => $this->query($r)->paginate($per)->withQueryString(),
+            'fields' => self::FIELDS,
+            'total' => Access::assets($r->user())->count(),
+            'value' => Access::assets($r->user())->sum('price')
+        ]);
     }
 
-    public function create(Request $r)
-    {
+    public function create(Request $r) {
         Access::manage($r->user());
 
-        return view('assets.form', ['asset' => new Asset, 'opds' => $r->user()->admin() ? Opd::all() : Opd::whereIn('id', $r->user()->opdIdsForFunctions(['manager']))->get()]);
+        return view('assets.form', [
+            'asset' => new Asset(),
+            'opds' => $r->user()->admin()
+                ? Opd::all()
+                : Opd::whereIn('id', $r->user()->opdIdsForFunctions(['manager']))->get()
+        ]);
     }
 
-    public function edit(Request $r, Asset $asset)
-    {
+    public function edit(Request $r, Asset $asset) {
         Access::manage($r->user(), $asset);
 
         return view('assets.form', ['asset' => $asset, 'opds' => Opd::whereKey($asset->opd_id)->get()]);
     }
 
-    public function save(Request $r, ?Asset $asset = null)
-    {
+    public function save(Request $r, ?Asset $asset = null) {
         Access::manage($r->user(), $asset);
         $rules = [];
         foreach (['inventory_id', 'code', 'name', 'category', 'brand', 'condition', 'location', 'unit'] as $k) {
             $rules[$k] = 'required|string|max:150';
-        }foreach (['model', 'serial', 'imei', 'source', 'vendor', 'document'] as $k) {
+        }
+        foreach (['model', 'serial', 'imei', 'source', 'vendor', 'document'] as $k) {
             $rules[$k] = 'nullable|string|max:150';
-        }foreach (['accessories', 'note'] as $k) {
+        }
+        foreach (['accessories', 'note'] as $k) {
             $rules[$k] = 'nullable|string|max:1500';
-        }$rules['serial'] = ['nullable', 'string', 'max:150', Rule::unique('assets')->ignore($asset?->id)];
+        }
+        $rules['serial'] = ['nullable', 'string', 'max:150', Rule::unique('assets')->ignore($asset?->id)];
         $rules['inventory_id'] = ['required', 'string', 'max:100', Rule::unique('assets')->ignore($asset?->id)];
         $rules['price'] = 'required|numeric|min:0|max:9999999999999999';
         $rules['acquired_at'] = 'required|date|before_or_equal:today';
         $rules['opd_id'] = 'required|exists:opds,id';
         $rules['condition'] = 'required|in:Baik,Rusak ringan,Rusak berat';
         $d = $r->validate($rules);
-        if (! $r->user()->admin()) {
+        if (!$r->user()->admin()) {
             abort_unless($r->user()->hasFunctionInOpd('manager', (int) $d['opd_id']), 403);
         }
         $a = DB::transaction(function () use ($asset, $d, $r) {
             if ($asset) {
                 $a = Asset::lockForUpdate()->findOrFail($asset->id);
-                abort_if(Bast::where('pending_asset_id', $a->id)->exists(), 422, 'Selesaikan/batalkan BAST sebelum mengedit aset.');
+                abort_if(
+                    Bast::where('pending_asset_id', $a->id)->exists(),
+                    422,
+                    'Selesaikan/batalkan BAST sebelum mengedit aset.'
+                );
                 abort_unless($a->opd_id === (int) $d['opd_id'], 422, 'OPD pemilik tidak dapat diubah melalui edit.');
                 $old = $a->toArray();
                 $a->update($d);
             } else {
                 $old = null;
                 $a = Asset::create([...$d, 'uuid' => (string) Str::uuid()]);
-            }AssetHistory::create(['asset_id' => $a->id, 'event' => $old ? 'updated' : 'registered', 'snapshot' => ['before' => $old, 'after' => $a->toArray(), 'actor' => $r->user()->name]]);
+            }
+            AssetHistory::create([
+                'asset_id' => $a->id,
+                'event' => $old ? 'updated' : 'registered',
+                'snapshot' => ['before' => $old, 'after' => $a->toArray(), 'actor' => $r->user()->name]
+            ]);
             Audit::create(['actor_id' => $r->user()->id, 'action' => 'asset.saved', 'data' => ['asset' => $a->id]]);
 
             return $a;
@@ -105,23 +154,20 @@ return $q->orderBy('id');
         return redirect()->route('assets.show', $a)->with('success', 'Aset disimpan.');
     }
 
-    public function show(Request $r, Asset $asset)
-    {
+    public function show(Request $r, Asset $asset) {
         Access::view($r->user(), $asset);
 
         return view('assets.show', compact('asset'));
     }
 
-    public function track(Request $r, string $uuid)
-    {
+    public function track(Request $r, string $uuid) {
         $a = Asset::where('uuid', $uuid)->firstOrFail();
         Access::view($r->user(), $a);
 
         return redirect()->route('assets.show', $a);
     }
 
-    public function labels(Request $r)
-    {
+    public function labels(Request $r) {
         $ids = $r->validate(['ids' => 'required|array|min:1|max:100', 'ids.*' => 'integer|distinct'])['ids'];
         $assets = Access::assets($r->user())->whereIn('id', $ids)->get();
         abort_unless($assets->count() === count($ids), 403);
@@ -129,19 +175,29 @@ return $q->orderBy('id');
         return view('assets.labels', compact('assets'));
     }
 
-    public function export(Request $r)
-    {
-        return response()->streamDownload(function () use ($r) {
-            $f = fopen('php://output', 'w');
-            fwrite($f, "\xEF\xBB\xBF");
-            fputcsv($f, self::FIELDS, ';', '"', '');
-            foreach ($this->query($r)->cursor() as $a) {
-                $row = [];
-                foreach (self::FIELDS as $k) {
-                    $v = (string) ($k === 'opd_id' ? $a->opd->name : ($k === 'holder_id' ? $a->holder?->name : $a->getRawOriginal($k)));
-                    $row[] = preg_match('/^[=+@-]/',$v) ? "'".$v : $v;
-                }fputcsv($f,$row,';','"','');
-            }fclose($f);
-        }, 'inventaris.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    public function export(Request $r) {
+        return response()->streamDownload(
+            function () use ($r) {
+                $f = fopen('php://output', 'w');
+                fwrite($f, "\xEF\xBB\xBF");
+                fputcsv($f, self::FIELDS, ';', '"', '');
+                foreach ($this->query($r)->cursor() as $a) {
+                    $row = [];
+                    foreach (self::FIELDS as $k) {
+                        $v =
+                            (string) ($k === 'opd_id'
+                                ? $a->opd->name
+                                : ($k === 'holder_id'
+                                    ? $a->holder?->name
+                                    : $a->getRawOriginal($k)));
+                        $row[] = preg_match('/^[=+@-]/', $v) ? "'" . $v : $v;
+                    }
+                    fputcsv($f, $row, ';', '"', '');
+                }
+                fclose($f);
+            },
+            'inventaris.csv',
+            ['Content-Type' => 'text/csv; charset=UTF-8']
+        );
     }
 }

@@ -1,27 +1,68 @@
 @extends('layout')
 @section('content')
-<div class="flex flex-wrap justify-between gap-4 mb-6">
-    <div><h1>Buat BAST</h1><p class="text-slate-500">{{ $asset->inventory_id }} · {{ $asset->name }}</p></div>
-    <a class="btn h-fit" href="{{ route('assets.show', $asset) }}">Kembali</a>
-</div>
-<section class="panel mb-6">
-    <p class="text-xs text-slate-500">OPD pemilik aset (tetap)</p><strong>{{ $asset->opd->name }}</strong>
-    <p class="mt-3">Pengguna aktif: {{ $asset->holder?->name ?? 'Belum ditetapkan' }}</p>
-    @if($currentOpdId)<p>OPD pengguna aktif: {{ $opds[$currentOpdId]->name ?? '—' }}</p>@endif
-</section>
-<form method="post" action="{{ route('basts.store') }}" class="panel max-w-3xl space-y-5">
-    @csrf
-    <input type="hidden" name="asset_id" value="{{ $asset->id }}">
-    <input type="hidden" name="type" value="{{ $asset->holder_id ? 'return' : 'handover' }}">
-    <p class="font-semibold">{{ $asset->holder_id ? 'Pengembalian aset' : 'Serah terima aset' }}</p>
-    <label>Nomor BAST<input name="number" required value="{{ old('number') }}" placeholder="Isi nomor resmi sesuai register instansi"></label>
-    <label>Tanggal kejadian<input type="date" name="occurred_at" required value="{{ old('occurred_at', date('Y-m-d')) }}"></label>
-    <label>Pengelola aset — OPD pemilik<select name="manager_id" required><option value="">Pilih pengelola</option>@foreach($people->filter(fn ($p) => $p->hasFunctionInOpd('manager', (int) $asset->opd_id)) as $person)<option value="{{ $person->id }}" @selected(old('manager_id', auth()->id()) == $person->id)>{{ $person->name }} · {{ $person->positionForOpd((int) $asset->opd_id) }}</option>@endforeach</select></label>
-    <label>OPD pengguna / tujuan<select id="holder-opd" name="holder_opd_id" required><option value="">Pilih OPD pengguna</option>@foreach($opds as $opd)@if(isset($recipients[$opd->id]))<option value="{{ $opd->id }}" @selected(old('holder_opd_id', $currentOpdId ?? $asset->opd_id) == $opd->id)>{{ $opd->name }}{{ $opd->id == $asset->opd_id ? ' (OPD pemilik)' : '' }}</option>@endif @endforeach</select></label>
-    <label>Pengguna aset<select id="holder-user" name="user_id" required><option value="">Pilih pengguna</option>@foreach($recipients as $opdId => $persons)<optgroup label="{{ $opds[$opdId]->name }}" data-opd="{{ $opdId }}">@foreach($persons as $person)<option value="{{ $person['id'] }}" data-opd="{{ $opdId }}" @selected(old('user_id', $asset->holder_id) == $person['id'] && old('holder_opd_id', $currentOpdId ?? $asset->opd_id) == $opdId)>{{ $person['name'] }} · {{ $person['position'] }}</option>@endforeach</optgroup>@endforeach</select></label>
-    <label>Penanggung jawab aset — OPD pemilik<select name="responsible_id" required><option value="">Pilih penanggung jawab</option>@foreach($people->filter(fn ($p) => $p->hasFunctionInOpd('responsible', (int) $asset->opd_id)) as $person)<option value="{{ $person->id }}" @selected(old('responsible_id') == $person->id)>{{ $person->name }} · {{ $person->positionForOpd((int) $asset->opd_id) }}</option>@endforeach</select></label>
-    <p class="text-xs text-slate-500">OPD pemilik tidak berubah. Pengguna dapat berasal dari OPD lain. Tiga penandatangan harus berbeda. Untuk mengganti pengguna, selesaikan pengembalian terlebih dahulu.</p>
-    <button class="btn primary">Buat & ajukan BAST</button>
-</form>
-<script src="{{ asset('js/bast-recipient.js') }}?v={{ config('asetra.version') }}" defer></script>
+    <div class="flex flex-wrap justify-between gap-4 mb-6">
+        <div>
+            <h1>Buat BAST</h1>
+            <p class="text-slate-500">{{ $asset->inventory_id }} · {{ $asset->name }}</p>
+        </div>
+        <a class="btn h-fit" href="{{ route('assets.show', $asset) }}">Kembali</a>
+    </div>
+    <section class="panel mb-6">
+        <p class="text-xs text-slate-500">OPD pemilik aset (tetap)</p><strong>{{ $asset->opd->name }}</strong>
+        <p class="mt-3">Pengguna aktif: {{ $asset->holder?->name ?? 'Belum ditetapkan' }}</p>
+        @if ($currentOpdId)
+            <p>OPD pengguna aktif: {{ $opds[$currentOpdId]->name ?? '—' }}</p>
+        @endif
+    </section>
+    <form method="post" action="{{ route('basts.store') }}" class="panel max-w-3xl space-y-5">
+        @csrf
+        <input type="hidden" name="asset_id" value="{{ $asset->id }}">
+        <input type="hidden" name="type" value="{{ $asset->holder_id ? 'return' : 'handover' }}">
+        <p class="font-semibold">{{ $asset->holder_id ? 'Pengembalian aset' : 'Serah terima aset' }}</p>
+        <label>Nomor BAST<input name="number" required value="{{ old('number') }}"
+                placeholder="Isi nomor resmi sesuai register instansi"></label>
+        <label>Tanggal kejadian<input type="date" name="occurred_at" required
+                value="{{ old('occurred_at', date('Y-m-d')) }}"></label>
+        <label>Pengelola aset — OPD pemilik<select name="manager_id" required>
+                <option value="">Pilih pengelola</option>
+                @foreach ($people->filter(fn($p) => $p->hasFunctionInOpd('manager', (int) $asset->opd_id)) as $person)
+                    <option value="{{ $person->id }}" @selected(old('manager_id', auth()->id()) == $person->id)>{{ $person->name }} ·
+                        {{ $person->positionForOpd((int) $asset->opd_id) }}</option>
+                @endforeach
+            </select>
+        </label>
+        <label>OPD pengguna / tujuan<select id="holder-opd" name="holder_opd_id" required>
+                <option value="">Pilih OPD pengguna</option>
+                @foreach ($opds as $opd)
+                    @if (isset($recipients[$opd->id]))
+                        <option value="{{ $opd->id }}" @selected(old('holder_opd_id', $currentOpdId ?? $asset->opd_id) == $opd->id)>
+                            {{ $opd->name }}{{ $opd->id == $asset->opd_id ? ' (OPD pemilik)' : '' }}</option>
+                    @endif
+                @endforeach
+            </select>
+        </label>
+        <label>Pengguna aset<select id="holder-user" name="user_id" required>
+                <option value="">Pilih pengguna</option>
+                @foreach ($recipients as $opdId => $persons)
+                    <optgroup label="{{ $opds[$opdId]->name }}" data-opd="{{ $opdId }}">
+                        @foreach ($persons as $person)
+                            <option value="{{ $person['id'] }}" data-opd="{{ $opdId }}"
+                                @selected(old('user_id', $asset->holder_id) == $person['id'] && old('holder_opd_id', $currentOpdId ?? $asset->opd_id) == $opdId)>{{ $person['name'] }} · {{ $person['position'] }}</option>
+                        @endforeach
+                    </optgroup>
+                @endforeach
+            </select>
+        </label>
+        <label>Penanggung jawab aset — OPD pemilik<select name="responsible_id" required>
+                <option value="">Pilih penanggung jawab</option>
+                @foreach ($people->filter(fn($p) => $p->hasFunctionInOpd('responsible', (int) $asset->opd_id)) as $person)
+                    <option value="{{ $person->id }}" @selected(old('responsible_id') == $person->id)>{{ $person->name }} ·
+                        {{ $person->positionForOpd((int) $asset->opd_id) }}</option>
+                @endforeach
+            </select></label>
+        <p class="text-xs text-slate-500">OPD pemilik tidak berubah. Pengguna dapat berasal dari OPD lain. Tiga
+            penandatangan harus berbeda. Untuk mengganti pengguna, selesaikan pengembalian terlebih dahulu.</p>
+        <button class="btn primary">Buat & ajukan BAST</button>
+    </form>
+    <script src="{{ asset('js/bast-recipient.js') }}?v={{ config('asetra.version') }}" defer></script>
 @endsection

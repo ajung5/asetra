@@ -4,12 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class AssetHistory extends Model
-{
+class AssetHistory extends Model {
     protected $guarded = ['id'];
 
-    protected function casts(): array
-    {
+    protected function casts(): array {
         return ['snapshot' => 'array'];
     }
 }
