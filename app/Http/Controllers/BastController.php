@@ -8,7 +8,7 @@ use App\Models\Opd;
 use App\Models\User;
 use App\Services\Access;
 use App\Services\BastWorkflow;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\BastPdf;
 use Illuminate\Http\Request;
 
 class BastController extends Controller {
@@ -117,16 +117,7 @@ class BastController extends Controller {
     public function pdf(Request $r, Bast $bast) {
         Access::bast($r->user(), $bast);
 
-        $pdf = Pdf::loadView('basts.pdf', compact('bast'))->setPaper('a4');
-        $options = $pdf->getDomPDF()->getOptions();
-        foreach (array_unique([$options->getFontDir(), $options->getFontCache()]) as $directory) {
-            if (! is_dir($directory) && ! @mkdir($directory, 0755, true) && ! is_dir($directory)) {
-                throw new \RuntimeException('Direktori cache font PDF tidak dapat dibuat: '.$directory);
-            }
-            if (! is_writable($directory)) {
-                throw new \RuntimeException('Direktori cache font PDF tidak dapat ditulis: '.$directory);
-            }
-        }
+        $pdf = BastPdf::make($bast);
         $filename = 'BAST-' . $bast->id . '.pdf';
         $response = $r->boolean('download') ? $pdf->download($filename) : $pdf->stream($filename);
 

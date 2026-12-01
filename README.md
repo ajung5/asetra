@@ -1,4 +1,4 @@
-# Asetra v1.6.2
+# Asetra v1.6.5
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -228,3 +228,11 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Bidang cetak 160 mm, kolom logo 25 mm dan teks kop 135 mm, logo proporsional dalam area 22.98 × 26 mm. Kop Arial 16/18.5/12 pt; isi 12 pt dengan line-height 1.08. Garis kop ganda didekati dengan CSS 2.25/0.75 pt; sela 0.45 mm. Jarak kop ke judul 12 mm. Judul normal 12 pt tanpa garis bawah mengikuti referensi Surat Tugas; nomor tetap dari BAST.
 - Kop menggunakan snapshot OPD pemilik. Ruang tanda tangan 24 mm, status, persetujuan, data BAST dan akses tidak berubah; BAST historis tiga pihak tetap tiga pihak. Jika data panjang, dokumen dapat menggunakan halaman tambahan tanpa mengecilkan font. PDF hasil render ulang memakai format baru; PDF lama yang sudah diunduh tidak berubah.
 - Font Arial asli tetap memakai instalasi privat v1.5.5, dengan Helvetica fallback bila font tidak tersedia. Tidak ada migrasi, seeder, perubahan database, maupun pemasangan font baru. Regression test memeriksa konfigurasi format serah terima dan pengembalian.
+
+## v1.6.5 — Dompdf font metrics and pagination fix
+
+- Kop tidak lagi memakai tabel fixed; logo 22.98 × 26 mm pada x≈26 mm dan y≈10.2 mm, teks memakai margin kiri 25 mm di dalam bidang cetak. Kop Arial 16/18.5/12 pt, garis ganda 2.25/0.75 pt. Margin normal A4 25/25/17.85/25 mm, margin halaman pertama 10.2 mm.
+- Identitas dan 10 rincian barang memakai blok normal-flow dengan label/titik dua pada posisi eksplisit, tanpa tabel atau guide row. Nilai mulai pada x≈59.5 mm (identitas) dan 73.5 mm (barang). Spasi baris 12.96 pt (1.08), isi 12 pt, jarak antarparagraf 0,7 mm, jarak kop ke judul 7,5 mm, blok tanda tangan 24 mm dengan label/nama sejajar.
+- `App\Services\BastPdf` mengatur `fontHeightRatio=1.0` hanya pada generator BAST, bukan global. Font dan ruang tanda tangan tidak diperkecil. Controller dan QA memakai renderer yang sama.
+- `BastPdfGeometryTest` merender dua fixture lintas OPD normal dengan Dompdf, memeriksa dimensi kertas, jumlah halaman, posisi logo/kop, kolom nilai, baris barang tanpa tumpang tindih, dan tanda tangan; fixture panjang boleh lebih dari satu halaman. Untuk menyimpan PDF serta laporan koordinat, buat direktori privat dan set `ASETRA_PDF_QA_DIR` ke direktori tersebut saat menjalankan test. Patch menyimpan sampel di direktori backup di luar repo, termasuk hasil render sebelum kegagalan jika ada.
+- Tidak mengubah workflow, BAST historis, penghapusan, audit, migration, database, font lokal atau dependency. BAST baru tetap dua pihak; BAST lama tetap skema asal. PDF yang sudah diunduh tidak berubah.

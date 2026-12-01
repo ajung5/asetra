@@ -53,12 +53,14 @@ class TwoPartyBastTest extends TestCase
         $this->assertStringContainsString('border-top: 2.25pt solid #111', $html);
         $this->assertStringContainsString('border-top: .75pt solid #111', $html);
         $this->assertStringContainsString('class="goods-key"', $html);
+        $this->assertStringNotContainsString('<table class="identity"', $html);
+        $this->assertStringNotContainsString('<table class="goods"', $html);
         $this->assertStringContainsString('@page :first { margin-top: 10.2mm; }', $html);
         $this->assertStringContainsString('.gov { font-size: 16pt;', $html);
         $this->assertStringContainsString('.agency { font-size: 18.5pt;', $html);
         $this->assertStringContainsString('.addr { font-size: 12pt;', $html);
-        $this->assertStringContainsString('.logo-cell { width: 25mm;', $html);
-        $this->assertStringContainsString('.logo { width: 22.98mm; height: auto; max-height: 26mm;', $html);
+        $this->assertStringContainsString('.letterhead-text { margin-left: 25mm;', $html);
+        $this->assertStringContainsString('width: 22.98mm; height: 26mm;', $html);
         $this->assertStringContainsString('NOMOR: TWO/001', $html);
         $this->assertStringContainsString('Yang Menyerahkan,<br><span class="small">Penanggung Jawab Aset', $html);
         if (is_readable(storage_path('app/private/asetra-fonts/Arial.ttf')) && is_readable(storage_path('app/private/asetra-fonts/Arial-Bold.ttf'))) {

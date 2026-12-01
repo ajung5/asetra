@@ -1,0 +1,113 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Bast;
+use App\Services\BastPdf;
+use Tests\TestCase;
+
+class BastPdfGeometryTest extends TestCase
+{
+    /** Synthetic snapshot: similar text lengths to the reported cross-OPD PDF, no real personal data. */
+    private function specimen(string $type, bool $long = false): Bast
+    {
+        $owner = ['id' => 1, 'name' => 'Dinas Komunikasi dan Informatika', 'address' => 'Jalan Mayjen Soetoyo Nomor 46, Subang, Jawa Barat 41211', 'phone' => 'Telepon (0260) 411318, Faksimile (0260) 411318'];
+        $asset = ['opd_id' => 1, 'code' => '1.3.2.06.02.01.022', 'inventory_id' => 'DEMO-24114655', 'name' => 'HT POC Hytera', 'brand' => 'Hytera', 'model' => 'PNC 380 Pro', 'imei' => '000000000000001', 'serial' => 'TEST-001', 'acquired_at' => '2025-01-01', 'unit' => 'Unit', 'accessories' => $long ? str_repeat('Perangkat pengisi daya, kabel, baterai cadangan. ', 27) : 'Lengkap', 'condition' => 'Baik'];
+        return new Bast([
+            'uuid' => '00000000-0000-4000-8000-000000000001', 'number' => 'DEMO/BAST/2026', 'type' => $type, 'occurred_at' => '2026-08-06', 'status' => 'completed',
+            'snapshot' => ['approval_scheme' => 'two_party', 'asset' => $asset, 'opd' => $owner, 'holder_opd' => ['id' => 2, 'name' => 'Dinas Kesehatan'], 'responsible' => ['name' => 'Contoh Penanggung Jawab, A.P., M.Si', 'nip' => '000000000000000001', 'position' => 'Plt. Kepala Dinas'], 'user' => ['name' => 'dr. CONTOH NAMA PENGGUNA, MARS.', 'nip' => '000000000000000002', 'position' => 'Kepala Dinas Kesehatan']],
+        ]);
+    }
+
+    private function renderSpecimen(string $type, bool $long = false): array
+    {
+        $pdf = BastPdf::make($this->specimen($type, $long));
+        $dom = $pdf->getDomPDF();
+        $options = $dom->getOptions();
+        $this->assertEqualsWithDelta(1.0, $options->getFontHeightRatio(), 0.0001);
+        foreach (array_unique([$options->getFontDir(), $options->getFontCache()]) as $directory) {
+            $this->assertTrue(is_dir($directory) && is_writable($directory));
+        }
+        $frames = [];
+        $dom->setCallbacks([['event' => 'end_frame', 'f' => static function ($frame, $canvas) use (&$frames) {
+            $node = $frame->get_node();
+            if ($node instanceof \DOMElement && $node->hasAttribute('data-layout')) {
+                $box = $frame->get_border_box();
+                $frames[$node->getAttribute('data-layout')][] = ['page' => $canvas->get_page_number(), 'x' => $box[0], 'y' => $box[1], 'w' => $box[2], 'h' => $box[3]];
+            }
+        }]]);
+        $bytes = $pdf->output();
+        $canvas = $dom->getCanvas();
+        return [$bytes, $frames, $canvas->get_page_count(), $canvas->get_width(), $canvas->get_height()];
+    }
+
+    private function checkNormal(string $type): void
+    {
+        [$bytes, $frames, $pages, $width, $height] = $this->renderSpecimen($type);
+        // Save ACTUAL engine output even when geometry assertion fails, for diagnosis.
+        $dir = getenv('ASETRA_PDF_QA_DIR');
+        if ($dir !== false && is_dir($dir) && is_writable($dir)) {
+            file_put_contents($dir.'/'.$type.'.pdf', $bytes);
+            file_put_contents($dir.'/'.$type.'-geometry.json', json_encode(['pages' => $pages, 'paper_pt' => [$width, $height], 'font_height_ratio' => 1.0, 'frames' => $frames], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+        }
+        $this->assertStringStartsWith('%PDF-', $bytes);
+        $this->assertEqualsWithDelta(595.28, $width, 1.0);
+        $this->assertEqualsWithDelta(841.89, $height, 1.0);
+        $this->assertSame(1, $pages, 'Normal cross-OPD BAST should fit one A4 page. See PDF QA output. Frames: '.json_encode(array_map(static fn ($items) => array_map(static fn ($f) => [$f['page'], round($f['x'], 1), round($f['y'], 1), round($f['h'], 1)], $items), $frames))); 
+        $mm = 72 / 25.4;
+        $one = function (string $id) use ($frames): array {
+            $this->assertArrayHasKey($id, $frames, 'Missing rendered frame: '.$id);
+            $this->assertCount(1, $frames[$id], 'Frame split: '.$id);
+            $this->assertSame(1, $frames[$id][0]['page'], $id);
+            return $frames[$id][0];
+        };
+        $logo = $one('logo');
+        $this->assertEqualsWithDelta(26 * $mm, $logo['x'], 3 * $mm, 'Logo x');
+        $this->assertEqualsWithDelta(10.2 * $mm, $logo['y'], 3 * $mm, 'Logo y');
+        $this->assertEqualsWithDelta(22.98 * $mm, $logo['w'], 1.5 * $mm, 'Logo width');
+        $this->assertEqualsWithDelta(26 * $mm, $logo['h'], 1.5 * $mm, 'Logo height');
+        $kop = $one('kop-text');
+        $this->assertGreaterThanOrEqual(49 * $mm, $kop['x']);
+        $this->assertGreaterThanOrEqual(130 * $mm, $kop['w']);
+        foreach (['gov', 'agency'] as $line) {
+            $this->assertLessThan(10 * $mm, $one($line)['h'], 'Diskominfo kop must not wrap: '.$line);
+        }
+        $title = $one('title');
+        $this->assertGreaterThan(42 * $mm, $title['y']);
+        $this->assertLessThan(65 * $mm, $title['y']);
+        foreach (['sender-name', 'sender-nip', 'sender-position', 'recipient-name', 'recipient-nip', 'recipient-position'] as $id) {
+            $this->assertEqualsWithDelta(59.5 * $mm, $one($id)['x'], 3 * $mm, $id);
+        }
+        for ($i = 1; $i <= 10; $i++) {
+            $this->assertEqualsWithDelta(73.5 * $mm, $one('goods-'.$i)['x'], 3 * $mm, 'Goods value column '.$i);
+        }
+        $previousBottom = null;
+        for ($i = 1; $i <= 10; $i++) {
+            $row = $one('goods-row-'.$i);
+            $value = $one('goods-'.$i);
+            if ($previousBottom !== null) {
+                $this->assertGreaterThanOrEqual($previousBottom - 1, $row['y'], 'Overlapping goods rows');
+            }
+            $this->assertGreaterThanOrEqual(12, $row['h'], 'Goods row height');
+            $this->assertLessThanOrEqual($row['y'] + $row['h'] + 1, $value['y'] + $value['h'], 'Value must remain inside row');
+            $previousBottom = $row['y'] + $row['h'];
+        }
+        $this->assertLessThanOrEqual(16.0, $one('goods-row-1')['h'], 'Native font metrics must reduce the normal single-line row height');
+        $gap = $one('signature-space');
+        $this->assertGreaterThanOrEqual(23.8 * $mm, $gap['h'], 'Reserved signature space');
+        $sign = $one('signatures');
+        $this->assertLessThanOrEqual((297 - 17.85 + 1) * $mm, $sign['y'] + $sign['h'], 'Signature must remain in print area');
+    }
+
+    public function test_handover_pdf_geometry(): void { $this->checkNormal('handover'); }
+    public function test_return_pdf_geometry(): void { $this->checkNormal('return'); }
+
+    public function test_long_accessories_can_render_without_a_one_page_constraint(): void
+    {
+        [$bytes, $frames, $pages] = $this->renderSpecimen('handover', true);
+        $this->assertStringStartsWith('%PDF-', $bytes);
+        $this->assertGreaterThanOrEqual(1, $pages);
+        $this->assertArrayHasKey('goods-10', $frames);
+        $this->assertArrayHasKey('signatures', $frames);
+    }
+}
