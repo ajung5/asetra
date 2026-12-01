@@ -45,10 +45,18 @@ class AssetController extends Controller {
         $q = Access::assets($r->user())->with(['opd', 'holder']);
         $lifecycle = $r->input('lifecycle', 'active');
         if ($lifecycle === 'archived') {
-            $q->where(fn ($q) => $q->where('lifecycle_state','archived')->orWhere(fn ($q) => $q->where('lifecycle_state','active')->where('archived',true)));
+            $q->where(
+                fn($q) => $q
+                    ->where('lifecycle_state', 'archived')
+                    ->orWhere(fn($q) => $q->where('lifecycle_state', 'active')->where('archived', true))
+            );
         } elseif ($lifecycle !== 'all') {
-            if (is_string($lifecycle) && $lifecycle !== 'active' && array_key_exists($lifecycle, AssetLifecycle::STATES)) {
-                $q->where('lifecycle_state',$lifecycle);
+            if (
+                is_string($lifecycle) &&
+                $lifecycle !== 'active' &&
+                array_key_exists($lifecycle, AssetLifecycle::STATES)
+            ) {
+                $q->where('lifecycle_state', $lifecycle);
             } else {
                 $q->operational();
             }
@@ -95,7 +103,9 @@ class AssetController extends Controller {
             'assets' => $this->query($r)->paginate($per)->withQueryString(),
             'fields' => ['inventory_id', 'name', 'opd_id', 'holder_id', 'condition'],
             'total' => Access::assets($r->user())->operational()->count(),
-            'inactiveTotal' => Access::assets($r->user())->where(fn ($q) => $q->where('lifecycle_state','!=','active')->orWhere('archived',true))->count(),
+            'inactiveTotal' => Access::assets($r->user())
+                ->where(fn($q) => $q->where('lifecycle_state', '!=', 'active')->orWhere('archived', true))
+                ->count(),
             'value' => Access::assets($r->user())->operational()->sum('price')
         ]);
     }
@@ -174,14 +184,29 @@ class AssetController extends Controller {
 
         $asset->load(['opd', 'holder']);
         $actor = $r->user();
-        $ownerAccess = $actor->admin() || $actor->hasFunctionInOpd('manager', (int) $asset->opd_id)
-            || $actor->hasFunctionInOpd('responsible', (int) $asset->opd_id);
-        $usageHistory = Bast::where('asset_id', $asset->id)->where('status', 'completed')
-            ->when(! $ownerAccess, fn ($q) => $q->where('user_id', $actor->id))
-            ->orderByDesc('occurred_at')->orderByDesc('id')->paginate(20)->withQueryString();
-        $changes = $ownerAccess ? $asset->histories()->whereNotIn('event', ['handover', 'return'])->latest()->limit(30)->get() : collect();
+        $ownerAccess =
+            $actor->admin() ||
+            $actor->hasFunctionInOpd('manager', (int) $asset->opd_id) ||
+            $actor->hasFunctionInOpd('responsible', (int) $asset->opd_id);
+        $usageHistory = Bast::where('asset_id', $asset->id)
+            ->where('status', 'completed')
+            ->when(!$ownerAccess, fn($q) => $q->where('user_id', $actor->id))
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+        $changes = $ownerAccess
+            ? $asset
+                ->histories()
+                ->whereNotIn('event', ['handover', 'return'])
+                ->latest()
+                ->limit(30)
+                ->get()
+            : collect();
         $view = $r->boolean('modal') ? 'assets.modal' : 'assets.show';
-        return response()->view($view, compact('asset', 'usageHistory', 'changes'))->header('Cache-Control', 'private, no-store');
+        return response()
+            ->view($view, compact('asset', 'usageHistory', 'changes'))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function track(Request $r, string $uuid) {

@@ -227,7 +227,9 @@ class AdminController extends Controller {
                 foreach ($pending as $bast) {
                     $slot = $bast->signerSlot((int) $u->id);
                     // Preparer is not a signer for new two-party documents.
-                    if ($slot === null) continue;
+                    if ($slot === null) {
+                        continue;
+                    }
                     $function = $slot === 'user' ? 'holder' : $slot;
                     abort_unless(
                         $d['active'] &&

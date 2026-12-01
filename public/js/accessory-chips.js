@@ -2,10 +2,12 @@
     'use strict';
     const MAX = 1500;
     // Match the PDF's existing PHP parser, including CRLF and decimal commas.
-    const splitItems = text => String(text ?? '')
-        .split(/(?:\r\n|[\n\v\f\r\u0085\u2028\u2029])+|;|(?<![0-9]),|,(?![0-9])/u)
-        .map(item => item.trim()).filter(item => item !== '' && item !== '-' && item !== '—');
-    const length = text => Array.from(text).length;
+    const splitItems = (text) =>
+        String(text ?? '')
+            .split(/(?:\r\n|[\n\v\f\r\u0085\u2028\u2029])+|;|(?<![0-9]),|,(?![0-9])/u)
+            .map((item) => item.trim())
+            .filter((item) => item !== '' && item !== '-' && item !== '—');
+    const length = (text) => Array.from(text).length;
 
     function enhance(root) {
         const source = root.querySelector('textarea[name="accessories"]');
@@ -19,13 +21,15 @@
         let items = splitItems(source.value);
         // Do not rewrite existing legacy values merely by opening/saving an unrelated field.
         let changed = false;
-        const serialize = values => values.join('\n');
-        const current = () => changed ? serialize(items) : source.value;
+        const serialize = (values) => values.join('\n');
+        const current = () => (changed ? serialize(items) : source.value);
         const announce = (message = '', error = false) => {
             feedback.textContent = message || `${items.length} item · ${length(current())}/${MAX} karakter`;
             feedback.classList.toggle('is-error', error);
         };
-        function sync() { if (changed) source.value = serialize(items); }
+        function sync() {
+            if (changed) source.value = serialize(items);
+        }
         function draw() {
             list.replaceChildren();
             items.forEach((item, index) => {
@@ -79,30 +83,37 @@
             draft.value = '';
             draft.setCustomValidity('');
             draw();
-            announce(`${incoming.length} item ditambahkan. ${items.length} item · ${length(current())}/${MAX} karakter`);
+            announce(
+                `${incoming.length} item ditambahkan. ${items.length} item · ${length(current())}/${MAX} karakter`
+            );
             return true;
         }
-        draft.addEventListener('keydown', event => {
+        draft.addEventListener('keydown', (event) => {
             if (event.isComposing || event.keyCode === 229) return;
             if (event.key === 'Enter') {
                 event.preventDefault();
                 if (!commit()) draft.reportValidity();
             }
         });
-        draft.addEventListener('input', () => { draft.setCustomValidity(''); announce(); });
-        draft.addEventListener('paste', event => {
+        draft.addEventListener('input', () => {
+            draft.setCustomValidity('');
+            announce();
+        });
+        draft.addEventListener('paste', (event) => {
             const pasted = event.clipboardData?.getData('text/plain');
-            if (!pasted || !/[\r\n\v\f\u0085\u2028\u2029]/u.test(pasted) && splitItems(pasted).length < 2) return;
+            if (!pasted || (!/[\r\n\v\f\u0085\u2028\u2029]/u.test(pasted) && splitItems(pasted).length < 2)) return;
             event.preventDefault();
             const start = draft.selectionStart ?? draft.value.length;
             const end = draft.selectionEnd ?? start;
             // Input is single-line: use equivalent semicolon separators, retaining rejected text.
-            draft.value = (draft.value.slice(0, start) + pasted + draft.value.slice(end))
-                .replace(/(?:\r\n|[\n\v\f\r\u0085\u2028\u2029])+/gu, '; ');
+            draft.value = (draft.value.slice(0, start) + pasted + draft.value.slice(end)).replace(
+                /(?:\r\n|[\n\v\f\r\u0085\u2028\u2029])+/gu,
+                '; '
+            );
             draft.setCustomValidity('');
             announce('Tekan Enter untuk menambahkan daftar kelengkapan.');
         });
-        form.addEventListener('submit', event => {
+        form.addEventListener('submit', (event) => {
             if (!commit()) {
                 event.preventDefault();
                 draft.focus();
@@ -111,7 +122,13 @@
         });
         form.addEventListener('reset', () => {
             // Native reset runs after the event; defer until fields have reset.
-            setTimeout(() => { items = splitItems(source.value); changed = false; draft.setCustomValidity(''); draw(); announce(); }, 0);
+            setTimeout(() => {
+                items = splitItems(source.value);
+                changed = false;
+                draft.setCustomValidity('');
+                draw();
+                announce();
+            }, 0);
         });
         draw();
         announce();

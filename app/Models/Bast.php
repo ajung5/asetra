@@ -22,13 +22,16 @@ class Bast extends Model {
     }
 
     public function signerSlots(): array {
-        return $this->twoParty() ? ['responsible' => $this->responsible_id, 'user' => $this->user_id]
+        return $this->twoParty()
+            ? ['responsible' => $this->responsible_id, 'user' => $this->user_id]
             : ['manager' => $this->manager_id, 'user' => $this->user_id, 'responsible' => $this->responsible_id];
     }
 
     public function signerSlot(int $id): ?string {
         foreach ($this->signerSlots() as $slot => $userId) {
-            if ((int) $userId === $id) return $slot;
+            if ((int) $userId === $id) {
+                return $slot;
+            }
         }
         return null;
     }

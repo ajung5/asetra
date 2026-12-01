@@ -4,10 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
-    public function up(): void
-    {
+return new class extends Migration {
+    public function up(): void {
         Schema::create('opds', function (Blueprint $t) {
             $t->id();
             $t->string('name');
@@ -83,12 +81,12 @@ return new class extends Migration
         });
     }
 
-    public function down(): void
-    {
+    public function down(): void {
         foreach (['audits', 'asset_histories', 'basts', 'assets'] as $s) {
             Schema::dropIfExists($s);
-        }Schema::table('users', fn (Blueprint $t) => $t->dropConstrainedForeignId('opd_id'));
-        Schema::table('users', fn (Blueprint $t) => $t->dropColumn(['role', 'functions', 'nip', 'position', 'active']));
+        }
+        Schema::table('users', fn(Blueprint $t) => $t->dropConstrainedForeignId('opd_id'));
+        Schema::table('users', fn(Blueprint $t) => $t->dropColumn(['role', 'functions', 'nip', 'position', 'active']));
         Schema::dropIfExists('opds');
     }
 };

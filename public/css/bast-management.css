@@ -1,6 +1,31 @@
-.bast-delete-dialog { margin:auto; padding:0; width:min(540px,94vw); max-height:90vh; overflow:auto; background:#fff; color:#334155; border:1px solid #cbd5e1; border-radius:12px; }
-.bast-delete-dialog::backdrop { background:rgb(15 23 42 / .55); }
-.btn.bast-danger { color:#b91c1c; border-color:#fecaca; }
-.btn.bast-danger-solid { background:#b91c1c; color:white; border-color:#b91c1c; }
-.btn.bast-danger:disabled { opacity:.5; cursor:not-allowed; }
-.bast-list .bast-date { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.bast-delete-dialog {
+    margin: auto;
+    padding: 0;
+    width: min(540px, 94vw);
+    max-height: 90vh;
+    overflow: auto;
+    background: #fff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+}
+.bast-delete-dialog::backdrop {
+    background: rgb(15 23 42 / 0.55);
+}
+.btn.bast-danger {
+    color: #b91c1c;
+    border-color: #fecaca;
+}
+.btn.bast-danger-solid {
+    background: #b91c1c;
+    color: white;
+    border-color: #b91c1c;
+}
+.btn.bast-danger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+.bast-list .bast-date {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}

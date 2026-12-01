@@ -11,60 +11,82 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-final class BastDocuments
-{
+final class BastDocuments {
     public const MAX_KB = 2048;
 
-    public static function canUpload(User $actor, Bast $bast): bool
-    {
-        return $actor->active && Access::canViewBast($actor, $bast)
-            && ($actor->admin() || $bast->signerSlot((int) $actor->id) !== null
-                || $actor->hasFunctionInOpd('manager', (int) ($bast->snapshot['asset']['opd_id'] ?? 0)));
+    public static function canUpload(User $actor, Bast $bast): bool {
+        return $actor->active &&
+            Access::canViewBast($actor, $bast) &&
+            ($actor->admin() ||
+                $bast->signerSlot((int) $actor->id) !== null ||
+                $actor->hasFunctionInOpd('manager', (int) ($bast->snapshot['asset']['opd_id'] ?? 0)));
     }
 
-    public static function fullyApproved(Bast $bast): bool
-    {
-        if ($bast->status !== 'completed') return false;
+    public static function fullyApproved(Bast $bast): bool {
+        if ($bast->status !== 'completed') {
+            return false;
+        }
         foreach ($bast->signerSlots() as $slot => $id) {
-            if ((int) ($bast->approvals[$slot]['user_id'] ?? 0) !== (int) $id || (int) $id <= 0) return false;
+            if ((int) ($bast->approvals[$slot]['user_id'] ?? 0) !== (int) $id || (int) $id <= 0) {
+                return false;
+            }
         }
         return true;
     }
 
-    private static function payload(UploadedFile $file, string $kind): array
-    {
+    private static function payload(UploadedFile $file, string $kind): array {
         $path = $file->getRealPath();
         $bytes = $path === false ? false : file_get_contents($path);
         $field = $kind === 'signed' ? 'signed_pdf' : 'photo';
         if ($bytes === false || strlen($bytes) === 0 || strlen($bytes) > self::MAX_KB * 1024) {
             throw ValidationException::withMessages([$field => 'File kosong, tidak dapat dibaca, atau melebihi 2 MB.']);
         }
-        $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+        $mime = new \finfo(FILEINFO_MIME_TYPE)->buffer($bytes);
         if ($kind === 'signed') {
-            if ($mime !== 'application/pdf' || ! str_starts_with($bytes, '%PDF-')) {
+            if ($mime !== 'application/pdf' || !str_starts_with($bytes, '%PDF-')) {
                 throw ValidationException::withMessages([$field => 'Dokumen harus berupa PDF.']);
             }
         } else {
             $info = @getimagesizefromstring($bytes);
-            if (! in_array($mime, ['image/jpeg', 'image/png'], true) || $info === false
-                || ($info['mime'] ?? '') !== $mime || $info[0] * $info[1] > 40000000) {
-                throw ValidationException::withMessages([$field => 'Foto harus JPG/PNG yang valid (maksimal 40 megapiksel).']);
+            if (
+                !in_array($mime, ['image/jpeg', 'image/png'], true) ||
+                $info === false ||
+                ($info['mime'] ?? '') !== $mime ||
+                $info[0] * $info[1] > 40000000
+            ) {
+                throw ValidationException::withMessages([
+                    $field => 'Foto harus JPG/PNG yang valid (maksimal 40 megapiksel).'
+                ]);
             }
         }
-        return ['mime' => $mime, 'size' => strlen($bytes), 'sha256' => hash('sha256', $bytes), 'content' => base64_encode($bytes)];
+        return [
+            'mime' => $mime,
+            'size' => strlen($bytes),
+            'sha256' => hash('sha256', $bytes),
+            'content' => base64_encode($bytes)
+        ];
     }
 
-    public function upload(User $actor, Bast $bast, ?UploadedFile $pdf, ?UploadedFile $photo, ?string $signatureType): void
-    {
+    public function upload(
+        User $actor,
+        Bast $bast,
+        ?UploadedFile $pdf,
+        ?UploadedFile $photo,
+        ?string $signatureType
+    ): void {
         abort_unless(self::canUpload($actor, $bast), 403);
         abort_unless(self::fullyApproved($bast), 422, 'Semua persetujuan BAST harus selesai sebelum mengunggah arsip.');
-        if ($pdf !== null && ! in_array($signatureType, ['tte', 'wet'], true)) {
+        if ($pdf !== null && !in_array($signatureType, ['tte', 'wet'], true)) {
             throw ValidationException::withMessages(['signature_type' => 'Pilih jenis tanda tangan.']);
         }
         abort_if($pdf === null && $photo === null, 422);
         $payloads = [];
-        if ($pdf !== null) $payloads['signed'] = self::payload($pdf, 'signed');
-        if ($photo !== null) $payloads['photo'] = self::payload($photo, 'photo');
+        if ($pdf !== null) {
+            $payloads['signed'] = self::payload($pdf, 'signed');
+        }
+        if ($photo !== null) {
+            $payloads['photo'] = self::payload($photo, 'photo');
+        }
         DB::transaction(function () use ($actor, $bast, $payloads, $signatureType) {
             // Match the lock order used by BAST workflow, deletion and lifecycle.
             Asset::lockForUpdate()->findOrFail($bast->asset_id);
@@ -72,19 +94,35 @@ final class BastDocuments
             abort_unless(self::canUpload($actor, $locked), 403);
             abort_unless(self::fullyApproved($locked), 422, 'BAST belum selesai.');
             $existing = $locked->evidence()->pluck('kind')->all();
-            if (! isset($payloads['signed']) && ! in_array('signed', $existing, true)) {
+            if (!isset($payloads['signed']) && !in_array('signed', $existing, true)) {
                 throw ValidationException::withMessages(['photo' => 'Unggah PDF bertanda tangan terlebih dahulu.']);
             }
             foreach ($payloads as $kind => $payload) {
                 if (in_array($kind, $existing, true)) {
-                    throw ValidationException::withMessages([$kind === 'signed' ? 'signed_pdf' : 'photo' => 'Arsip sudah tersedia dan tidak dapat ditimpa.']);
+                    throw ValidationException::withMessages([
+                        $kind === 'signed' ? 'signed_pdf' : 'photo' => 'Arsip sudah tersedia dan tidak dapat ditimpa.'
+                    ]);
                 }
-                $row = BastEvidence::create([...$payload, 'bast_id' => $locked->id, 'kind' => $kind,
-                    'signature_type' => $kind === 'signed' ? $signatureType : null, 'uploaded_by' => $actor->id]);
-                Audit::create(['actor_id' => $actor->id, 'action' => 'bast.evidence.uploaded', 'data' => [
-                    'bast' => $locked->id, 'asset' => $locked->asset_id, 'evidence' => $row->id, 'kind' => $kind,
-                    'signature_type' => $row->signature_type, 'sha256' => $row->sha256, 'size' => $row->size,
-                ]]);
+                $row = BastEvidence::create([
+                    ...$payload,
+                    'bast_id' => $locked->id,
+                    'kind' => $kind,
+                    'signature_type' => $kind === 'signed' ? $signatureType : null,
+                    'uploaded_by' => $actor->id
+                ]);
+                Audit::create([
+                    'actor_id' => $actor->id,
+                    'action' => 'bast.evidence.uploaded',
+                    'data' => [
+                        'bast' => $locked->id,
+                        'asset' => $locked->asset_id,
+                        'evidence' => $row->id,
+                        'kind' => $kind,
+                        'signature_type' => $row->signature_type,
+                        'sha256' => $row->sha256,
+                        'size' => $row->size
+                    ]
+                ]);
             }
         }, 3);
     }

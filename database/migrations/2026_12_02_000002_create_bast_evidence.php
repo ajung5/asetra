@@ -6,8 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
-    public function up(): void
-    {
+    public function up(): void {
         Schema::create('bast_evidence', function (Blueprint $table) {
             $table->id();
             $table->foreignId('bast_id')->constrained('basts');
@@ -23,10 +22,11 @@ return new class extends Migration {
         });
     }
 
-    public function down(): void
-    {
+    public function down(): void {
         if (DB::table('bast_evidence')->exists()) {
-            throw new RuntimeException('Rollback skema ditolak: arsip dokumen BAST sudah ada. Gunakan backup terverifikasi.');
+            throw new RuntimeException(
+                'Rollback skema ditolak: arsip dokumen BAST sudah ada. Gunakan backup terverifikasi.'
+            );
         }
         Schema::dropIfExists('bast_evidence');
     }

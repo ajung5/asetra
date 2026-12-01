@@ -22,8 +22,9 @@ class BastController extends Controller {
         $metrics = BastReport::metrics($q, $filters);
         $perPage = in_array($r->integer('per_page'), [10, 25, 50, 100], true) ? $r->integer('per_page') : 10;
         $basts = $q->withExists('signedDocument')->orderByDesc('id')->paginate($perPage)->withQueryString();
-        $canReset = $r->user()->admin() && BastDeletion::resetAllowed() && ! BastEvidence::exists();
-        return response()->view('basts.index', compact('basts', 'type', 'filters', 'metrics', 'canReset'))
+        $canReset = $r->user()->admin() && BastDeletion::resetAllowed() && !BastEvidence::exists();
+        return response()
+            ->view('basts.index', compact('basts', 'type', 'filters', 'metrics', 'canReset'))
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -33,22 +34,59 @@ class BastController extends Controller {
         // Treat text as data in spreadsheet software, never as formulas.
         $safe = static function ($value): string {
             $text = (string) $value;
-            return preg_match('/^(?:[\x00-\x20]*[=+\-@]|[\t\r\n])/u', $text) ? "'".$text : $text;
+            return preg_match('/^(?:[\x00-\x20]*[=+\-@]|[\t\r\n])/u', $text) ? "'" . $text : $text;
         };
-        return response()->streamDownload(function () use ($q, $safe) {
-            $file = fopen('php://output', 'w');
-            fwrite($file, "\xEF\xBB\xBF");
-            fputcsv($file, ['Nomor', 'Jenis', 'Tanggal kejadian', 'ID aset', 'Nama aset', 'OPD pemilik', 'OPD pengguna', 'Status', 'Persetujuan', 'Arsip bertanda tangan'], ';', '"', '');
-            foreach ($q->lazyById(200) as $b) {
-                $snapshot = $b->snapshot;
-                $row = [$b->number, $b->type === 'return' ? 'Pengembalian' : 'Serah Terima', $b->occurred_at->toDateString(),
-                    $snapshot['asset']['inventory_id'] ?? '', $snapshot['asset']['name'] ?? '', $snapshot['opd']['name'] ?? '',
-                    $snapshot['holder_opd']['name'] ?? $snapshot['opd']['name'] ?? '', BastReport::STATUS[$b->status] ?? $b->status,
-                    $b->approvalCount().'/'.count($b->signerSlots()), $b->signed_document_exists ? 'Sudah diunggah' : ($b->status === 'completed' ? 'Belum diunggah' : 'Belum selesai')];
-                fputcsv($file, array_map($safe, $row), ';', '"', '');
-            }
-            fclose($file);
-        }, 'laporan-'.($type === 'return' ? 'pengembalian' : 'serah-terima').'.csv', ['Content-Type'=>'text/csv; charset=UTF-8', 'Cache-Control'=>'private, no-store', 'X-Content-Type-Options'=>'nosniff']);
+        return response()->streamDownload(
+            function () use ($q, $safe) {
+                $file = fopen('php://output', 'w');
+                fwrite($file, "\xEF\xBB\xBF");
+                fputcsv(
+                    $file,
+                    [
+                        'Nomor',
+                        'Jenis',
+                        'Tanggal kejadian',
+                        'ID aset',
+                        'Nama aset',
+                        'OPD pemilik',
+                        'OPD pengguna',
+                        'Status',
+                        'Persetujuan',
+                        'Arsip bertanda tangan'
+                    ],
+                    ';',
+                    '"',
+                    ''
+                );
+                foreach ($q->lazyById(200) as $b) {
+                    $snapshot = $b->snapshot;
+                    $row = [
+                        $b->number,
+                        $b->type === 'return' ? 'Pengembalian' : 'Serah Terima',
+                        $b->occurred_at->toDateString(),
+                        $snapshot['asset']['inventory_id'] ?? '',
+                        $snapshot['asset']['name'] ?? '',
+                        $snapshot['opd']['name'] ?? '',
+                        $snapshot['holder_opd']['name'] ?? ($snapshot['opd']['name'] ?? ''),
+                        BastReport::STATUS[$b->status] ?? $b->status,
+                        $b->approvalCount() . '/' . count($b->signerSlots()),
+                        $b->signed_document_exists
+                            ? 'Sudah diunggah'
+                            : ($b->status === 'completed'
+                                ? 'Belum diunggah'
+                                : 'Belum selesai')
+                    ];
+                    fputcsv($file, array_map($safe, $row), ';', '"', '');
+                }
+                fclose($file);
+            },
+            'laporan-' . ($type === 'return' ? 'pengembalian' : 'serah-terima') . '.csv',
+            [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff'
+            ]
+        );
     }
 
     public function create(Request $r, Asset $asset) {
@@ -118,16 +156,25 @@ class BastController extends Controller {
     public function show(Request $r, Bast $bast) {
         Access::bast($r->user(), $bast);
 
-        $documents = $bast->evidence()->select(['id','bast_id','kind','signature_type','uploaded_by','mime','size','sha256','created_at'])
-            ->with('uploader:id,name')->orderBy('id')->get();
-        return response()->view('basts.show', compact('bast', 'documents'))->header('Cache-Control', 'private, no-store');
+        $documents = $bast
+            ->evidence()
+            ->select(['id', 'bast_id', 'kind', 'signature_type', 'uploaded_by', 'mime', 'size', 'sha256', 'created_at'])
+            ->with('uploader:id,name')
+            ->orderBy('id')
+            ->get();
+        return response()
+            ->view('basts.show', compact('bast', 'documents'))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function approve(Request $r, Bast $bast, BastWorkflow $service) {
         $r->validate(['confirmation' => 'accepted']);
         $service->approve($r->user(), $bast);
 
-        return back()->with('success', 'Persetujuan tercatat. Pengguna aset berubah setelah seluruh pihak yang diwajibkan menyetujui.');
+        return back()->with(
+            'success',
+            'Persetujuan tercatat. Pengguna aset berubah setelah seluruh pihak yang diwajibkan menyetujui.'
+        );
     }
 
     public function cancel(Request $r, Bast $bast, BastWorkflow $service) {
