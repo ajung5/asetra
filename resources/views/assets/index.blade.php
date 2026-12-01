@@ -53,7 +53,7 @@
                         <tr>
                             <th><label class="flex items-center gap-2"><input id="select-all-assets" class="!w-auto"
                                         type="checkbox" aria-label="Pilih semua aset pada halaman ini"
-                                        @disabled($assets->isEmpty())>Pilih semua</label></th>
+                                        @disabled($assets->isEmpty())></label></th>
                             @foreach ($fields as $field)
                                 <th><a
                                         href="{{ request()->fullUrlWithQuery(['sort' => $field, 'dir' => request('sort') === $field && request('dir') === 'asc' ? 'desc' : 'asc', 'page' => 1]) }}">{{ $field === 'holder_id' ? 'Pengguna / Status' : config('asset_fields.' . $field) }}

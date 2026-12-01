@@ -1,4 +1,4 @@
-# Asetra v1.5.1
+# Asetra v1.5.2
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -190,3 +190,7 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Perbaikan regresi v1.5.1: pesan kesalahan tanggal diperiksa pada session respons POST; GET berikutnya memeriksa nilai lama dan batas tanggal. Teks tombol unduh template dan pagination tidak terpecah newline agar assertion dan label konsisten. Seluruh suite tetap wajib lulus.
 - Reset lokal (opsional, terpisah dari pemasangan): backup SQLite sebelum menghapus data. Seluruh lima migration tetap diperlukan; `DatabaseSeeder` hanya membuat OPD Diskominfo dan masih digunakan untuk bootstrap admin. Setelah reset total, jalankan `php artisan db:seed` dan `php artisan asetra:admin`. Unduh ulang referensi OPD sebelum impor. Jangan gunakan reset untuk produksi atau database berisi arsip resmi tanpa otorisasi dan backup.
 - Validasi tanggal v1.4.1 tetap berlaku. Tidak perlu migrasi, seeder, composer update, atau build Tailwind. CSS/JS tambahan lokal. Pengujian: `php artisan test --filter=TwoPartyBastTest` dan seluruh suite. Patch mem-backup source code, rollback jika gagal, self-delete setelah sukses.
+
+## v1.5.2 — Header checkbox inventaris
+
+- Hapus teks visual “Pilih semua” pada header tabel aset; checkbox, label aksesibilitas, pilihan satu halaman, dan cetak stiker tetap berfungsi. Tidak ada perubahan database.
