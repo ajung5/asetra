@@ -85,6 +85,14 @@
         .accessory-item { position: relative; padding: 0 0 0 4.5mm; margin: 0; min-height: 12.96pt; line-height: 12.96pt; page-break-inside: avoid; }
         .accessory-box { display: block; position: absolute; left: 0; top: 1mm; width: 2.6mm; height: 2.6mm; border: .6pt solid #111; font-size: 0; line-height: 0; }
         .field-value { padding: 0; min-height: 12.96pt; line-height: 12.96pt; overflow-wrap: break-word; word-wrap: break-word; }
+        /* Handover only: additional loan terms begin on a fresh page.
+           Preserve font, page margins and the handwritten signature space. */
+        .loan-terms { page-break-before: always; }
+        .loan-terms-heading { page-break-after: avoid; }
+        .loan-clause { margin-left: 12.7mm; padding-left: 6mm; text-indent: -6mm; page-break-inside: avoid; }
+        .loan-subclause { margin-left: 18.7mm; padding-left: 6mm; text-indent: -6mm; page-break-inside: avoid; }
+        .loan-prohibition { page-break-after: avoid; }
+        .loan-closing { page-break-after: avoid; }
         /* Keep the handwritten signature block together; retain 24mm of clear space.
            Only the equal-width signature columns still use a table. */
         .signature-block { page-break-inside: avoid; margin-top: 1mm; }
@@ -170,7 +178,21 @@
             </div>
         @endforeach
     </div>
-    <p>Demikian Berita Acara Serah Terima {{ $return ? 'Pengembalian' : '' }} ini dibuat dalam rangkap 2 (dua) untuk
+    @if (!$return)
+        <div class="loan-terms">
+            <p class="loan-terms-heading" data-layout="loan-terms-heading">Dengan ketentuan sebagai berikut :</p>
+            <p class="loan-clause" data-layout="loan-clause-1">1. Barang Inventaris yang dipinjamkan tersebut merupakan Barang Milik Daerah Pemerintah Kabupaten Subang untuk dipergunakan sebagai operasional pelaksanaan pola hubungan komunikasi sandi antar perangkat daerah.</p>
+            <p class="loan-clause" data-layout="loan-clause-2">2. Sejak Berita Acara Serah Terima Peminjaman ini ditandatangani, segala bentuk pengamanan, pengurusan dan pemeliharaan kehilangan atas Barang Inventaris/BMD yang menjadi objek peminjaman tersebut diatas sepenuhnya menjadi tanggung jawab Peminjam.</p>
+            <p class="loan-clause loan-prohibition" data-layout="loan-clause-3">3. Barang Inventaris tersebut <strong>tidak diperbolehkan</strong>:</p>
+            <p class="loan-subclause" data-layout="loan-clause-a">a. Dipindahtangankan atau dipinjamkan kepada pihak lain dalam bentuk apapun;</p>
+            <p class="loan-subclause" data-layout="loan-clause-b">b. Diubah atau dimodifikasi pengaturannya, termasuk konfigurasi perangkat, reset, atau pemasangan perangkat lunak/pengaturan lain tanpa persetujuan Pengurus Barang;</p>
+            <p class="loan-subclause" data-layout="loan-clause-c">c. Dibuka, dilepas, atau dirusak stempel, label, atau tanda inventaris yang melekat pada perangkat (termasuk segel pengamanan);</p>
+            <p class="loan-subclause" data-layout="loan-clause-d">d. Digunakan untuk kepentingan di luar tugas kedinasan;</p>
+            <p class="loan-subclause" data-layout="loan-clause-e">e. Apabila Peminjam alih tugas, mutasi, atau pensiun, maka Barang Inventaris dimaksud wajib diserahkan kembali kepada Dinas Komunikasi dan Informatika melalui petugas Pengurus Barang.</p>
+            <p data-layout="loan-clause-tgr">Apabila terjadi kehilangan atas Barang Inventaris/BMD tersebut diatas sepenuhnya menjadi kewajiban dan tanggung jawab Peminjam untuk diproses melalui Tuntutan Ganti Rugi (TGR) sesuai dengan peraturan perundang-undangan yang berlaku.</p>
+        </div>
+    @endif
+    <p class="{{ $return ? '' : 'loan-closing' }}" data-layout="closing">Demikian Berita Acara Serah Terima {{ $return ? 'Pengembalian' : '' }} ini dibuat dalam rangkap 2 (dua) untuk
         dipergunakan sebagaimana mestinya.</p>
     <div class="signature-block" data-layout="signatures">
         <table class="signatures{{ $two ? ' two-party' : '' }}">

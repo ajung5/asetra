@@ -53,12 +53,13 @@ class BastPdfGeometryTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $bytes);
         $this->assertEqualsWithDelta(595.28, $width, 1.0);
         $this->assertEqualsWithDelta(841.89, $height, 1.0);
-        $this->assertSame(1, $pages, 'Normal cross-OPD BAST should fit one A4 page. See PDF QA output. Frames: '.json_encode(array_map(static fn ($items) => array_map(static fn ($f) => [$f['page'], round($f['x'], 1), round($f['y'], 1), round($f['h'], 1)], $items), $frames))); 
+        $expectedPages = $type === 'handover' ? 2 : 1;
+        $this->assertSame($expectedPages, $pages, 'Normal handover with loan terms must fit two A4 pages; return must fit one A4 page. See PDF QA output. Frames: '.json_encode(array_map(static fn ($items) => array_map(static fn ($f) => [$f['page'], round($f['x'], 1), round($f['y'], 1), round($f['h'], 1)], $items), $frames))); 
         $mm = 72 / 25.4;
-        $one = function (string $id) use ($frames): array {
+        $one = function (string $id, int $page = 1) use ($frames): array {
             $this->assertArrayHasKey($id, $frames, 'Missing rendered frame: '.$id);
             $this->assertCount(1, $frames[$id], 'Frame split: '.$id);
-            $this->assertSame(1, $frames[$id][0]['page'], $id);
+            $this->assertSame($page, $frames[$id][0]['page'], $id);
             return $frames[$id][0];
         };
         $logo = $one('logo');
@@ -94,9 +95,23 @@ class BastPdfGeometryTest extends TestCase
             $previousBottom = $row['y'] + $row['h'];
         }
         $this->assertLessThanOrEqual(16.0, $one('goods-row-1')['h'], 'Native font metrics must reduce the normal single-line row height');
-        $gap = $one('signature-space');
+        $closing = $one('closing', $expectedPages);
+        if ($type === 'handover') {
+            $previous = $one('loan-terms-heading', 2);
+            foreach (['1', '2', '3', 'a', 'b', 'c', 'd', 'e', 'tgr'] as $clause) {
+                $frame = $one('loan-clause-'.$clause, 2);
+                $this->assertGreaterThanOrEqual($previous['y'] + $previous['h'] - 1, $frame['y'], 'Overlapping loan clauses');
+                $previous = $frame;
+            }
+            $this->assertGreaterThanOrEqual($previous['y'] + $previous['h'] - 1, $closing['y'], 'Closing must follow terms');
+        } else {
+            $this->assertArrayNotHasKey('loan-terms-heading', $frames);
+            $this->assertArrayNotHasKey('loan-clause-tgr', $frames);
+        }
+        $gap = $one('signature-space', $expectedPages);
         $this->assertGreaterThanOrEqual(23.8 * $mm, $gap['h'], 'Reserved signature space');
-        $sign = $one('signatures');
+        $sign = $one('signatures', $expectedPages);
+        $this->assertGreaterThanOrEqual($closing['y'] + $closing['h'] - 1, $sign['y'], 'Signatures must follow closing');
         $this->assertLessThanOrEqual((297 - 17.85 + 1) * $mm, $sign['y'] + $sign['h'], 'Signature must remain in print area');
     }
 
@@ -171,6 +186,31 @@ class BastPdfGeometryTest extends TestCase
         $singleHtml = view('basts.pdf', ['bast'=>$single])->render();
         $this->assertSame(1, substr_count($singleHtml, 'class="accessory-box"'));
         $this->assertStringNotContainsString('<table class="accessory-columns">', $singleHtml);
+    }
+
+    public function test_loan_terms_are_complete_and_only_present_on_handover(): void
+    {
+        $handover = $this->specimen('handover');
+        $returned = $this->specimen('return');
+        $html = view('basts.pdf', ['bast' => $handover])->render();
+        $returnHtml = view('basts.pdf', ['bast' => $returned])->render();
+        $this->assertStringContainsString('Dengan ketentuan sebagai berikut :', $html);
+        $this->assertStringContainsString('<strong>tidak diperbolehkan</strong>', $html);
+        $this->assertStringContainsString('pemeliharaan kehilangan atas Barang Inventaris/BMD', $html);
+        $this->assertStringContainsString('Tuntutan Ganti Rugi (TGR)', $html);
+        $this->assertStringContainsString('Dinas Komunikasi dan Informatika melalui petugas Pengurus Barang.', $html);
+        $this->assertStringNotContainsString('Dengan ketentuan sebagai berikut :', $returnHtml);
+        $this->assertStringNotContainsString('Tuntutan Ganti Rugi (TGR)', $returnHtml);
+        $this->assertStringNotContainsString('class="loan-terms"', $returnHtml);
+        $previous = strpos($html, 'data-layout="goods-10"');
+        $this->assertNotFalse($previous);
+        foreach (['loan-terms-heading', 'loan-clause-1', 'loan-clause-2', 'loan-clause-3', 'loan-clause-a', 'loan-clause-b', 'loan-clause-c', 'loan-clause-d', 'loan-clause-e', 'loan-clause-tgr', 'closing', 'signatures'] as $id) {
+            $marker = 'data-layout="'.$id.'"';
+            $this->assertSame(1, substr_count($html, $marker), $id);
+            $next = strpos($html, $marker);
+            $this->assertGreaterThan($previous, $next, $id);
+            $previous = $next;
+        }
     }
 
     public function test_long_accessories_can_render_without_a_one_page_constraint(): void

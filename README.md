@@ -1,4 +1,4 @@
-# Asetra v1.6.8
+# Asetra v1.6.9
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -258,3 +258,11 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - A4, Arial 12 pt, margin DOCX, logo, judul bold, indentasi poin 1–10, footer ringkas, serta ruang tanda tangan 24 mm dipertahankan.
 - Geometry test tetap mensyaratkan satu halaman untuk fixture normal. Checklist panjang boleh melanjutkan halaman; test memeriksa pasangan kolom, item ganjil, pembungkusan teks dan posisi kondisi setelah checklist.
 - Tidak ada migrasi, perubahan data, atau perubahan workflow.
+
+## v1.6.9 — Ketentuan peminjaman BMD pada BAST
+
+- BAST serah terima (`handover`) memuat ketentuan peminjaman yang diberikan pengguna setelah poin 10 identitas barang, sebelum penutup dan tanda tangan. Teks dipertahankan sesuai naskah, termasuk subpoin a–e dan paragraf TGR; frasa tidak diperbolehkan dicetak tebal.
+- Ketentuan dimulai pada halaman lanjutan agar dokumen standar dua halaman tetap terbaca dengan Arial 12 pt dan ruang tanda tangan 24 mm. BAST pengembalian tetap satu halaman untuk fixture normal. Dokumen dengan rincian panjang boleh menambah halaman.
+- Geometry test memeriksa A4, posisi identitas pada halaman pertama, seluruh klausul dan tanda tangan pada halaman kedua untuk handover standar, serta tidak adanya klausul pada return. Tidak ada perubahan snapshot, workflow, akses, database, atau migration.
+- Template PDF dirender dinamis: BAST handover lama yang dicetak ulang juga akan memuat ketentuan baru. PDF yang sudah diunduh tidak berubah. Pertahankan arsip dokumen yang telah disahkan; jangan mengganti dokumen resmi lama tanpa prosedur koreksi yang sesuai.
+- Teks menyebut Diskominfo dan komunikasi sandi secara tetap sesuai naskah yang diberikan; pastikan ketentuan cocok untuk BAST dari OPD/aset lain sebelum digunakan.
