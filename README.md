@@ -1,4 +1,4 @@
-# Asetra v1.6.11
+# Asetra v1.6.13
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -278,3 +278,16 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Hapus label peran di bawah Yang Menerima dan Yang Menyerahkan pada kedua jenis PDF. Nama, NIP, posisi pihak, dan jarak tanda tangan 24 mm dipertahankan.
 - Untuk BAST lama tiga pihak, kolom Mengetahui/Menyetujui tetap ada tanpa label peran tambahan. Skema persetujuan dan snapshot tidak berubah.
 - Perbarui regression test untuk memastikan label hilang serta posisi penerima dan penyerah tetap benar. Geometry test dua halaman penyerahan dan satu halaman pengembalian normal tetap dipertahankan. Tidak ada migration atau perubahan data.
+
+## v1.6.12 — Tag input kelengkapan aset
+
+- Form tambah/edit aset menampilkan setiap kelengkapan sebagai chip dengan tombol hapus. Enter/Tambah menambahkan item; paste daftar mendukung koma, titik koma dan baris baru, termasuk koma desimal.
+- Draft yang belum ditambahkan disimpan saat submit. Batas tetap 1.500 karakter; pesan validasi tampil tanpa membuang draft. Tanpa JavaScript textarea asli tetap berfungsi.
+- Penyimpanan tetap string: nilai lama tidak ditulis ulang jika daftar tidak diubah, perubahan diserialisasi dengan baris baru. Excel, snapshot, checklist PDF, hak akses, dan database tidak berubah.
+- Tambah regression test form, penyimpanan, penghapusan seluruh item, dan batas panjang.
+
+## v1.6.13 — Enter-only tag input kelengkapan
+
+- Tombol Tambah dihapus. Ketik atau paste daftar lalu tekan Enter untuk membuat tag, tanpa submit form.
+- Paste daftar tetap mendukung koma, titik koma dan baris baru; tag baru dibuat setelah Enter. Draft yang belum dikonfirmasi tetap ikut disimpan pada submit yang disengaja.
+- Tombol hapus per item, nilai lama, validasi 1.500 karakter, fallback textarea, Excel, snapshot dan PDF BAST dipertahankan.

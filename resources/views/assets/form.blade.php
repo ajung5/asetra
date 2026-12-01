@@ -1,4 +1,5 @@
 @extends('layout') @section('content')
+    <link rel="stylesheet" href="{{ asset('css/accessory-chips.css') }}?v={{ config('asetra.version') }}">
     <h1>
         {{ $asset->exists ? 'Edit aset' : 'Tambah aset' }}</h1>
     <p class="mb-5 text-slate-500">Satu record untuk satu unit fisik, agar QR dan riwayat tidak bercampur.</p>
@@ -24,9 +25,20 @@
                     step="0.01" min="0"></label><label>Sumber dana<input type="text" name="source"
                     value="{{ old('source', $asset->source) }}"></label><label>Penyedia<input type="text" name="vendor"
                     value="{{ old('vendor', $asset->vendor) }}"></label><label>Dokumen pengadaan<input type="text"
-                    name="document" value="{{ old('document', $asset->document) }}"></label><label>Kelengkapan
-                <textarea name="accessories" maxlength="1500">{{ old('accessories', $asset->accessories) }}</textarea>
-            </label><label>Kondisi<select name="condition">
+                    name="document" value="{{ old('document', $asset->document) }}"></label><div class="accessory-field" data-accessory-field>
+                <label for="asset-accessories" data-accessory-label>Kelengkapan</label>
+                @php($accessoryText = old('accessories', $asset->accessories))
+                <textarea id="asset-accessories" name="accessories" maxlength="1500" aria-describedby="accessories-help">{{ is_string($accessoryText) ? $accessoryText : '' }}</textarea>
+                <div class="accessory-editor" data-accessory-editor hidden>
+                    <div class="accessory-chips" data-accessory-chips role="list" aria-label="Daftar kelengkapan"></div>
+                    <div class="accessory-compose">
+                        <input id="accessory-draft" type="text" data-accessory-draft placeholder="Mis. Charger" autocomplete="off" aria-describedby="accessories-help accessories-feedback">
+                    </div>
+                    <div id="accessories-feedback" class="accessory-feedback" data-accessory-feedback role="status" aria-live="polite"></div>
+                </div>
+                <p id="accessories-help" class="accessory-help">Tambahkan item satu per satu atau pisahkan daftar dengan koma, titik koma, atau baris baru. Tekan Enter untuk menjadikan teks sebagai tag. Klik × untuk menghapus item.</p>
+                @error('accessories')<p class="accessory-error">{{ $message }}</p>@enderror
+            </div><label>Kondisi<select name="condition">
                     @foreach (['Baik', 'Rusak ringan', 'Rusak berat'] as $c)
                         <option @selected(old('condition', $asset->condition) === $c)>{{ $c }}</option>
                     @endforeach
@@ -44,4 +56,5 @@
         <div class="mt-6 flex gap-3"><button class="btn primary">Simpan aset</button><a class="btn"
                 href="{{ route('assets.index') }}">Batal</a></div>
     </form>
+    <script src="{{ asset('js/accessory-chips.js') }}?v={{ config('asetra.version') }}" defer></script>
 @endsection

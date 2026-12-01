@@ -126,6 +126,44 @@ class InventoryTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_accessory_chips_form_preserves_string_storage_and_validation(): void
+    {
+        [$a,$m] = $this->fixture();
+        $legacy = "Charger, Baterai; Kabel 1,5 m\nBeltclip";
+        $a->update(['accessories' => $legacy]);
+        $this->actingAs($m)->get(route('assets.create'))->assertOk()
+            ->assertSee('data-accessory-editor', false)->assertSee('js/accessory-chips.js')
+            ->assertDontSee('data-accessory-add', false);
+        $this->get(route('assets.edit', $a))->assertOk()
+            ->assertSee('name="accessories"', false)->assertSee($legacy)
+            ->assertSee('data-accessory-draft', false)->assertDontSee('data-accessory-add', false)
+            ->assertSee('Tekan Enter untuk menjadikan teks sebagai tag.');
+        $data = $a->only(AssetController::FIELDS);
+        unset($data['holder_id'], $data['archived']);
+        $data['acquired_at'] = '2025-01-12';
+        $this->put(route('assets.update', $a), $data)->assertRedirect();
+        $this->assertSame($legacy, $a->fresh()->accessories);
+        $data['accessories'] = "Charger\nKabel 1,5 m\nBeltclip";
+        $this->put(route('assets.update', $a), $data)->assertRedirect();
+        $this->assertSame($data['accessories'], $a->fresh()->accessories);
+        $previous = $data['accessories'];
+        $data['accessories'] = str_repeat('a', 1501);
+        $this->from(route('assets.edit', $a))->put(route('assets.update', $a), $data)->assertSessionHasErrors('accessories');
+        $this->assertSame($previous, $a->fresh()->accessories);
+        $this->get(route('assets.edit', $a))->assertOk()->assertSee($data['accessories']);
+        $data['accessories'] = ['forged'];
+        $this->put(route('assets.update', $a), $data)->assertSessionHasErrors('accessories');
+        $this->get(route('assets.edit', $a))->assertOk();
+        $data['accessories'] = '';
+        $this->put(route('assets.update', $a), $data)->assertRedirect();
+        $this->assertNull($a->fresh()->accessories);
+        $data['inventory_id'] = 'CHIPS-NEW';
+        $data['serial'] = 'CHIPS-NEW-SN';
+        $data['accessories'] = "Adaptor\nKabel USB";
+        $this->post(route('assets.store'), $data)->assertRedirect();
+        $this->assertDatabaseHas('assets', ['inventory_id' => 'CHIPS-NEW', 'accessories' => $data['accessories']]);
+    }
+
     public function test_asset_write_validation_and_history(): void
     {
         [$a,$m] = $this->fixture();
