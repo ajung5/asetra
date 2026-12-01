@@ -4,7 +4,6 @@
     $return = $bast->type === 'return';
     $two = $bast->twoParty();
     $ownerParty = $two ? $s['responsible'] : $s['manager'];
-    $ownerRole = $two ? 'Penanggung Jawab Aset' : 'Pengelola Aset';
     $sender = $return ? $s['user'] : $ownerParty;
     $recipient = $return ? $ownerParty : $s['user'];
     // Presentation only: preserve the stored snapshot, including comma decimal numbers.
@@ -100,7 +99,6 @@
         .signatures td { width: 33.33%; vertical-align: top; padding: 0; line-height: 12.96pt; }
         .signatures.two-party td { width: 50%; }
         .signatures .space { height: 24mm; font-size: 0; line-height: 0; padding: 0; }
-        .small { font-size: 12pt; }
         .name { font-weight: bold; text-decoration: underline; }
         .stamp { font-size: 10pt; color: #777; text-align: center; border: 1px solid #bbb; padding: .5mm; margin: 0 0 1mm; }
         .footer { position: fixed; bottom: -9mm; font-size: 7pt; color: #777; line-height: 8pt; left: 0; right: 0; }
@@ -194,9 +192,9 @@
     <div class="signature-block" data-layout="signatures">
         <table class="signatures{{ $two ? ' two-party' : '' }}">
             <tr>
-                <td>Yang Menerima,<br><span class="small">{{ $return ? $ownerRole : 'Pengguna Aset' }}</span></td>
-                <td>Yang Menyerahkan,<br><span class="small">{{ $return ? 'Pengguna Aset' : $ownerRole }}</span></td>
-                @unless($two)<td>Mengetahui/Menyetujui,<br><span class="small">Penanggung Jawab Aset</span></td>@endunless
+                <td>Yang Menerima,</td>
+                <td>Yang Menyerahkan,</td>
+                @unless($two)<td>Mengetahui/Menyetujui,</td>@endunless
             </tr>
             <tr>
                 <td class="space" data-layout="signature-space">&nbsp;</td><td class="space">&nbsp;</td>@unless($two)<td class="space">&nbsp;</td>@endunless

@@ -1,4 +1,4 @@
-# Asetra v1.6.10
+# Asetra v1.6.11
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -272,3 +272,9 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Hapus paragraf tambahan OPD pemilik barang dan OPD pengguna barang dari PDF serah terima maupun pengembalian lintas OPD.
 - Kop, identitas pihak, rincian aset, checklist, ketentuan peminjaman dan tanda tangan dipertahankan. Snapshot OPD, tampilan detail, riwayat, hak akses dan workflow tidak berubah.
 - Geometry test sebelumnya dipertahankan; tambah regression test bahwa kedua jenis PDF tidak lagi memuat paragraf OPD tersebut. Tidak ada migration atau perubahan data.
+
+## v1.6.11 — Penyederhanaan label tanda tangan BAST
+
+- Hapus label peran di bawah Yang Menerima dan Yang Menyerahkan pada kedua jenis PDF. Nama, NIP, posisi pihak, dan jarak tanda tangan 24 mm dipertahankan.
+- Untuk BAST lama tiga pihak, kolom Mengetahui/Menyetujui tetap ada tanpa label peran tambahan. Skema persetujuan dan snapshot tidak berubah.
+- Perbarui regression test untuk memastikan label hilang serta posisi penerima dan penyerah tetap benar. Geometry test dua halaman penyerahan dan satu halaman pengembalian normal tetap dipertahankan. Tidak ada migration atau perubahan data.

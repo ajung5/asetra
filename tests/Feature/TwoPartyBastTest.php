@@ -43,7 +43,8 @@ class TwoPartyBastTest extends TestCase
         $this->assertStringContainsString('DUA PIHAK',$html);
         $this->assertStringNotContainsString('Mengetahui/Menyetujui',$html);
         $this->assertStringNotContainsString('Preparer',$html);
-        $this->assertStringContainsString('Penanggung Jawab Aset',$html);
+        $this->assertStringNotContainsString('Penanggung Jawab Aset', $html);
+        $this->assertStringNotContainsString('Pengguna Aset', $html);
         $this->assertStringContainsString('height: 24mm',$html);
         $this->assertStringContainsString('size: A4 portrait; margin: 25mm 25mm 17.85mm 25mm;', $html);
         $this->assertStringContainsString("font-family: 'AsetraArial', Arial, Helvetica, sans-serif;", $html);
@@ -67,7 +68,8 @@ class TwoPartyBastTest extends TestCase
         $this->assertStringContainsString('.letterhead-text { margin-left: 25mm;', $html);
         $this->assertStringContainsString('width: 22.98mm; height: 26mm;', $html);
         $this->assertStringContainsString('NOMOR: TWO/001', $html);
-        $this->assertStringContainsString('Yang Menyerahkan,<br><span class="small">Penanggung Jawab Aset', $html);
+        $this->assertMatchesRegularExpression('~<td>Yang Menerima,</td>\s*<td>Yang Menyerahkan,</td>~', $html);
+        $this->assertMatchesRegularExpression('~<span class="name">Holder</span>.*?<span class="name">Responsible</span>~s', $html);
         if (is_readable(storage_path('app/private/asetra-fonts/Arial.ttf')) && is_readable(storage_path('app/private/asetra-fonts/Arial-Bold.ttf'))) {
             $this->assertStringContainsString('@font-face', $html);
             $this->assertStringContainsString('Arial-Bold.ttf', $html);
@@ -92,8 +94,10 @@ class TwoPartyBastTest extends TestCase
         foreach ([$holder,$responsible] as $person) $workflow->approve($person,$returned);
         $returnHtml = view('basts.pdf', ['bast' => $returned->fresh()])->render();
         $this->assertStringContainsString('PENGEMBALIAN BARANG INVENTARIS', $returnHtml);
-        $this->assertStringContainsString('Yang Menyerahkan,<br><span class="small">Pengguna Aset', $returnHtml);
-        $this->assertStringContainsString('Yang Menerima,<br><span class="small">Penanggung Jawab Aset', $returnHtml);
+        $this->assertMatchesRegularExpression('~<td>Yang Menerima,</td>\s*<td>Yang Menyerahkan,</td>~', $returnHtml);
+        $this->assertStringNotContainsString('Penanggung Jawab Aset', $returnHtml);
+        $this->assertStringNotContainsString('Pengguna Aset', $returnHtml);
+        $this->assertMatchesRegularExpression('~<span class="name">Responsible</span>.*?<span class="name">Holder</span>~s', $returnHtml);
         $this->assertStringContainsString('class="letterhead-rule-primary"', $returnHtml);
         $this->assertStringNotContainsString('Persetujuan akun bukan', $returnHtml);
         $this->assertStringContainsString('.goods { margin-left: 12.7mm; width: 147.3mm;', $returnHtml);
@@ -162,7 +166,9 @@ class TwoPartyBastTest extends TestCase
         $this->assertFalse($b->fresh()->twoParty());
         $html=view('basts.pdf',['bast'=>$b->fresh()])->render();
         $this->assertStringContainsString('TIGA PIHAK',$html);
-        $this->assertStringContainsString('Mengetahui/Menyetujui',$html);
+        $this->assertStringContainsString('<td>Mengetahui/Menyetujui,</td>', $html);
+        $this->assertStringNotContainsString('Penanggung Jawab Aset', $html);
+        $this->assertStringNotContainsString('Pengguna Aset', $html);
         $workflow->approve($responsible,$b);
         $workflow->approve($holder,$b);
         $this->assertNull($asset->fresh()->holder_id);
