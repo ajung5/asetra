@@ -1,11 +1,11 @@
-# Asetra v1.0.0
+# Asetra v1.1.0
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 ## Kebutuhan
 
 - PHP 8.4+ (paket ini diuji pada PHP 8.4.28), Composer 2.
-- Ekstensi ctype, curl, dom, fileinfo, filter, hash, iconv, mbstring, openssl, pcre, PDO, pdo_sqlite (lokal) atau pdo_mysql (produksi), session, tokenizer, xml, xmlwriter, zip.
+- Ekstensi ctype, curl, dom, fileinfo, filter, gd, hash, iconv, mbstring, openssl, pcre, PDO, pdo_sqlite (lokal) atau pdo_mysql (produksi), session, tokenizer, SimpleXML, xml, xmlreader, xmlwriter, zip.
 - Node.js 22+ untuk rebuild Tailwind; CSS hasil build sudah disertakan.
 - SQLite untuk awal. MySQL dapat dikonfigurasi di `.env`; pengujian otomatis paket ini memakai SQLite.
 
@@ -125,3 +125,15 @@ php artisan db:seed --class=DemoInventorySeeder
 ```
 
 Lihat [panduan dummy data dan akun login](docs/DUMMY_DATA.md) untuk password demo, pola email, serta alur pengujian pengembalian.
+
+## Impor Excel (v1.1.0)
+
+- **Aset:** tombol **Impor Excel** pada Inventaris. Admin dapat memilih semua OPD; pengelola hanya OPD sendiri.
+- **Pengguna:** tombol **Impor pengguna dari Excel** pada Akun, OPD & audit (khusus admin).
+- Unduh template `.xlsx` langsung dari halaman impor. Sheet **Data** disiapkan kosong; **Panduan** berisi aturan dan contoh; **Referensi OPD** mengikuti database dan hak akses akun yang mengunduh.
+- Isi mulai baris 2, lalu klik **Validasi & impor**. Maksimal 500 aset atau 100 pengguna per file, ukuran maksimal 5 MB.
+- Seluruh file harus valid sebelum disimpan. Laporan menampilkan nomor baris Excel, kolom, dan perbaikannya (maksimal 100 pesan per unggahan). File kosong, formula, identitas numerik yang dapat kehilangan digit, dan duplikat ditolak.
+- Impor hanya menambah data, tidak memperbarui data lama. Aset masuk sebagai tersedia; penetapan pemegang tetap melalui BAST. Akun hasil impor selalu role User.
+- Password pengguna wajib minimal 12 karakter, huruf besar/kecil dan angka; disimpan sebagai hash. Jangan membagikan file berisi password kepada pihak yang tidak berwenang.
+- Dependency baru: `phpoffice/phpspreadsheet`. Setelah menerapkan patch, jalankan `composer install` dan `php artisan optimize:clear`. Tidak ada migrasi baru atau seeder yang perlu dijalankan.
+- Panduan pemasangan: [docs/IMPORT_EXCEL.md](docs/IMPORT_EXCEL.md). Tes khusus: `php artisan test --filter=ExcelImportTest`.

@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Opd;
+use App\Models\User;
+use Illuminate\Support\Collection;
+
+class ImportSchema
+{
+    public const FUNCTIONS = ['pengelola' => 'manager', 'pengguna' => 'holder', 'penanggung_jawab' => 'responsible'];
+
+    public static function authorize(User $actor, string $kind): void
+    {
+        abort_unless(in_array($kind, ['assets', 'users'], true), 404);
+        abort_unless($actor->active, 403);
+        if ($kind === 'users') {
+            abort_unless($actor->admin(), 403);
+        } else {
+            Access::manage($actor);
+        }
+    }
+
+    public static function opds(User $actor): Collection
+    {
+        return Opd::query()->when(! $actor->admin(), fn ($q) => $q->whereKey($actor->opd_id))->orderBy('name')->get();
+    }
+
+    public static function limit(string $kind): int
+    {
+        return $kind === 'users' ? 100 : 500;
+    }
+
+    /** Header => [model attribute, required, instruction, example]. */
+    public static function columns(string $kind): array
+    {
+        if ($kind === 'users') {
+            return [
+                'nama' => ['name', true, 'Nama lengkap pengguna.', 'Siti Rahma'],
+                'email' => ['email', true, 'Email unik. Email yang sudah ada ditolak; akun lama tidak ditimpa.', 'siti.rahma@example.go.id'],
+                'nip' => ['nip', true, 'Format TEXT agar angka panjang dan nol awal tidak berubah. Maksimal 30 karakter.', '198501012010012001'],
+                'jabatan' => ['position', true, 'Jabatan untuk identitas penandatangan BAST.', 'Pengelola Barang'],
+                'fungsi' => ['functions', true, 'pengelola / pengguna / penanggung_jawab. Beberapa fungsi dipisahkan koma.', 'pengguna'],
+                'opd_id' => ['opd_id', true, 'Gunakan ID dari sheet Referensi OPD. OPD harus sudah terdaftar.', '1'],
+                'password' => ['password', true, 'Minimal 12 karakter, huruf besar, huruf kecil, dan angka. Gunakan password berbeda untuk tiap akun.', 'Isi password awal masing-masing'],
+                'aktif' => ['active', true, '1 = aktif, 0 = nonaktif. Semua akun impor memiliki role user.', '1'],
+            ];
+        }
+
+        return [
+            'id_inventaris' => ['inventory_id', true, 'Unik. Format TEXT; jangan gunakan ID aset yang sudah ada.', 'INV-2026-001'],
+            'kode_barang' => ['code', true, 'Format TEXT agar nol awal tetap utuh.', '1.3.2.10.01'],
+            'nama_aset' => ['name', true, 'Nama aset.', 'Laptop operasional'],
+            'kategori' => ['category', true, 'Kategori aset.', 'Komputer'],
+            'merek' => ['brand', true, 'Merek aset.', 'Lenovo'],
+            'model' => ['model', false, 'Tipe atau model.', 'ThinkPad'],
+            'serial' => ['serial', false, 'Unik jika diisi. Format TEXT.', 'SN-001'],
+            'imei' => ['imei', false, 'Format TEXT agar digit tetap utuh.', ''],
+            'tanggal_perolehan' => ['acquired_at', true, 'Tanggal Excel atau teks YYYY-MM-DD; tidak boleh di masa depan.', '2026-01-15'],
+            'harga' => ['price', true, 'Angka rupiah tanpa Rp atau pemisah ribuan. Desimal memakai titik, maksimal 2 angka.', '12500000'],
+            'sumber_dana' => ['source', false, 'Sumber dana pengadaan.', 'APBD'],
+            'penyedia' => ['vendor', false, 'Nama penyedia.', ''],
+            'dokumen_pengadaan' => ['document', false, 'Nomor dokumen pengadaan.', ''],
+            'kelengkapan' => ['accessories', false, 'Kelengkapan aset, maksimal 1500 karakter.', 'Charger dan tas'],
+            'kondisi' => ['condition', true, 'Baik / Rusak ringan / Rusak berat.', 'Baik'],
+            'lokasi' => ['location', true, 'Lokasi penempatan.', 'Ruang administrasi'],
+            'satuan' => ['unit', true, 'Satuan aset.', 'Unit'],
+            'catatan' => ['note', false, 'Catatan tambahan, maksimal 1500 karakter.', ''],
+            'opd_id' => ['opd_id', true, 'Gunakan ID pada sheet Referensi OPD.', '1'],
+        ];
+    }
+}
