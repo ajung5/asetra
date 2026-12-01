@@ -3,35 +3,105 @@
 namespace Tests\Feature;
 
 use App\Models\Asset;
-use App\Models\Bast;
+use App\Models\Opd;
 use App\Models\User;
-use Database\Seeders\DemoInventorySeeder;
+use App\Services\BastWorkflow;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class IconsAndBastPreviewTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** Create only the records needed by these tests, in SQLite :memory:. */
+    private function previewFixture(): array
+    {
+        $opd = Opd::create(['name' => 'OPD Pengujian', 'address' => 'Alamat pengujian']);
+        $otherOpd = Opd::create(['name' => 'OPD Pengujian Lain', 'address' => 'Alamat pengujian lain']);
+        $person = function (Opd $department, string $function, string $email, string $nip): User {
+            return User::create([
+                'name' => 'Fixture '.$function,
+                'email' => $email,
+                'password' => 'TestingPassword123',
+                'role' => 'user',
+                'functions' => [$function],
+                'opd_id' => $department->id,
+                'nip' => $nip,
+                'position' => match ($function) {
+                    'manager' => 'Pengelola Aset',
+                    'holder' => 'Pengguna Aset',
+                    'responsible' => 'Penanggung Jawab Aset',
+                },
+                'active' => true,
+            ]);
+        };
+        $manager = $person($opd, 'manager', 'preview-manager@example.test', 'TEST-001');
+        $holder = $person($opd, 'holder', 'preview-holder@example.test', 'TEST-002');
+        $responsible = $person($opd, 'responsible', 'preview-responsible@example.test', 'TEST-003');
+        $outsider = $person($otherOpd, 'manager', 'preview-outsider@example.test', 'TEST-004');
+
+        $asset = Asset::create([
+            'uuid' => (string) Str::uuid(),
+            'inventory_id' => 'TEST-PREVIEW-001',
+            'code' => 'TEST-CODE-001',
+            'name' => 'Laptop Pengujian',
+            'category' => 'Elektronik',
+            'brand' => 'Fixture',
+            'serial' => 'TEST-PREVIEW-SN-001',
+            'acquired_at' => '2025-01-01',
+            'price' => 1000000,
+            'condition' => 'Baik',
+            'location' => 'Ruang Pengujian',
+            'opd_id' => $opd->id,
+        ]);
+        Asset::create([
+            'uuid' => (string) Str::uuid(),
+            'inventory_id' => 'TEST-PREVIEW-002',
+            'code' => 'TEST-CODE-002',
+            'name' => 'Printer Pengujian',
+            'category' => 'Elektronik',
+            'brand' => 'Fixture',
+            'serial' => 'TEST-PREVIEW-SN-002',
+            'acquired_at' => '2025-01-01',
+            'price' => 1000000,
+            'condition' => 'Baik',
+            'location' => 'Ruang Pengujian',
+            'opd_id' => $opd->id,
+        ]);
+
+        $workflow = app(BastWorkflow::class);
+        $bast = $workflow->create($manager, [
+            'number' => 'TEST/BAST/PREVIEW/001',
+            'type' => 'handover',
+            'occurred_at' => '2025-02-01',
+            'asset_id' => $asset->id,
+            'manager_id' => $manager->id,
+            'user_id' => $holder->id,
+            'responsible_id' => $responsible->id,
+        ]);
+        foreach ([$manager, $holder, $responsible] as $signer) {
+            $workflow->approve($signer, $bast);
+        }
+
+        return [$asset, $manager, $bast->fresh(), $outsider];
+    }
+
     public function test_icons_render_as_local_svg_in_layout_login_and_assets(): void
     {
-        $this->seed(DemoInventorySeeder::class);
+        [$asset, $manager] = $this->previewFixture();
         $this->get('/login')->assertOk()->assertSee('data-icon="box"', false)->assertSee('favicon.svg');
-        $manager = User::where('email', 'pengelola01.diskominfo@asetra.example.test')->firstOrFail();
         $this->actingAs($manager)->get(route('assets.index'))->assertOk()
             ->assertSee('data-icon="grid"', false)
             ->assertSee('data-icon="laptop"', false)
             ->assertSee('data-icon="printer"', false)
             ->assertSee('data-icon="logout"', false);
-        $asset = Asset::where('inventory_id', 'DEMO-DISKOMINFO-001')->firstOrFail();
         $this->get(route('assets.show', $asset))->assertOk()->assertSee('data-icon="laptop"', false);
     }
 
     public function test_preview_is_html_and_pdf_is_inline_until_explicit_download(): void
     {
-        $this->seed(DemoInventorySeeder::class);
-        $bast = Bast::firstOrFail();
-        $manager = User::findOrFail($bast->manager_id);
+        [, $manager, $bast] = $this->previewFixture();
         $this->actingAs($manager)->get(route('basts.show', $bast))->assertOk()
             ->assertSee(route('basts.preview', $bast))->assertSee('Preview BAST')->assertDontSee('Unduh PDF');
         $preview = $this->get(route('basts.preview', $bast))->assertOk()
@@ -51,13 +121,11 @@ class IconsAndBastPreviewTest extends TestCase
 
     public function test_preview_inline_and_download_keep_authentication_and_opd_scope(): void
     {
-        $this->seed(DemoInventorySeeder::class);
-        $bast = Bast::whereHas('asset', fn ($q) => $q->where('inventory_id', 'DEMO-DISKOMINFO-001'))->firstOrFail();
+        [, , $bast, $outsider] = $this->previewFixture();
         $urls = [route('basts.preview', $bast), route('basts.pdf', $bast), route('basts.pdf', ['bast' => $bast, 'download' => 1])];
         foreach ($urls as $url) {
             $this->get($url)->assertRedirect(route('login'));
         }
-        $outsider = User::where('email', 'pengelola01.bapenda@asetra.example.test')->firstOrFail();
         $this->actingAs($outsider);
         foreach ($urls as $url) {
             $this->get($url)->assertForbidden();
