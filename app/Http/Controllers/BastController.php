@@ -25,7 +25,7 @@ class BastController extends Controller {
     }
 
     public function create(Request $r, Asset $asset) {
-        Access::manage($r->user(), $asset);
+        Access::prepareBast($r->user(), $asset);
 
         $ownerPeople = User::assignedTo((int) $asset->opd_id)->where('active', true)->orderBy('name')->get();
         $opds = Opd::orderBy('name')->get()->keyBy('id');
@@ -67,7 +67,8 @@ class BastController extends Controller {
             'people' => $ownerPeople,
             'opds' => $opds,
             'recipients' => $recipients,
-            'currentOpdId' => $currentOpdId
+            'currentOpdId' => $currentOpdId,
+            'dateBounds' => BastWorkflow::dateBounds($asset)
         ]);
     }
 
@@ -75,9 +76,8 @@ class BastController extends Controller {
         $d = $r->validate([
             'number' => 'required|string|max:100|unique:basts',
             'type' => 'required|in:handover,return',
-            'occurred_at' => 'required|date|before_or_equal:today',
+            'occurred_at' => 'required|date_format:Y-m-d|before_or_equal:today',
             'asset_id' => 'required|exists:assets,id',
-            'manager_id' => 'required|exists:users,id',
             'user_id' => 'required|exists:users,id',
             'responsible_id' => 'required|exists:users,id',
             'holder_opd_id' => 'nullable|integer|exists:opds,id'
@@ -97,7 +97,7 @@ class BastController extends Controller {
         $r->validate(['confirmation' => 'accepted']);
         $service->approve($r->user(), $bast);
 
-        return back()->with('success', 'Persetujuan tercatat. Pengguna aset berubah setelah ketiga pihak menyetujui.');
+        return back()->with('success', 'Persetujuan tercatat. Pengguna aset berubah setelah seluruh pihak yang diwajibkan menyetujui.');
     }
 
     public function cancel(Request $r, Bast $bast, BastWorkflow $service) {

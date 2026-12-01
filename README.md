@@ -1,6 +1,8 @@
-# Asetra v1.4.0
+# Asetra v1.5.1
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
+
+**Workflow saat ini (v1.5.1):** BAST baru menggunakan dua penandatangan, penanggung jawab aset OPD pemilik dan pengguna aset. Pengelola/admin dapat menyiapkan dokumen tetapi tidak menandatangani sebagai pengelola. BAST lama tetap memakai skema tiga pihak, termasuk dokumen pending. Keterangan tiga pihak di bagian changelog merujuk pada versi historis.
 
 ## Kebutuhan
 
@@ -35,13 +37,13 @@ npm run build
 ## Alur awal
 
 1. Login admin; buka menu OPD untuk menambah atau mengimpor OPD dan mengubah kop dokumen. Buka menu Pengguna untuk mengelola akun; Audit log tersedia terpisah.
-2. Buat akun User untuk pengelola (manager), pengguna (holder), dan penanggung jawab (responsible). Isi jabatan, OPD dan fungsi; NIP opsional. Satu akun boleh beberapa fungsi, tetapi tiga penandatangan pada satu BAST wajib orang yang berbeda.
+2. Buat akun User untuk pengelola (manager), pengguna (holder), dan penanggung jawab (responsible). Isi jabatan, OPD dan fungsi; NIP opsional. Satu akun boleh beberapa fungsi, tetapi penanggung jawab dan pengguna pada BAST baru wajib orang yang berbeda.
 3. Input aset, satu record per unit fisik. Nomor inventaris dan serial unik. Pengguna tidak diisi langsung melalui edit aset.
-4. Dari detail aset, buat BAST serah terima: pilih pengguna dan tiga pihak. Nomor BAST diisi sesuai register resmi, unik dalam aplikasi.
-5. Ketiga pihak login menggunakan akunnya masing-masing dan menyetujui BAST. Setelah ketiganya menyetujui, pengguna aktif berubah secara atomik dan riwayat ditambahkan.
-6. Untuk pengembalian, pilih jenis Pengembalian dan pengguna aktif. Setelah tiga persetujuan, pengguna aktif dikosongkan dan aset tersedia kembali.
+4. Dari detail aset, buat BAST serah terima: pilih pengguna dan penanggung jawab. Nomor BAST diisi sesuai register resmi, unik dalam aplikasi.
+5. Kedua penandatangan login menggunakan akunnya masing-masing dan menyetujui BAST. Setelah keduanya menyetujui, pengguna aktif berubah secara atomik dan riwayat ditambahkan.
+6. Untuk pengembalian, pilih jenis Pengembalian dan pengguna aktif. Setelah dua persetujuan, pengguna aktif dikosongkan dan aset tersedia kembali.
 7. Pergantian pengguna: pengembalian pengguna lama, lalu serah terima pengguna baru.
-8. Unduh PDF, cetak, dan minta tiga tanda tangan basah. Persetujuan aplikasi adalah jejak workflow, bukan TTE tersertifikasi.
+8. Unduh PDF, cetak, dan minta dua tanda tangan basah. Persetujuan aplikasi adalah jejak workflow, bukan TTE tersertifikasi.
 
 ## BAST
 
@@ -49,10 +51,10 @@ Format mengikuti referensi yang diberikan: kop dengan lambang Subang, judul, nom
 
 | Jenis | Yang menyerahkan | Yang menerima | Mengetahui/menyetujui |
 |---|---|---|---|
-| Serah terima | Pengelola | Pengguna | Penanggung jawab |
-| Pengembalian | Pengguna | Pengelola | Penanggung jawab |
+| Serah terima | Penanggung jawab | Pengguna | — |
+| Pengembalian | Pengguna | Penanggung jawab | — |
 
-Tiga kolom tanda tangan ditempatkan sejajar agar contoh BAST tetap satu halaman A4. Nama/jabatan/kelengkapan yang sangat panjang dapat membuat PDF lebih dari satu halaman; blok tanda tangan tidak dipotong di tengah.
+Dua kolom tanda tangan pada BAST baru ditempatkan sejajar agar contoh BAST tetap satu halaman A4. Nama/jabatan/kelengkapan yang sangat panjang dapat membuat PDF lebih dari satu halaman; blok tanda tangan tidak dipotong di tengah.
 
 - Satu BAST memuat satu unit aset. Untuk beberapa unit, buat BAST terpisah.
 - Snapshot identitas dan data aset dibekukan saat BAST dibuat. Perubahan profil/data master tidak menulis ulang BAST lama.
@@ -102,7 +104,7 @@ Backup database dan `.env` melalui mekanisme aman instansi. SQLite telah diuji; 
 php artisan test
 ```
 
-Meliputi alur tiga persetujuan/return, snapshot tetap, PDF, akses lintas OPD, pembatasan pengguna, pending ganda, otorisasi persetujuan/pembatalan, captcha, validasi input, sorting seluruh field aset, halaman dan QR labels. Lihat `docs/VALIDASI.md`.
+Meliputi alur dua persetujuan/return (tiga untuk BAST lama), snapshot tetap, PDF, akses lintas OPD, pembatasan pengguna, pending ganda, otorisasi persetujuan/pembatalan, captcha, validasi input, sorting seluruh field aset, halaman dan QR labels. Lihat `docs/VALIDASI.md`.
 
 ## Struktur utama
 
@@ -171,3 +173,20 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Tombol Impor Excel dan Tambah aset dikelompokkan. Header tabel memiliki Pilih semua (halaman aktif), status sebagian terpilih, dan penghitung. Pilihan tidak melintasi pagination; gunakan 10/25/50/100 per halaman. Maksimal 100 stiker per request dan otorisasi tetap diperiksa server.
 - Bila upgrade dari v1.2.0, migrasikan tabel penugasan multi-OPD setelah backup. Dari v1.3.0 yang sudah dimigrasikan tidak diperlukan perubahan skema tambahan. Tidak menjalankan seeder atau reset database.
 - Tes: `php artisan test --filter=CrossOpdHandoverTest`.
+
+## v1.4.1 — Validasi tanggal BAST
+
+- Tanggal kejadian wajib `YYYY-MM-DD`, tidak melebihi hari ini (timezone aplikasi Asia/Jakarta), dan tidak mendahului tanggal perolehan maupun BAST completed terakhir pada aset yang sama. Tanggal yang sama diizinkan; BAST pending/cancelled tidak menjadi batas kronologi.
+- Form menampilkan tanggal perolehan, transaksi selesai terakhir, batas minimum/maksimum tanggal, dan pesan jika tidak ada tanggal yang valid. Kesalahan tanggal dikembalikan sebagai validasi field `occurred_at`, bukan halaman HTTP 422 mentah pada request HTML. Input dan pilihan penandatangan tetap terisi. Request JSON tetap menerima respons validasi 422.
+- Batas tanggal diperiksa ulang di dalam transaksi setelah penguncian aset. Tidak ada penghapusan aturan kronologi, perubahan kepemilikan, perubahan snapshot lama, atau migrasi database. Jika tanggal perolehan salah, koreksi berdasarkan bukti pengadaan melalui edit aset, bukan mengubah tanggal semata-mata untuk meloloskan BAST.
+- Tes regresi: `php artisan test --filter=CrossOpdHandoverTest`, kemudian `php artisan test`. Patch lokal mem-backup file, lint PHP, menjalankan suite terisolasi, rollback bila gagal, dan self-delete setelah sukses.
+
+## v1.5.1 — BAST dua pihak dan inventaris ringkas
+
+- Dokumen baru: penanggung jawab aset OPD pemilik menyerahkan kepada pengguna, termasuk lintas OPD; saat pengembalian arah dibalik. Kedua pihak harus berbeda dan masing-masing menyetujui. OPD pemilik tetap, penugasan Plt. dan NIP opsional tetap didukung. Pengelola/admin/penanggung jawab OPD pemilik dapat menyiapkan BAST, tetapi bukan penandatangan otomatis.
+- Snapshot baru menyimpan `approval_scheme=two_party` dan `prepared_by`. Kolom lama `manager_id` dipakai sebagai referensi pembuat untuk dokumen baru (bukan slot persetujuan). Dokumen lama tanpa penanda, termasuk pending, tetap memakai tiga pihak; tidak ada konversi/penghapusan riwayat. PDF baru mempunyai dua kolom tanda tangan dan ruang vertikal 24 mm, PDF lama tetap tiga kolom. Persetujuan aplikasi bukan TTE tersertifikasi.
+- Inventaris ringkas: ID/serial, nama/merek/tipe, OPD pemilik, pengguna/status dan kondisi. Informasi lainnya tetap tersedia pada Detail dan ekspor CSV. Tombol Detail membuka dialog dengan halaman detail terotorisasi; tanpa JavaScript tautan membuka halaman biasa. Checkbox stiker tetap berlaku pada halaman aktif.
+- Detail menampilkan pemegang aktif, status tersedia/digunakan/arsip, dan riwayat BAST completed berdasarkan tanggal transaksi, nama/jabatan/OPD snapshot, jenis dan nomor BAST. Admin dan pihak pengelola/penanggung jawab OPD pemilik dapat melihat riwayat seluruh pemegang; akun pemegang biasa hanya riwayat dirinya. Dokumen tetap diperiksa otorisasinya. Riwayat registrasi/perubahan data tersedia terpisah untuk pihak OPD pemilik.
+- Perbaikan regresi v1.5.1: pesan kesalahan tanggal diperiksa pada session respons POST; GET berikutnya memeriksa nilai lama dan batas tanggal. Teks tombol unduh template dan pagination tidak terpecah newline agar assertion dan label konsisten. Seluruh suite tetap wajib lulus.
+- Reset lokal (opsional, terpisah dari pemasangan): backup SQLite sebelum menghapus data. Seluruh lima migration tetap diperlukan; `DatabaseSeeder` hanya membuat OPD Diskominfo dan masih digunakan untuk bootstrap admin. Setelah reset total, jalankan `php artisan db:seed` dan `php artisan asetra:admin`. Unduh ulang referensi OPD sebelum impor. Jangan gunakan reset untuk produksi atau database berisi arsip resmi tanpa otorisasi dan backup.
+- Validasi tanggal v1.4.1 tetap berlaku. Tidak perlu migrasi, seeder, composer update, atau build Tailwind. CSS/JS tambahan lokal. Pengujian: `php artisan test --filter=TwoPartyBastTest` dan seluruh suite. Patch mem-backup source code, rollback jika gagal, self-delete setelah sukses.

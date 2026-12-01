@@ -21,16 +21,21 @@
         <p class="font-semibold">{{ $asset->holder_id ? 'Pengembalian aset' : 'Serah terima aset' }}</p>
         <label>Nomor BAST<input name="number" required value="{{ old('number') }}"
                 placeholder="Isi nomor resmi sesuai register instansi"></label>
-        <label>Tanggal kejadian<input type="date" name="occurred_at" required
-                value="{{ old('occurred_at', date('Y-m-d')) }}"></label>
-        <label>Pengelola aset — OPD pemilik<select name="manager_id" required>
-                <option value="">Pilih pengelola</option>
-                @foreach ($people->filter(fn($p) => $p->hasFunctionInOpd('manager', (int) $asset->opd_id)) as $person)
-                    <option value="{{ $person->id }}" @selected(old('manager_id', auth()->id()) == $person->id)>{{ $person->name }} ·
-                        {{ $person->positionForOpd((int) $asset->opd_id) }}</option>
-                @endforeach
-            </select>
-        </label>
+        <label for="bast-occurred-at">Tanggal kejadian<input id="bast-occurred-at" type="date" name="occurred_at" required
+                min="{{ $dateBounds['min'] }}" max="{{ $dateBounds['max'] }}"
+                value="{{ old('occurred_at', $dateBounds['max']) }}" aria-describedby="bast-date-help{{ $errors->has('occurred_at') ? ' bast-date-error' : '' }}"
+                @if ($errors->has('occurred_at')) aria-invalid="true" @endif></label>
+        <div id="bast-date-help" class="text-sm text-slate-500">
+            <p>Tanggal perolehan: {{ $dateBounds['acquired'] }}</p>
+            <p>BAST selesai terakhir: {{ $dateBounds['latest'] ?? 'Belum ada' }}</p>
+            <p>Tanggal BAST yang diizinkan: {{ $dateBounds['min'] }} sampai {{ $dateBounds['max'] }}.</p>
+        </div>
+        @error('occurred_at')
+            <p id="bast-date-error" class="text-sm text-red-700" role="alert">{{ $message }}</p>
+        @enderror
+        @if ($dateBounds['min'] > $dateBounds['max'])
+            <p role="alert" class="text-sm text-red-700">Belum ada tanggal BAST yang valid. Periksa data perolehan dan riwayat transaksi sebelum mengajukan BAST.</p>
+        @endif
         <label>OPD pengguna / tujuan<select id="holder-opd" name="holder_opd_id" required>
                 <option value="">Pilih OPD pengguna</option>
                 @foreach ($opds as $opd)
@@ -60,9 +65,8 @@
                         {{ $person->positionForOpd((int) $asset->opd_id) }}</option>
                 @endforeach
             </select></label>
-        <p class="text-xs text-slate-500">OPD pemilik tidak berubah. Pengguna dapat berasal dari OPD lain. Tiga
-            penandatangan harus berbeda. Untuk mengganti pengguna, selesaikan pengembalian terlebih dahulu.</p>
-        <button class="btn primary">Buat & ajukan BAST</button>
+        <p class="text-xs text-slate-500">OPD pemilik tidak berubah. Pengguna dapat berasal dari OPD lain. Penanggung jawab dan pengguna harus berbeda. BAST baru memerlukan persetujuan kedua pihak. Untuk mengganti pengguna, selesaikan pengembalian terlebih dahulu.</p>
+        <button class="btn primary" type="submit" @disabled($dateBounds['min'] > $dateBounds['max'])>Buat & ajukan BAST</button>
     </form>
     <script src="{{ asset('js/bast-recipient.js') }}?v={{ config('asetra.version') }}" defer></script>
 @endsection

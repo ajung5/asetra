@@ -2,8 +2,11 @@
     $s = $bast->snapshot;
     $a = $s['asset'];
     $return = $bast->type === 'return';
-    $sender = $return ? $s['user'] : $s['manager'];
-    $recipient = $return ? $s['manager'] : $s['user'];
+    $two = $bast->twoParty();
+    $ownerParty = $two ? $s['responsible'] : $s['manager'];
+    $ownerRole = $two ? 'Penanggung Jawab Aset' : 'Pengelola Aset';
+    $sender = $return ? $s['user'] : $ownerParty;
+    $recipient = $return ? $ownerParty : $s['user'];
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -100,6 +103,8 @@
             vertical-align: top
         }
 
+        .signatures.two-party td { width: 50%; }
+        .signatures.two-party .space { height: 24mm; }
         .space {
             height: 42px
         }
@@ -158,7 +163,7 @@
         DAERAH KABUPATEN SUBANG<br>PADA {{ mb_strtoupper($s['opd']['name']) }}</div>
     <div class="number">Nomor: {{ $bast->number }}</div>
     @if ($bast->status !== 'completed')
-        <div class="stamp">{{ $bast->status === 'cancelled' ? 'DIBATALKAN' : 'DRAFT — MENUNGGU PERSETUJUAN TIGA PIHAK' }}
+        <div class="stamp">{{ $bast->status === 'cancelled' ? 'DIBATALKAN' : ($two ? 'DRAFT — MENUNGGU PERSETUJUAN DUA PIHAK' : 'DRAFT — MENUNGGU PERSETUJUAN TIGA PIHAK') }}
         </div>
     @endif
     <p>
@@ -208,20 +213,22 @@
     </table>
     <p>Demikian Berita Acara Serah Terima {{ $return ? 'Pengembalian' : '' }} ini dibuat dalam rangkap 2 (dua) untuk
         dipergunakan sebagaimana mestinya.</p>
-    <table class="signatures">
+    <table class="signatures{{ $two ? ' two-party' : '' }}">
         <tr>
-            <td>Yang Menerima,<br><span class="small">{{ $return ? 'Pengelola Aset' : 'Pengguna Aset' }}</span>
+            <td>Yang Menerima,<br><span class="small">{{ $return ? $ownerRole : 'Pengguna Aset' }}</span>
                 <div class="space"></div><span class="name">{{ $recipient['name'] }}</span><br>NIP.
                 {{ $recipient['nip'] ?: '—' }}
             </td>
-            <td>Yang Menyerahkan,<br><span class="small">{{ $return ? 'Pengguna Aset' : 'Pengelola Aset' }}</span>
+            <td>Yang Menyerahkan,<br><span class="small">{{ $return ? 'Pengguna Aset' : $ownerRole }}</span>
                 <div class="space"></div><span class="name">{{ $sender['name'] }}</span><br>NIP.
                 {{ $sender['nip'] ?: '—' }}
             </td>
+            @unless($two)
             <td>Mengetahui/Menyetujui,<br><span class="small">Penanggung Jawab Aset</span>
                 <div class="space"></div><span class="name">{{ $s['responsible']['name'] }}</span><br>NIP.
                 {{ $s['responsible']['nip'] ?: '—' }}
             </td>
+            @endunless
         </tr>
     </table>
     <div class="footer">Asetra v{{ config('asetra.version') }} • Dokumen {{ $bast->uuid }} • Persetujuan akun bukan

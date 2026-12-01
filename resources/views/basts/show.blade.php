@@ -11,12 +11,12 @@
         @if (isset($bast->snapshot['holder_opd']))
             <p>OPD pengguna: {{ $bast->snapshot['holder_opd']['name'] }}</p>
         @endif
-        <div class="grid md:grid-cols-3 gap-5 my-6">
-            @foreach (['manager' => 'Pengelola aset', 'user' => 'Pengguna aset', 'responsible' => 'Penanggung jawab'] as $key => $title)
+        <div class="grid {{ $bast->twoParty() ? 'md:grid-cols-2' : 'md:grid-cols-3' }} gap-5 my-6">
+            @foreach (array_intersect_key(['manager' => 'Pengelola aset', 'user' => 'Pengguna aset', 'responsible' => 'Penanggung jawab'], $bast->signerSlots()) as $key => $title)
                 <div class="bg-slate-50 rounded-lg p-5">
                     <p class="text-xs text-slate-400">{{ $title }}</p>
                     <p class="font-semibold my-2">{{ $bast->snapshot[$key]['name'] }}</p>
-                    <p class="text-xs">NIP {{ $bast->snapshot[$key]['nip'] }}</p>
+                    <p class="text-xs">NIP {{ $bast->snapshot[$key]['nip'] ?: '—' }}</p>
                     <p class="mt-3 text-emerald-700">
                         {{ isset($bast->approvals[$key]) ? 'Disetujui · ' . $bast->approvals[$key]['at'] : 'Menunggu' }}</p>
                 </div>
@@ -24,14 +24,14 @@
         </div>
         <p class="text-sm text-slate-500">Persetujuan akun adalah catatan workflow. PDF menyediakan kolom tanda tangan
             basah; aplikasi ini belum terintegrasi TTE tersertifikasi.</p>
-        @if ($bast->status === 'pending' && in_array(auth()->id(), [$bast->manager_id, $bast->user_id, $bast->responsible_id]))
+        @if ($bast->status === 'pending' && $bast->signerSlot((int) auth()->id()) !== null && !isset($bast->approvals[$bast->signerSlot((int) auth()->id())]))
             <form method="post" action="{{ route('basts.approve', $bast) }}" class="border-t mt-5 pt-5">@csrf<label
                     class="flex items-center gap-3"><input class="!w-auto" type="checkbox" required name="confirmation"
                         value="1">Saya telah memeriksa rincian BAST dan menyetujui transaksi ini.</label><button
                     class="btn primary mt-4">Setujui sesuai peran saya</button></form>
             @endif @if (
                 $bast->status === 'pending' &&
-                    (auth()->user()->admin() || in_array(auth()->id(), [$bast->manager_id, $bast->responsible_id])))
+                    (auth()->user()->admin() || auth()->id() === $bast->responsible_id || (auth()->id() === $bast->manager_id && (!$bast->twoParty() || App\Services\Access::canPrepareBast(auth()->user(), $bast->asset)))))
                 <form method="post" action="{{ route('basts.cancel', $bast) }}" class="border-t mt-5 pt-5">
                     @csrf<label>Alasan pembatalan<input name="reason" required minlength="5"></label><button
                         class="btn mt-3">Batalkan BAST</button></form>

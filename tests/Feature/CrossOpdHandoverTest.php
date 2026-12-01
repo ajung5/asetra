@@ -46,7 +46,7 @@ class CrossOpdHandoverTest extends TestCase
         $this->assertSame($target->id,$b->holderOpdId());
         $this->assertSame('Plt. Camat',$b->snapshot['user']['position']);
         $this->assertSame($owner->id,$b->snapshot['opd']['id']);
-        $workflow->approve($manager,$b); $workflow->approve($recipient,$b);
+        $workflow->approve($recipient,$b);
         $this->assertNull($asset->fresh()->holder_id);
         $workflow->approve($responsible,$b);
         $this->assertSame($owner->id,$asset->fresh()->opd_id);
@@ -61,7 +61,7 @@ class CrossOpdHandoverTest extends TestCase
         $this->actingAs($admin)->post(route('admin.user'),['id'=>$recipient->id,'name'=>$recipient->name,'email'=>$recipient->email,'role'=>'user','active'=>1,'opd_id'=>$other->id,'position'=>'Jabatan','functions'=>['manager'],'assignments_present'=>1])->assertStatus(422);
         $this->actingAs($manager)->post(route('basts.store'),array_replace($this->payload($f,'return','CROSS/002'),['holder_opd_id'=>$other->id]))->assertStatus(422);
         $return=$workflow->create($manager,$this->payload($f,'return','CROSS/003'));
-        foreach ([$manager,$recipient,$responsible] as $signer) $workflow->approve($signer,$return);
+        foreach ([$recipient,$responsible] as $signer) $workflow->approve($signer,$return);
         $this->assertNull($asset->fresh()->holder_id);
         $this->assertNull($asset->fresh()->holderOpdId());
         $this->assertSame($owner->id,$asset->fresh()->opd_id);
@@ -84,5 +84,65 @@ class CrossOpdHandoverTest extends TestCase
         $this->post(route('assets.labels'),['ids'=>[$asset->id,$unrelated->id]])->assertOk();
         $this->actingAs($outsider)->post(route('assets.labels'),['ids'=>[$asset->id]])->assertForbidden();
         $this->actingAs($manager)->post(route('assets.labels'),['ids'=>range(1,101)])->assertSessionHasErrors('ids');
+    }
+
+    public function test_bast_date_validation_redirects_and_preserves_cross_opd_payload(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-01 12:00:00', 'Asia/Jakarta'));
+        $f = $this->fixture();
+        extract($f);
+        $url = route('basts.create', $asset);
+        $this->actingAs($manager)->get($url)->assertOk()
+            ->assertSee('min="2025-01-01"', false)->assertSee('max="2026-12-01"', false)
+            ->assertSee('Tanggal perolehan')->assertSee('Belum ada');
+        $data = $this->payload($f);
+        $this->from($url)->post(route('basts.store'), array_replace($data, ['occurred_at' => '2024-12-31']))
+            ->assertRedirect($url)->assertSessionHasErrors(['occurred_at' => 'Tanggal BAST paling awal 2025-01-01 (perolehan: 2025-01-01; transaksi terakhir: belum ada). Pilih tanggal tersebut atau sesudahnya.'])
+            ->assertSessionHasInput('number', $data['number'])
+            ->assertSessionHasInput('holder_opd_id', fn ($value) => (string) $value === (string) $data['holder_opd_id'])
+            ->assertSessionHasInput('user_id', fn ($value) => (string) $value === (string) $data['user_id']);
+        $this->get($url)->assertOk()->assertSee('Tanggal BAST yang diizinkan: 2025-01-01')->assertSee('value="2024-12-31"', false)->assertSee('value="CROSS/001"', false);
+        foreach (['2026-12-02', '01/02/2025', '2025-02-30'] as $invalid) {
+            $this->from($url)->post(route('basts.store'), array_replace($data, ['occurred_at' => $invalid]))
+                ->assertRedirect($url)->assertSessionHasErrors('occurred_at');
+        }
+        $this->assertDatabaseCount('basts', 0);
+        $this->assertDatabaseCount('asset_histories', 0);
+        $this->assertDatabaseCount('audits', 0);
+        // The acquisition day itself is valid.
+        $this->post(route('basts.store'), array_replace($data, ['occurred_at' => '2025-01-01']))->assertRedirect();
+        $b = \App\Models\Bast::sole();
+        $workflow = app(BastWorkflow::class);
+        foreach ([$recipient, $responsible] as $signer) {
+            $workflow->approve($signer, $b);
+        }
+        // Finish a return later than acquisition, so the next handover is constrained by history.
+        $returned = $workflow->create($manager, array_replace($this->payload($f, 'return', 'DATE/RETURN'), ['occurred_at' => '2025-03-01']));
+        foreach ([$recipient, $responsible] as $signer) {
+            $workflow->approve($signer, $returned);
+        }
+        $this->get($url)->assertOk()->assertSee('min="2025-03-01"', false);
+        $again = $this->payload($f, 'handover', 'DATE/AGAIN');
+        $this->from($url)->post(route('basts.store'), array_replace($again, ['occurred_at' => '2025-02-28']))
+            ->assertRedirect($url)->assertSessionHasErrors('occurred_at');
+        $this->assertDatabaseCount('basts', 2);
+        $this->assertNull($asset->fresh()->holder_id);
+        // A transaction on the same day as the latest completed BAST is permitted.
+        $this->post(route('basts.store'), array_replace($again, ['occurred_at' => '2025-03-01']))->assertRedirect();
+        $this->assertDatabaseCount('basts', 3);
+        $this->assertSame($owner->id, $asset->fresh()->opd_id);
+    }
+
+    public function test_bast_future_acquisition_has_no_valid_date_and_is_blocked_server_side(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-01 12:00:00', 'Asia/Jakarta'));
+        $f = $this->fixture();
+        $f['asset']->update(['acquired_at' => '2026-12-05']);
+        $url = route('basts.create', $f['asset']);
+        $this->actingAs($f['manager'])->get($url)->assertOk()->assertSee('Belum ada tanggal BAST yang valid');
+        $this->from($url)->post(route('basts.store'), array_replace($this->payload($f), ['occurred_at' => '2026-12-01']))
+            ->assertRedirect($url)->assertSessionHasErrors('occurred_at');
+        $this->assertDatabaseCount('basts', 0);
+        $this->assertDatabaseCount('audits', 0);
     }
 }

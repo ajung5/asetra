@@ -81,7 +81,7 @@ class AssetController extends Controller {
 
         return view('assets.index', [
             'assets' => $this->query($r)->paginate($per)->withQueryString(),
-            'fields' => self::FIELDS,
+            'fields' => ['inventory_id', 'name', 'opd_id', 'holder_id', 'condition'],
             'total' => Access::assets($r->user())->count(),
             'value' => Access::assets($r->user())->sum('price')
         ]);
@@ -157,7 +157,16 @@ class AssetController extends Controller {
     public function show(Request $r, Asset $asset) {
         Access::view($r->user(), $asset);
 
-        return view('assets.show', compact('asset'));
+        $asset->load(['opd', 'holder']);
+        $actor = $r->user();
+        $ownerAccess = $actor->admin() || $actor->hasFunctionInOpd('manager', (int) $asset->opd_id)
+            || $actor->hasFunctionInOpd('responsible', (int) $asset->opd_id);
+        $usageHistory = Bast::where('asset_id', $asset->id)->where('status', 'completed')
+            ->when(! $ownerAccess, fn ($q) => $q->where('user_id', $actor->id))
+            ->orderByDesc('occurred_at')->orderByDesc('id')->paginate(20)->withQueryString();
+        $changes = $ownerAccess ? $asset->histories()->whereNotIn('event', ['handover', 'return'])->latest()->limit(30)->get() : collect();
+        $view = $r->boolean('modal') ? 'assets.modal' : 'assets.show';
+        return response()->view($view, compact('asset', 'usageHistory', 'changes'))->header('Cache-Control', 'private, no-store');
     }
 
     public function track(Request $r, string $uuid) {

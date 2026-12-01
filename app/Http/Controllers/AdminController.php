@@ -225,12 +225,10 @@ class AdminController extends Controller {
                     ->with('asset')
                     ->get();
                 foreach ($pending as $bast) {
-                    $function =
-                        $bast->manager_id === $u->id
-                            ? 'manager'
-                            : ($bast->user_id === $u->id
-                                ? 'holder'
-                                : 'responsible');
+                    $slot = $bast->signerSlot((int) $u->id);
+                    // Preparer is not a signer for new two-party documents.
+                    if ($slot === null) continue;
+                    $function = $slot === 'user' ? 'holder' : $slot;
                     abort_unless(
                         $d['active'] &&
                             in_array(

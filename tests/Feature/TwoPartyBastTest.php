@@ -1,0 +1,98 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Asset;
+use App\Models\Bast;
+use App\Models\Opd;
+use App\Models\User;
+use App\Services\BastWorkflow;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class TwoPartyBastTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function fixture(): array
+    {
+        $owner=Opd::create(['name'=>'Owner OPD','address'=>'Alamat']);
+        $target=Opd::create(['name'=>'Receiving OPD','address'=>'Alamat']);
+        $new=fn($opd,$name,$functions)=>User::create(['name'=>$name,'email'=>strtolower($name).'@example.test','password'=>'TestingPassword123','role'=>'user','active'=>true,'functions'=>$functions,'opd_id'=>$opd->id,'position'=>'Jabatan']);
+        $manager=$new($owner,'Preparer',['manager']);
+        $responsible=$new($owner,'Responsible',['responsible']);
+        $holder=$new($target,'Holder',['holder']);
+        $other=$new($target,'OtherHolder',['holder']);
+        $asset=Asset::create(['uuid'=>(string)Str::uuid(),'inventory_id'=>'TWO-1','name'=>'Radio','code'=>'K','category'=>'Komunikasi','brand'=>'Test','acquired_at'=>'2025-01-01','condition'=>'Baik','location'=>'Ruang','opd_id'=>$owner->id]);
+        $data=['asset_id'=>$asset->id,'type'=>'handover','number'=>'TWO/001','occurred_at'=>'2025-02-01','holder_opd_id'=>$target->id,'user_id'=>$holder->id,'responsible_id'=>$responsible->id];
+        return compact('owner','target','manager','responsible','holder','other','asset','data');
+    }
+
+    public function test_two_signers_pdf_history_modal_and_owner_unchanged(): void
+    {
+        extract($this->fixture());
+        $this->actingAs($manager)->get(route('assets.index'))->assertOk()->assertSee('Tersedia')->assertSee('data-asset-detail',false)->assertSee('asset-detail-dialog',false);
+        $this->get(route('basts.create',$asset))->assertOk()->assertDontSee('name="manager_id"',false);
+        $this->post(route('basts.store'),$data)->assertRedirect();
+        $b=Bast::sole();
+        $this->assertTrue($b->twoParty());
+        $this->assertSame(['responsible'=>$responsible->id,'user'=>$holder->id],$b->signerSlots());
+        $this->assertSame($manager->id,$b->snapshot['prepared_by']['id']);
+        $html=view('basts.pdf',['bast'=>$b])->render();
+        $this->assertStringContainsString('DUA PIHAK',$html);
+        $this->assertStringNotContainsString('Mengetahui/Menyetujui',$html);
+        $this->assertStringNotContainsString('Preparer',$html);
+        $this->assertStringContainsString('Penanggung Jawab Aset',$html);
+        $this->assertStringContainsString('height: 24mm',$html);
+        $this->post(route('basts.approve',$b),['confirmation'=>1])->assertForbidden();
+        $this->actingAs($responsible)->post(route('basts.approve',$b),['confirmation'=>1])->assertRedirect();
+        $this->assertNull($asset->fresh()->holder_id);
+        $this->actingAs($holder)->post(route('basts.approve',$b),['confirmation'=>1])->assertRedirect();
+        $this->assertSame('completed',$b->fresh()->status);
+        $this->assertSame($owner->id,$asset->fresh()->opd_id);
+        $this->assertSame($holder->id,$asset->fresh()->holder_id);
+        $this->assertSame($target->id,$asset->fresh()->holderOpdId());
+        $this->actingAs($manager)->get(route('assets.index'))->assertOk()->assertSee('Digunakan');
+        $this->get(route('assets.show',['asset'=>$asset,'modal'=>1]))->assertOk()->assertSee('Riwayat pengguna aset')->assertSee('TWO/001')->assertSee('Receiving OPD');
+        $this->actingAs($other)->get(route('assets.show',['asset'=>$asset,'modal'=>1]))->assertForbidden();
+        $workflow=app(BastWorkflow::class);
+        $returned=$workflow->create($responsible,array_replace($data,['type'=>'return','number'=>'TWO/002','occurred_at'=>'2025-02-02']));
+        foreach ([$holder,$responsible] as $person) $workflow->approve($person,$returned);
+        $this->assertNull($asset->fresh()->holder_id);
+        $holder->update(['name'=>'Renamed']);
+        $this->actingAs($manager)->get(route('assets.show',$asset))->assertOk()->assertSeeInOrder(['TWO/002','TWO/001'])->assertSee('Holder');
+        $this->actingAs($holder)->get(route('assets.show',['asset'=>$asset,'modal'=>1]))->assertForbidden();
+    }
+
+    public function test_legacy_pending_requires_three_and_retains_three_signature_pdf(): void
+    {
+        extract($this->fixture());
+        $workflow=app(BastWorkflow::class);
+        $b=$workflow->create($manager,$data);
+        // Simulate a row written by the pre-v1.5.1 workflow without converting existing rows.
+        $snapshot=$b->snapshot;
+        unset($snapshot['approval_scheme'],$snapshot['prepared_by']);
+        $snapshot['manager']=$manager->only(['id','name','nip','position']);
+        $b->update(['snapshot'=>$snapshot]);
+        $this->assertFalse($b->fresh()->twoParty());
+        $html=view('basts.pdf',['bast'=>$b->fresh()])->render();
+        $this->assertStringContainsString('TIGA PIHAK',$html);
+        $this->assertStringContainsString('Mengetahui/Menyetujui',$html);
+        $workflow->approve($responsible,$b);
+        $workflow->approve($holder,$b);
+        $this->assertNull($asset->fresh()->holder_id);
+        $workflow->approve($manager,$b);
+        $this->assertSame('completed',$b->fresh()->status);
+        $this->assertSame($holder->id,$asset->fresh()->holder_id);
+    }
+
+    public function test_same_person_cannot_sign_both_slots_and_wrong_opd_is_forbidden(): void
+    {
+        extract($this->fixture());
+        $responsible->update(['functions'=>['responsible','holder']]);
+        $this->actingAs($manager)->post(route('basts.store'),array_replace($data,['holder_opd_id'=>$owner->id,'user_id'=>$responsible->id]))->assertStatus(422);
+        $this->actingAs($other)->post(route('basts.store'),$data)->assertForbidden();
+        $this->assertDatabaseCount('basts',0);
+    }
+}

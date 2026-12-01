@@ -51,7 +51,7 @@ class MultiOpdAssignmentTest extends TestCase
         $bast = $workflow->create($manager, ['number'=>'TEST/001','type'=>'handover','occurred_at'=>'2025-02-01','asset_id'=>$assetB->id,'manager_id'=>$manager->id,'user_id'=>$person->id,'responsible_id'=>$responsible->id]);
         $this->assertSame('Plt. Camat', $bast->snapshot['user']['position']);
         $this->assertNull($bast->snapshot['user']['nip']);
-        foreach ([$manager,$person,$responsible] as $signer) $workflow->approve($signer,$bast);
+        foreach ([$person,$responsible] as $signer) $workflow->approve($signer,$bast);
         $this->assertSame($person->id,$assetB->fresh()->holder_id);
         $this->get(route('basts.pdf',$bast))->assertOk();
         $this->actingAs($admin)->post(route('admin.user'), ['id'=>$person->id,'name'=>$person->name,'email'=>$person->email,'role'=>'user','active'=>1,'opd_id'=>$a->id,'position'=>'Camat','functions'=>['manager'],'assignments_present'=>1])->assertStatus(422);

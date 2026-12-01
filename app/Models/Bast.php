@@ -16,6 +16,27 @@ class Bast extends Model {
         return (int) ($this->snapshot['holder_opd']['id'] ?? $this->snapshot['asset']['opd_id']);
     }
 
+    /** Unversioned snapshots retain the original three-party approval scheme. */
+    public function twoParty(): bool {
+        return ($this->snapshot['approval_scheme'] ?? null) === 'two_party';
+    }
+
+    public function signerSlots(): array {
+        return $this->twoParty() ? ['responsible' => $this->responsible_id, 'user' => $this->user_id]
+            : ['manager' => $this->manager_id, 'user' => $this->user_id, 'responsible' => $this->responsible_id];
+    }
+
+    public function signerSlot(int $id): ?string {
+        foreach ($this->signerSlots() as $slot => $userId) {
+            if ((int) $userId === $id) return $slot;
+        }
+        return null;
+    }
+
+    public function approvalCount(): int {
+        return count(array_intersect_key($this->approvals ?? [], $this->signerSlots()));
+    }
+
     public function asset() {
         return $this->belongsTo(Asset::class);
     }

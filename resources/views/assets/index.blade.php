@@ -48,7 +48,7 @@
                 href="{{ route('assets.export', request()->query()) }}"><x-icon name="download" />CSV</a></form>
         <form id="asset-label-form" method="post" action="{{ route('assets.labels') }}" target="_blank">@csrf<div
                 class="overflow-auto">
-                <table class="w-full">
+                <table class="w-full asset-compact">
                     <thead>
                         <tr>
                             <th><label class="flex items-center gap-2"><input id="select-all-assets" class="!w-auto"
@@ -56,7 +56,7 @@
                                         @disabled($assets->isEmpty())>Pilih semua</label></th>
                             @foreach ($fields as $field)
                                 <th><a
-                                        href="{{ request()->fullUrlWithQuery(['sort' => $field, 'dir' => request('sort') === $field && request('dir') === 'asc' ? 'desc' : 'asc', 'page' => 1]) }}">{{ config('asset_fields.' . $field) }}
+                                        href="{{ request()->fullUrlWithQuery(['sort' => $field, 'dir' => request('sort') === $field && request('dir') === 'asc' ? 'desc' : 'asc', 'page' => 1]) }}">{{ $field === 'holder_id' ? 'Pengguna / Status' : config('asset_fields.' . $field) }}
                                         {{ request('sort') === $field ? (request('dir') === 'asc' ? '↑' : '↓') : '↕' }}</a>
                                 </th>
                             @endforeach
@@ -69,29 +69,16 @@
                             <tr>
                                 <td><input class="!w-auto" type="checkbox" name="ids[]" value="{{ $a->id }}"
                                         aria-label="Pilih {{ $a->inventory_id }}"></td>
-                                @foreach ($fields as $f)
-                                    <td>
-                                        @if ($f === 'name')
-                                            <span class="asset-name"><x-asset-icon
-                                                    :asset="$a" /><span>{{ $a->name }}</span></span>
-                                        @elseif($f === 'opd_id')
-                                            {{ $a->opd->name }}
-                                        @elseif($f === 'holder_id')
-                                            {{ $a->holder?->name ?? 'Tersedia' }}
-                                        @elseif($f === 'price')
-                                            {{ number_format($a->price, 0, ',', '.') }}
-                                        @elseif($f === 'acquired_at')
-                                            {{ $a->acquired_at->format('d-m-Y') }}
-                                        @elseif($f === 'archived')
-                                            {{ $a->archived ? 'Ya' : 'Tidak' }}@else{{ $a->$f }}
-                                        @endif
-                                    </td>
-                                @endforeach
-                                <td>
-                                    <a class="text-emerald-700" href="{{ route('assets.show', $a) }}">Detail →</a>
+                                <td>{{ $a->inventory_id }}<div class="text-xs text-slate-500">{{ $a->serial ?: '' }}</div></td>
+                                <td><span class="asset-name"><x-asset-icon :asset="$a" /><span>{{ $a->name }}<small class="block text-slate-500">{{ $a->brand }} {{ $a->model }}</small></span></span></td>
+                                <td>{{ $a->opd->name }}</td>
+                                <td>@include('assets.status', ['asset' => $a])
+                                    @if($a->holder)<div class="mt-1 text-xs">{{ $a->holder->name }}</div>@endif
                                 </td>
-                        </tr>@empty<tr>
-                                <td colspan="24" class="text-center">Tidak ada aset sesuai filter.</td>
+                                <td>{{ $a->condition }}</td>
+                                <td><a class="btn" data-asset-detail href="{{ route('assets.show', $a) }}">Detail</a></td>
+                            </tr>@empty<tr>
+                                <td colspan="7" class="text-center">Tidak ada aset sesuai filter.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -104,5 +91,11 @@
         </form>
         <div class="border-t p-5">{{ $assets->links() }}</div>
     </div>
+    <dialog id="asset-detail-dialog" class="asset-detail-dialog" aria-labelledby="asset-detail-heading">
+        <div class="asset-dialog-header"><strong id="asset-detail-heading">Detail aset</strong><button type="button" class="btn" data-close-detail aria-label="Tutup detail aset">Tutup</button></div>
+        <iframe id="asset-detail-frame" title="Detail aset dan riwayat pengguna"></iframe>
+    </dialog>
+    <link rel="stylesheet" href="{{ asset('css/asset-inventory.css') }}?v={{ config('asetra.version') }}">
+    <script src="{{ asset('js/asset-detail.js') }}?v={{ config('asetra.version') }}" defer></script>
     <script src="{{ asset('js/asset-selection.js') }}?v={{ config('asetra.version') }}" defer></script>
 @endsection

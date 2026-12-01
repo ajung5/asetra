@@ -22,7 +22,7 @@
                         <td>{{ $b->snapshot['asset']['name'] }}</td>
                         <td>{{ $b->occurred_at->format('d-m-Y') }}</td>
                         <td>{{ $b->status }}</td>
-                        <td>{{ count($b->approvals) }}/3</td>
+                        <td>{{ $b->approvalCount() }}/{{ count($b->signerSlots()) }}</td>
                 </tr>@empty<tr>
                         <td colspan="6">Belum ada BAST.</td>
                     </tr>

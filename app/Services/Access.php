@@ -29,9 +29,25 @@ class Access
         abort_unless($u->admin() || ($a ? $u->hasFunctionInOpd('manager', (int) $a->opd_id) : $u->hasFunction('manager')), 403);
     }
 
+    public static function canPrepareBast(User $u, Asset $a): bool
+    {
+        return $u->active && ($u->admin() || $u->hasFunctionInOpd('manager', (int) $a->opd_id)
+            || $u->hasFunctionInOpd('responsible', (int) $a->opd_id));
+    }
+
+    public static function prepareBast(User $u, Asset $a): void
+    {
+        abort_unless(self::canPrepareBast($u, $a), 403);
+    }
+
+    public static function canViewBast(User $u, Bast $b): bool
+    {
+        return $u->admin() || in_array($u->id, [$b->manager_id, $b->user_id, $b->responsible_id], true)
+            || $u->hasFunctionInOpd('manager', (int) ($b->snapshot['asset']['opd_id'] ?? 0));
+    }
+
     public static function bast(User $u, Bast $b): void
     {
-        abort_unless($u->admin() || in_array($u->id, [$b->manager_id, $b->user_id, $b->responsible_id], true)
-            || $u->hasFunctionInOpd('manager', (int) ($b->snapshot['asset']['opd_id'] ?? 0)), 403);
+        abort_unless(self::canViewBast($u, $b), 403);
     }
 }
