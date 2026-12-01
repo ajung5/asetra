@@ -23,6 +23,19 @@ class Asset extends Model
         return $this->belongsTo(User::class, 'holder_id');
     }
 
+    /** OPD of the current custodian, fixed by the completed handover. */
+    public function holderOpdId(): ?int
+    {
+        if (! $this->holder_id) {
+            return null;
+        }
+        $handover = Bast::where('asset_id', $this->id)->where('type', 'handover')
+            ->where('status', 'completed')->where('user_id', $this->holder_id)->latest('id')->first();
+
+        // Legacy handovers were restricted to the owner OPD.
+        return $handover?->holderOpdId() ?? (int) $this->opd_id;
+    }
+
     public function histories()
     {
         return $this->hasMany(AssetHistory::class);

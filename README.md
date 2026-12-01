@@ -1,4 +1,4 @@
-# Asetra v1.3.0
+# Asetra v1.4.0
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -159,6 +159,15 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - NIP boleh kosong pada form, impor pengguna, dan BAST; PDF menampilkan tanda pisah jika kosong. Jabatan tetap diperlukan untuk BAST.
 - Email tetap unik. OPD utama tetap menggunakan kolom lama; OPD tambahan memiliki fungsi dan jabatan tersendiri (misalnya Plt. Camat). Tambah/ubah melalui Manajemen pengguna → Edit → Penugasan OPD tambahan.
 - Impor pengguna: kolom `opd_id` dapat berisi `1,2,3` (format TEXT); ID pertama utama. Satu baris per email; semua OPD dalam baris mendapat fungsi dan jabatan yang sama, lalu sesuaikan jabatan/fungsi melalui edit. Email yang sudah ada tetap ditolak; jangan membuat akun duplikat.
-- Scope inventaris, impor aset, dan penandatanganan BAST mengikuti fungsi pada OPD aset. Satu orang tetap tidak boleh mengisi dua slot tanda tangan dalam satu BAST. Snapshot BAST lama tetap utuh.
+- Scope inventaris dan impor aset mengikuti fungsi pada OPD pemilik; sejak v1.4.0 fungsi pengguna pada BAST mengikuti OPD pengguna yang dipilih. Satu orang tetap tidak boleh mengisi dua slot tanda tangan dalam satu BAST. Snapshot BAST lama tetap utuh.
 - Penugasan yang masih diperlukan oleh pemegang aset atau BAST pending tidak dapat dicabut. Daftar pengguna menampilkan OPD tambahan dan pencarian mencakup penugasan; sorting OPD tetap berdasarkan OPD utama.
 - Setelah backup database dan menghentikan server/worker, jalankan `php artisan migrate` untuk membuat tabel `user_opd_assignments`, lalu `php artisan optimize:clear`. Tidak ada reset atau seeding data. Tes: `php artisan test --filter=MultiOpdAssignmentTest`.
+
+## v1.4.0 — BAST lintas OPD dan pemilihan stiker
+
+- OPD pemilik (`assets.opd_id`) tetap; pengguna aset dapat berasal dari OPD lain. Pengelola dan penanggung jawab wajib dari OPD pemilik, pengguna wajib aktif dengan fungsi pengguna dan jabatan pada OPD tujuan. Satu orang tidak boleh mengisi dua slot tanda tangan.
+- Pilih OPD pengguna, lalu pilih akun pengguna pada form BAST. Penugasan Plt. menggunakan jabatan sesuai OPD tujuan. Serah terima selesai setelah tiga persetujuan. Penerima hanya mendapat hak melihat aset yang dipegang, bukan akses pengelolaan seluruh aset OPD pemilik.
+- OPD pengguna dibekukan di snapshot `holder_opd`; dokumen lama tetap dapat dibaca, dengan fallback OPD pemilik untuk BAST lama. Pengembalian wajib memakai pemegang dan OPD pengguna dari serah terima aktif. Pengalihan ke pengguna baru tetap melalui pengembalian lalu serah terima. Pencabutan penugasan terkait aset aktif atau BAST pending diblokir.
+- Tombol Impor Excel dan Tambah aset dikelompokkan. Header tabel memiliki Pilih semua (halaman aktif), status sebagian terpilih, dan penghitung. Pilihan tidak melintasi pagination; gunakan 10/25/50/100 per halaman. Maksimal 100 stiker per request dan otorisasi tetap diperiksa server.
+- Bila upgrade dari v1.2.0, migrasikan tabel penugasan multi-OPD setelah backup. Dari v1.3.0 yang sudah dimigrasikan tidak diperlukan perubahan skema tambahan. Tidak menjalankan seeder atau reset database.
+- Tes: `php artisan test --filter=CrossOpdHandoverTest`.

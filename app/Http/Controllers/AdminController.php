@@ -139,13 +139,13 @@ class AdminController extends Controller
                 $scope[$id] = $row['functions'];
             }
             if ($u->exists) {
-                foreach (Asset::where('holder_id', $u->id)->get(['opd_id']) as $asset) {
-                    abort_unless($d['active'] && in_array('holder', $scope[$asset->opd_id] ?? [], true), 422, 'Selesaikan pengembalian aset sebelum mencabut penugasan.');
+                foreach (Asset::where('holder_id', $u->id)->get() as $asset) {
+                    abort_unless($d['active'] && in_array('holder', $scope[$asset->holderOpdId()] ?? [], true), 422, 'Selesaikan pengembalian aset sebelum mencabut penugasan.');
                 }
                 $pending = Bast::where('status', 'pending')->where(fn ($q) => $q->where('manager_id', $u->id)->orWhere('user_id', $u->id)->orWhere('responsible_id', $u->id))->with('asset')->get();
                 foreach ($pending as $bast) {
                     $function = $bast->manager_id === $u->id ? 'manager' : ($bast->user_id === $u->id ? 'holder' : 'responsible');
-                    abort_unless($d['active'] && in_array($function, $scope[$bast->asset->opd_id] ?? [], true), 422, 'Selesaikan atau batalkan BAST pending sebelum mencabut penugasan.');
+                    abort_unless($d['active'] && in_array($function, $scope[$function === 'holder' ? $bast->holderOpdId() : $bast->asset->opd_id] ?? [], true), 422, 'Selesaikan atau batalkan BAST pending sebelum mencabut penugasan.');
                 }
             }
             unset($d['id'], $d['assignments'], $d['assignments_present']);

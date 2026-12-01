@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Asset;
 use App\Models\Bast;
+use App\Models\Opd;
 use App\Models\User;
 use App\Services\Access;
 use App\Services\BastWorkflow;
@@ -27,12 +28,32 @@ class BastController extends Controller
     {
         Access::manage($r->user(), $asset);
 
-        return view('basts.form', ['asset' => $asset, 'people' => User::assignedTo((int) $asset->opd_id)->where('active', true)->get()]);
+        $ownerPeople = User::assignedTo((int) $asset->opd_id)->where('active', true)->orderBy('name')->get();
+        $opds = Opd::orderBy('name')->get()->keyBy('id');
+        $recipients = [];
+        $users = User::where('active', true)->with('additionalAssignments')->orderBy('name')->get();
+        $currentOpdId = $asset->holderOpdId();
+        foreach ($users as $person) {
+            if ($asset->holder_id && $person->id !== $asset->holder_id) {
+                continue;
+            }
+            $assignments = $person->additionalAssignments->map(fn ($a) => ['opd_id' => $a->opd_id, 'position' => $a->position, 'functions' => $a->functions])->all();
+            $assignments[] = ['opd_id' => $person->opd_id, 'position' => $person->position, 'functions' => $person->functions];
+            foreach ($assignments as $assignment) {
+                $id = (int) $assignment['opd_id'];
+                if (! isset($opds[$id]) || ! in_array('holder', $assignment['functions'] ?? [], true) || ! filled($assignment['position']) || ($currentOpdId && $id !== $currentOpdId)) {
+                    continue;
+                }
+                $recipients[$id][] = ['id' => $person->id, 'name' => $person->name, 'position' => $assignment['position']];
+            }
+        }
+
+        return view('basts.form', ['asset' => $asset, 'people' => $ownerPeople, 'opds' => $opds, 'recipients' => $recipients, 'currentOpdId' => $currentOpdId]);
     }
 
     public function store(Request $r, BastWorkflow $service)
     {
-        $d = $r->validate(['number' => 'required|string|max:100|unique:basts', 'type' => 'required|in:handover,return', 'occurred_at' => 'required|date|before_or_equal:today', 'asset_id' => 'required|exists:assets,id', 'manager_id' => 'required|exists:users,id', 'user_id' => 'required|exists:users,id', 'responsible_id' => 'required|exists:users,id']);
+        $d = $r->validate(['number' => 'required|string|max:100|unique:basts', 'type' => 'required|in:handover,return', 'occurred_at' => 'required|date|before_or_equal:today', 'asset_id' => 'required|exists:assets,id', 'manager_id' => 'required|exists:users,id', 'user_id' => 'required|exists:users,id', 'responsible_id' => 'required|exists:users,id', 'holder_opd_id' => 'nullable|integer|exists:opds,id']);
         $b = $service->create($r->user(), $d);
 
         return redirect()->route('basts.show', $b);
