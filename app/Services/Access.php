@@ -13,11 +13,10 @@ class Access
         $q = Asset::query();
         if ($u->admin()) {
             return $q;
-        }if ($u->hasFunction('manager') || $u->hasFunction('responsible')) {
-            return $q->where('opd_id', $u->opd_id);
         }
+        $scope = $u->opdIdsForFunctions(['manager', 'responsible']);
 
-return $q->where('holder_id', $u->id);
+        return $q->where(fn ($q) => $q->whereIn('opd_id', $scope)->orWhere('holder_id', $u->id));
     }
 
     public static function view(User $u, Asset $a): void
@@ -27,14 +26,12 @@ return $q->where('holder_id', $u->id);
 
     public static function manage(User $u, ?Asset $a = null): void
     {
-        abort_unless($u->admin() || $u->hasFunction('manager'), 403);
-        if ($a) {
-            self::view($u, $a);
-        }
+        abort_unless($u->admin() || ($a ? $u->hasFunctionInOpd('manager', (int) $a->opd_id) : $u->hasFunction('manager')), 403);
     }
 
     public static function bast(User $u, Bast $b): void
     {
-        abort_unless($u->admin() || in_array($u->id, [$b->manager_id, $b->user_id, $b->responsible_id], true) || ($u->hasFunction('manager') && $u->opd_id === $b->snapshot['asset']['opd_id']), 403);
+        abort_unless($u->admin() || in_array($u->id, [$b->manager_id, $b->user_id, $b->responsible_id], true)
+            || $u->hasFunctionInOpd('manager', (int) ($b->snapshot['asset']['opd_id'] ?? 0)), 403);
     }
 }

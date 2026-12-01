@@ -55,6 +55,10 @@ class PurgeDemoData extends Command
                 $opdIds = $opds->pluck('id')->map(fn ($id) => (int) $id)->all();
                 $emails = $users->pluck('email')->all();
 
+                if (DB::table('user_opd_assignments')->whereNotIn('user_id', $userIds)->whereIn('opd_id', $opdIds)->exists()
+                    || DB::table('user_opd_assignments')->whereIn('user_id', $userIds)->whereNotIn('opd_id', $opdIds)->exists()) {
+                    throw new RuntimeException('Penugasan OPD tambahan mencampur data asli dan demo.');
+                }
                 // Never detach real records from dummy users/OPDs automatically.
                 if (DB::table('assets')->whereNotIn('id', $assetIds)->where(function ($q) use ($userIds, $opdIds) {
                     $q->whereIn('holder_id', $userIds)->orWhereIn('opd_id', $opdIds);
@@ -122,6 +126,7 @@ class PurgeDemoData extends Command
                     'assets' => DB::table('assets')->whereIntegerInRaw('id', $assetIds),
                     'sessions' => DB::table('sessions')->whereIn('user_id', $userIds),
                     'password_reset_tokens' => DB::table('password_reset_tokens')->whereIn('email', $emails),
+                    'user_opd_assignments' => DB::table('user_opd_assignments')->whereIn('user_id', $userIds),
                     'users' => DB::table('users')->whereIn('id', $userIds),
                     'opds' => DB::table('opds')->whereIn('id', $opdIds),
                 ];

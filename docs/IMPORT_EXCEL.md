@@ -1,4 +1,4 @@
-# Asetra v1.2.0 — Impor aset, pengguna dan OPD dari Excel
+# Asetra v1.3.0 — Impor aset, pengguna dan OPD dari Excel
 
 Dasar patch: commit 3bed583a291e6f2c2b37d333536a9a901077f22d (main), diperiksa 1 Desember 2026.
 
@@ -36,9 +36,9 @@ Patch ini tidak mengubah BastWorkflow, formulir BAST, atau tes pengajuan BAST da
 
 Batas ukuran file 5 MB. File lama `.xls` dan CSV tidak diterima; simpan sebagai `.xlsx`. Untuk batch lebih besar, pecah menjadi beberapa file. Batas PHP `upload_max_filesize` dan `post_max_size` server harus mencukupi bila ingin mengunggah sampai 5 MB.
 
-Kolom fungsi pengguna menerima `pengelola`, `pengguna`, `penanggung_jawab`; beberapa fungsi dipisahkan koma. `aktif` wajib 1 atau 0. NIP dan jabatan wajib agar akun siap menjadi penandatangan BAST. Tidak dapat mengimpor role admin.
+Kolom fungsi pengguna menerima `pengelola`, `pengguna`, `penanggung_jawab`; beberapa fungsi dipisahkan koma. `aktif` wajib 1 atau 0. NIP opsional, jabatan wajib agar akun siap menjadi penandatangan BAST. Tidak dapat mengimpor role admin.
 
-ID inventaris, kode barang, serial, IMEI, dan NIP harus TEXT. Mengubah format sel ke Text setelah Excel membulatkan NIP tidak memulihkan digit yang hilang: isi ulang dari sumber asli. Harga berupa angka tanpa Rp/titik ribuan; desimal maksimal 2 digit. Tanggal menerima tanggal Excel (kalender 1900/1904) atau teks YYYY-MM-DD.
+ID inventaris, kode barang, serial, IMEI, dan NIP (jika diisi) harus TEXT. Mengubah format sel ke Text setelah Excel membulatkan NIP tidak memulihkan digit yang hilang: isi ulang dari sumber asli. Harga berupa angka tanpa Rp/titik ribuan; desimal maksimal 2 digit. Tanggal menerima tanggal Excel (kalender 1900/1904) atau teks YYYY-MM-DD.
 
 Impor hanya menambah data. Duplikat ID inventaris, serial atau email dalam file maupun database ditolak tanpa menimpa data. Gunakan form edit untuk koreksi data lama. Pengembalian/perpindahan pemegang aset tetap melalui BAST.
 
@@ -58,3 +58,7 @@ Pengujian dijalankan dengan PHP 8.4.27, Laravel 13.44.1, PhpSpreadsheet 5.12.0 d
 ## Tambahan v1.2.0
 
 Template OPD: `nama_opd` (wajib, maks 150), `alamat` (wajib, maks 400), `telepon` (opsional, maks 100, format TEXT). Nama OPD yang sama ditolak tanpa menimpa data, termasuk duplikat dalam file. Lakukan impor OPD terlebih dahulu, kemudian unduh ulang template pengguna/aset untuk memperoleh ID terbaru. Jangan jalankan beberapa impor/edit OPD secara bersamaan karena database lama tidak mempunyai unique index nama OPD. Tidak diperlukan migrasi atau dependency baru. Validasi patch lokal: `php artisan test --filter=MasterDataManagementTest`, kemudian full suite.
+
+## Pembaruan v1.3.0
+
+NIP pengguna opsional; jika diisi, tetap TEXT. Kolom `opd_id` pada template pengguna menerima satu ID atau daftar ID unik dipisahkan koma (contoh `1,2,3`), dengan ID pertama sebagai OPD utama. Gunakan TEXT dan ID dari Referensi OPD. Satu baris per email. Fungsi dan jabatan diterapkan ke seluruh OPD saat impor; atur jabatan/fungsi Plt. yang berbeda melalui edit akun. Impor tidak mengubah akun yang sudah terdaftar. ID OPD pada template aset tetap satu ID numerik.

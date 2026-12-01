@@ -56,7 +56,7 @@ return $q->orderBy('id');
     {
         Access::manage($r->user());
 
-        return view('assets.form', ['asset' => new Asset, 'opds' => $r->user()->admin() ? Opd::all() : Opd::whereKey($r->user()->opd_id)->get()]);
+        return view('assets.form', ['asset' => new Asset, 'opds' => $r->user()->admin() ? Opd::all() : Opd::whereIn('id', $r->user()->opdIdsForFunctions(['manager']))->get()]);
     }
 
     public function edit(Request $r, Asset $asset)
@@ -84,7 +84,7 @@ return $q->orderBy('id');
         $rules['condition'] = 'required|in:Baik,Rusak ringan,Rusak berat';
         $d = $r->validate($rules);
         if (! $r->user()->admin()) {
-            abort_unless((int) $d['opd_id'] === $r->user()->opd_id, 403);
+            abort_unless($r->user()->hasFunctionInOpd('manager', (int) $d['opd_id']), 403);
         }
         $a = DB::transaction(function () use ($asset, $d, $r) {
             if ($asset) {

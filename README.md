@@ -1,4 +1,4 @@
-# Asetra v1.2.0
+# Asetra v1.3.0
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -35,7 +35,7 @@ npm run build
 ## Alur awal
 
 1. Login admin; buka menu OPD untuk menambah atau mengimpor OPD dan mengubah kop dokumen. Buka menu Pengguna untuk mengelola akun; Audit log tersedia terpisah.
-2. Buat akun User untuk pengelola (manager), pengguna (holder), dan penanggung jawab (responsible). Isi NIP, jabatan, OPD dan fungsi. Satu akun boleh beberapa fungsi, tetapi tiga penandatangan pada satu BAST wajib orang yang berbeda.
+2. Buat akun User untuk pengelola (manager), pengguna (holder), dan penanggung jawab (responsible). Isi jabatan, OPD dan fungsi; NIP opsional. Satu akun boleh beberapa fungsi, tetapi tiga penandatangan pada satu BAST wajib orang yang berbeda.
 3. Input aset, satu record per unit fisik. Nomor inventaris dan serial unik. Pengguna tidak diisi langsung melalui edit aset.
 4. Dari detail aset, buat BAST serah terima: pilih pengguna dan tiga pihak. Nomor BAST diisi sesuai register resmi, unik dalam aplikasi.
 5. Ketiga pihak login menggunakan akunnya masing-masing dan menyetujui BAST. Setelah ketiganya menyetujui, pengguna aktif berubah secara atomik dan riwayat ditambahkan.
@@ -134,7 +134,7 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 
 ## Impor Excel
 
-- **Aset:** tombol **Impor Excel** pada Inventaris. Admin dapat memilih semua OPD; pengelola hanya OPD sendiri.
+- **Aset:** tombol **Impor Excel** pada Inventaris. Admin dapat memilih semua OPD; pengelola hanya OPD yang menugaskannya sebagai pengelola.
 - **Pengguna:** tombol **Impor Excel** pada menu Pengguna (khusus admin).
 - **OPD:** tombol **Impor Excel** pada menu OPD (khusus admin). Kolom `nama_opd`, `alamat`, `telepon` (opsional, TEXT). ID otomatis. Impor OPD sebelum pengguna/aset.
 - Unduh template `.xlsx` langsung dari halaman impor. Sheet **Data** disiapkan kosong; **Panduan** berisi aturan dan contoh; **Referensi OPD** mengikuti database dan hak akses akun yang mengunduh.
@@ -153,3 +153,12 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Tidak ada migrasi atau dependency baru. Karena tidak menambahkan unique index pada nama OPD, hindari impor/edit OPD serentak oleh beberapa admin; validasi aplikasi bukan jaminan uniqueness pada penulisan konkuren.
 - Versi aplikasi/footer dan dokumentasi impor diperbarui. Tes `MasterDataManagementTest` mencakup menu, tabel, pagination, sorting, validasi impor, dan hak akses. Jalankan `php artisan test`.
 - Patch lokal berbasis commit `311b008580052fbce4688c692bad18554996ab29`; backup file di luar repo, lint PHP, full test suite, rollback jika gagal, dan self-delete hanya setelah sukses. Tidak mengubah database operasional.
+
+## v1.3.0 — Penugasan multi-OPD dan NIP opsional
+
+- NIP boleh kosong pada form, impor pengguna, dan BAST; PDF menampilkan tanda pisah jika kosong. Jabatan tetap diperlukan untuk BAST.
+- Email tetap unik. OPD utama tetap menggunakan kolom lama; OPD tambahan memiliki fungsi dan jabatan tersendiri (misalnya Plt. Camat). Tambah/ubah melalui Manajemen pengguna → Edit → Penugasan OPD tambahan.
+- Impor pengguna: kolom `opd_id` dapat berisi `1,2,3` (format TEXT); ID pertama utama. Satu baris per email; semua OPD dalam baris mendapat fungsi dan jabatan yang sama, lalu sesuaikan jabatan/fungsi melalui edit. Email yang sudah ada tetap ditolak; jangan membuat akun duplikat.
+- Scope inventaris, impor aset, dan penandatanganan BAST mengikuti fungsi pada OPD aset. Satu orang tetap tidak boleh mengisi dua slot tanda tangan dalam satu BAST. Snapshot BAST lama tetap utuh.
+- Penugasan yang masih diperlukan oleh pemegang aset atau BAST pending tidak dapat dicabut. Daftar pengguna menampilkan OPD tambahan dan pencarian mencakup penugasan; sorting OPD tetap berdasarkan OPD utama.
+- Setelah backup database dan menghentikan server/worker, jalankan `php artisan migrate` untuk membuat tabel `user_opd_assignments`, lalu `php artisan optimize:clear`. Tidak ada reset atau seeding data. Tes: `php artisan test --filter=MultiOpdAssignmentTest`.

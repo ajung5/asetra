@@ -23,7 +23,7 @@ class ImportSchema
 
     public static function opds(User $actor): Collection
     {
-        return Opd::query()->when(! $actor->admin(), fn ($q) => $q->whereKey($actor->opd_id))->orderBy('name')->get();
+        return Opd::query()->when(! $actor->admin(), fn ($q) => $q->whereIn('id', $actor->opdIdsForFunctions(['manager'])))->orderBy('name')->get();
     }
 
     public static function limit(string $kind): int
@@ -50,10 +50,10 @@ class ImportSchema
             return [
                 'nama' => ['name', true, 'Nama lengkap pengguna.', 'Siti Rahma'],
                 'email' => ['email', true, 'Email unik. Email yang sudah ada ditolak; akun lama tidak ditimpa.', 'siti.rahma@example.go.id'],
-                'nip' => ['nip', true, 'Format TEXT agar angka panjang dan nol awal tidak berubah. Maksimal 30 karakter.', '198501012010012001'],
+                'nip' => ['nip', false, 'Opsional. Jika diisi, format TEXT agar angka panjang dan nol awal tidak berubah. Maksimal 30 karakter.', '198501012010012001'],
                 'jabatan' => ['position', true, 'Jabatan untuk identitas penandatangan BAST.', 'Pengelola Barang'],
                 'fungsi' => ['functions', true, 'pengelola / pengguna / penanggung_jawab. Beberapa fungsi dipisahkan koma.', 'pengguna'],
-                'opd_id' => ['opd_id', true, 'Gunakan ID dari sheet Referensi OPD. OPD harus sudah terdaftar.', '1'],
+                'opd_id' => ['opd_id', true, 'Gunakan ID dari Referensi OPD. Untuk beberapa OPD: 1,2,3 (ID pertama utama; jabatan dan fungsi sama).', '1,2'],
                 'password' => ['password', true, 'Minimal 12 karakter, huruf besar, huruf kecil, dan angka. Gunakan password berbeda untuk tiap akun.', 'Isi password awal masing-masing'],
                 'aktif' => ['active', true, '1 = aktif, 0 = nonaktif. Semua akun impor memiliki role user.', '1'],
             ];

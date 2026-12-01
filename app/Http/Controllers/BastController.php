@@ -27,7 +27,7 @@ class BastController extends Controller
     {
         Access::manage($r->user(), $asset);
 
-        return view('basts.form', ['asset' => $asset, 'people' => User::where('opd_id', $asset->opd_id)->where('active', true)->get()]);
+        return view('basts.form', ['asset' => $asset, 'people' => User::assignedTo((int) $asset->opd_id)->where('active', true)->get()]);
     }
 
     public function store(Request $r, BastWorkflow $service)

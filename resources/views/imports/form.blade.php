@@ -43,7 +43,7 @@
             <input id="import-file" type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required aria-describedby="import-note">
             <p id="import-note" class="text-sm text-slate-500">Semua baris diperiksa sebelum penyimpanan. Jika satu baris tidak valid, seluruh impor dibatalkan. Data yang sudah ada tidak ditimpa.</p>
             @if($kind === 'users')
-                <p class="text-sm text-slate-500">Akun dibuat dengan role User dan fungsi sesuai Excel. Isi password awal berbeda untuk setiap pengguna. Password tidak ditampilkan pada laporan hasil.</p>
+                <p class="text-sm text-slate-500">Akun dibuat dengan role User. NIP boleh kosong. Isi opd_id sebagai TEXT, misalnya 1,2,3 untuk beberapa OPD (ID pertama OPD utama). Jabatan dan fungsi yang berbeda dapat diatur setelah impor. Isi password awal berbeda untuk setiap pengguna. Password tidak ditampilkan pada laporan hasil.</p>
             @elseif($kind === 'opds')
                 <p class="text-sm text-slate-500">ID OPD dibuat otomatis. Nama OPD yang sudah terdaftar tidak ditimpa. Impor OPD terlebih dahulu sebelum pengguna atau aset.</p>
             @else

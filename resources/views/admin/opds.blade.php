@@ -13,7 +13,7 @@
         @include('admin.table-head', ['listRoute' => 'admin.opds.index'])<th>Aksi</th>
     </tr></thead><tbody>
     @forelse($records as $opd)
-        <tr><td>{{ $opd->id }}</td><td>{{ $opd->name }}</td><td>{{ $opd->address }}</td><td>{{ $opd->phone ?: '—' }}</td><td>{{ $opd->users_count }}</td><td>{{ $opd->assets_count }}</td>
+        <tr><td>{{ $opd->id }}</td><td>{{ $opd->name }}</td><td>{{ $opd->address }}</td><td>{{ $opd->phone ?: '—' }}</td><td>{{ $opd->users_count + $opd->additional_users_count }}</td><td>{{ $opd->assets_count }}</td>
         <td><a class="btn" href="{{ route('admin.opds.edit', $opd) }}">Edit</a></td></tr>
     @empty<tr><td colspan="7" class="text-center">Tidak ada OPD sesuai filter.</td></tr>@endforelse
     </tbody></table></div>

@@ -28,7 +28,7 @@ class ImportWorkbook
             $data->setCellValueExplicit($col.'1', $header, DataType::TYPE_STRING);
             $data->getColumnDimension($col)->setWidth(in_array($header, ['nama_aset', 'nama', 'email', 'kelengkapan', 'catatan', 'nama_opd', 'alamat']) ? 32 : 24);
             $format = match ($header) {
-                'harga' => '#,##0.00', 'opd_id', 'aktif' => '0', 'tanggal_perolehan' => 'yyyy-mm-dd', default => '@',
+                'harga' => '#,##0.00', 'opd_id' => $kind === 'users' ? '@' : '0', 'aktif' => '0', 'tanggal_perolehan' => 'yyyy-mm-dd', default => '@',
             };
             $data->getStyle($col.'2:'.$col.($limit + 1))->getNumberFormat()->setFormatCode($format);
         }

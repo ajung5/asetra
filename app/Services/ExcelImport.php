@@ -76,6 +76,7 @@ class ExcelImport
             }
             if ($kind === 'users') {
                 $data['email'] = mb_strtolower($data['email'] ?? '');
+                $data['opd_id'] = array_map('trim', explode(',', (string) ($data['opd_id'] ?? '')));
             }
             $validator = Validator::make($data, $this->rules($kind, $allowedOpds), $this->messages());
             foreach ($validator->errors()->messages() as $field => $messages) {
@@ -110,7 +111,12 @@ class ExcelImport
             DB::transaction(function () use ($prepared, $kind, $actor): void {
                 foreach ($prepared as $data) {
                     if ($kind === 'users') {
+                        $ids = $data['opd_id'];
+                        $data['opd_id'] = (int) array_shift($ids);
                         $user = User::create([...$data, 'role' => 'user']);
+                        foreach ($ids as $id) {
+                            $user->additionalAssignments()->create(['opd_id' => (int) $id, 'position' => $data['position'], 'functions' => $data['functions']]);
+                        }
                         Audit::create(['actor_id' => $actor->id, 'action' => 'user.imported', 'data' => ['user' => $user->id]]);
                     } elseif ($kind === 'opds') {
                         $opd = Opd::create($data);
@@ -153,9 +159,10 @@ class ExcelImport
                         $fail('Email sudah terdaftar.');
                     }
                 }],
-                'nip' => 'required|string|max:30', 'position' => 'required|string|max:150',
+                'nip' => 'nullable|string|max:30', 'position' => 'required|string|max:150',
                 'functions' => 'required|array|min:1|max:3', 'functions.*' => 'required|in:manager,holder,responsible',
-                'opd_id' => ['required', 'integer', Rule::in($opds)],
+                'opd_id' => 'required|array|min:1|max:21',
+                'opd_id.*' => ['required', 'integer', 'distinct', Rule::in($opds)],
                 'password' => ['required', 'string', 'max:128', Password::min(12)->mixedCase()->numbers()],
                 'active' => 'required|boolean',
             ];

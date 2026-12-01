@@ -13,6 +13,11 @@ class Opd extends Model
         return $this->hasMany(User::class);
     }
 
+    public function additionalUsers()
+    {
+        return $this->belongsToMany(User::class, 'user_opd_assignments');
+    }
+
     public function assets()
     {
         return $this->hasMany(Asset::class);

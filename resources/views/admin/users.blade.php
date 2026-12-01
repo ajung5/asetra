@@ -13,7 +13,7 @@
         @include('admin.table-head', ['listRoute' => 'admin.users.index'])<th>Aksi</th>
     </tr></thead><tbody>
     @forelse($records as $person)
-        <tr><td>{{ $person->name }}</td><td>{{ $person->email }}</td><td>{{ $person->nip ?: '—' }}</td><td>{{ $person->position ?: '—' }}</td><td>{{ $person->opd?->name ?? '—' }}</td><td>{{ ucfirst($person->role) }}</td>
+        <tr><td>{{ $person->name }}</td><td>{{ $person->email }}</td><td>{{ $person->nip ?: '—' }}</td><td>{{ $person->position ?: '—' }}</td><td>{{ $person->opd?->name ?? '—' }} @foreach($person->additionalAssignments as $assignment)<div class="text-xs text-slate-500">+ {{ $assignment->opd->name }} · {{ $assignment->position }} · {{ implode(', ', $assignment->functions ?? []) }}</div>@endforeach</td><td>{{ ucfirst($person->role) }}</td>
         <td>{{ implode(', ', array_map(fn ($f) => ['manager' => 'Pengelola', 'holder' => 'Pengguna', 'responsible' => 'Penanggung jawab'][$f] ?? $f, $person->functions ?? [])) ?: '—' }}</td>
         <td><span class="{{ $person->active ? 'text-emerald-700' : 'text-slate-500' }}">{{ $person->active ? 'Aktif' : 'Nonaktif' }}</span></td>
         <td><a class="btn" href="{{ route('admin.users.edit', $person) }}">Edit</a></td></tr>

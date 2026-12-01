@@ -26,14 +26,14 @@ class BastWorkflow
             $u = User::findOrFail($d['user_id']);
             $r = User::findOrFail($d['responsible_id']);
             foreach ([[$m, 'manager'], [$u, 'holder'], [$r, 'responsible']] as [$person,$function]) {
-                abort_unless($person->active && $person->opd_id === $a->opd_id && $person->hasFunction($function) && filled($person->nip) && filled($person->position), 422, 'Penandatangan tidak sesuai fungsi atau OPD.');
+                abort_unless($person->active && $person->hasFunctionInOpd($function, (int) $a->opd_id) && filled($person->positionForOpd((int) $a->opd_id)), 422, 'Penandatangan tidak sesuai fungsi atau OPD.');
             }
             abort_unless(count(array_unique([$m->id, $u->id, $r->id])) === 3, 422, 'Tiga penandatangan harus berbeda.');
             abort_unless($actor->admin() || $actor->id === $m->id, 403);
             abort_unless($d['type'] === 'handover' ? $a->holder_id === null : $a->holder_id === $u->id, 422, 'Serah terima hanya untuk aset tersedia; pengembalian harus oleh pengguna aktif.');
             $latest = Bast::where('asset_id', $a->id)->where('status', 'completed')->max('occurred_at');
             abort_if($d['occurred_at'] < $a->acquired_at->toDateString() || ($latest && $d['occurred_at'] < substr($latest, 0, 10)), 422, 'Tanggal mendahului perolehan atau transaksi terakhir.');
-            $party = fn ($p) => $p->only(['id', 'name', 'nip', 'position']);
+            $party = fn ($p) => [...$p->only(['id', 'name', 'nip']), 'position' => $p->positionForOpd((int) $a->opd_id)];
             $b = Bast::create([...$d, 'uuid' => (string) Str::uuid(), 'pending_asset_id' => $a->id, 'snapshot' => ['asset' => $a->toArray(), 'opd' => $a->opd->toArray(), 'manager' => $party($m), 'user' => $party($u), 'responsible' => $party($r)], 'approvals' => []]);
             Audit::create(['actor_id' => $actor->id, 'action' => 'bast.created', 'data' => ['bast' => $b->id]]);
 
@@ -52,7 +52,7 @@ class BastWorkflow
             };
             abort_unless($slot, 403);
             $a = Asset::lockForUpdate()->findOrFail($b->asset_id);
-            abort_unless($actor->active && $actor->opd_id === $a->opd_id && $actor->hasFunction(['manager' => 'manager', 'user' => 'holder', 'responsible' => 'responsible'][$slot]), 403);
+            abort_unless($actor->active && $actor->hasFunctionInOpd(['manager' => 'manager', 'user' => 'holder', 'responsible' => 'responsible'][$slot], (int) $a->opd_id), 403);
             $approvals = $b->approvals;
             abort_if(isset($approvals[$slot]), 422, 'Persetujuan sudah dicatat.');
             $approvals[$slot] = ['user_id' => $actor->id, 'at' => now()->toIso8601String()];
