@@ -9,19 +9,19 @@ use Tests\TestCase;
 class BastPdfGeometryTest extends TestCase
 {
     /** Synthetic snapshot: similar text lengths to the reported cross-OPD PDF, no real personal data. */
-    private function specimen(string $type, bool $long = false): Bast
+    private function specimen(string $type, bool $long = false, ?string $accessories = null): Bast
     {
         $owner = ['id' => 1, 'name' => 'Dinas Komunikasi dan Informatika', 'address' => 'Jalan Mayjen Soetoyo Nomor 46, Subang, Jawa Barat 41211', 'phone' => 'Telepon (0260) 411318, Faksimile (0260) 411318'];
-        $asset = ['opd_id' => 1, 'code' => '1.3.2.06.02.01.022', 'inventory_id' => 'DEMO-24114655', 'name' => 'HT POC Hytera', 'brand' => 'Hytera', 'model' => 'PNC 380 Pro', 'imei' => '000000000000001', 'serial' => 'TEST-001', 'acquired_at' => '2025-01-01', 'unit' => 'Unit', 'accessories' => $long ? str_repeat('Perangkat pengisi daya, kabel, baterai cadangan. ', 27) : 'Lengkap', 'condition' => 'Baik'];
+        $asset = ['opd_id' => 1, 'code' => '1.3.2.06.02.01.022', 'inventory_id' => 'DEMO-24114655', 'name' => 'HT POC Hytera', 'brand' => 'Hytera', 'model' => 'PNC 380 Pro', 'imei' => '000000000000001', 'serial' => 'TEST-001', 'acquired_at' => '2025-01-01', 'unit' => 'Unit', 'accessories' => $accessories ?? ($long ? str_repeat('Perangkat pengisi daya, kabel, baterai cadangan. ', 27) : 'Lengkap'), 'condition' => 'Baik'];
         return new Bast([
             'uuid' => '00000000-0000-4000-8000-000000000001', 'number' => 'DEMO/BAST/2026', 'type' => $type, 'occurred_at' => '2026-08-06', 'status' => 'completed',
             'snapshot' => ['approval_scheme' => 'two_party', 'asset' => $asset, 'opd' => $owner, 'holder_opd' => ['id' => 2, 'name' => 'Dinas Kesehatan'], 'responsible' => ['name' => 'Contoh Penanggung Jawab, A.P., M.Si', 'nip' => '000000000000000001', 'position' => 'Plt. Kepala Dinas'], 'user' => ['name' => 'dr. CONTOH NAMA PENGGUNA, MARS.', 'nip' => '000000000000000002', 'position' => 'Kepala Dinas Kesehatan']],
         ]);
     }
 
-    private function renderSpecimen(string $type, bool $long = false): array
+    private function renderSpecimen(string $type, bool $long = false, ?string $accessories = null): array
     {
-        $pdf = BastPdf::make($this->specimen($type, $long));
+        $pdf = BastPdf::make($this->specimen($type, $long, $accessories));
         $dom = $pdf->getDomPDF();
         $options = $dom->getOptions();
         $this->assertEqualsWithDelta(1.0, $options->getFontHeightRatio(), 0.0001);
@@ -79,7 +79,8 @@ class BastPdfGeometryTest extends TestCase
             $this->assertEqualsWithDelta(59.5 * $mm, $one($id)['x'], 3 * $mm, $id);
         }
         for ($i = 1; $i <= 10; $i++) {
-            $this->assertEqualsWithDelta(73.5 * $mm, $one('goods-'.$i)['x'], 3 * $mm, 'Goods value column '.$i);
+            $this->assertEqualsWithDelta(86.2 * $mm, $one('goods-'.$i)['x'], 3 * $mm, 'Goods value column '.$i);
+            $this->assertEqualsWithDelta(37.7 * $mm, $one('goods-label-'.$i)['x'], 2 * $mm, 'Goods label indent '.$i);
         }
         $previousBottom = null;
         for ($i = 1; $i <= 10; $i++) {
@@ -101,6 +102,52 @@ class BastPdfGeometryTest extends TestCase
 
     public function test_handover_pdf_geometry(): void { $this->checkNormal('handover'); }
     public function test_return_pdf_geometry(): void { $this->checkNormal('return'); }
+
+
+    public function test_accessory_checklist_is_vertical_in_both_documents(): void
+    {
+        $text = "Charger, Baterai cadangan; Kabel 1,5 m\nBeltclip";
+        foreach (['handover', 'return'] as $type) {
+            $bast = $this->specimen($type, false, $text);
+            $html = view('basts.pdf', compact('bast'))->render();
+            $this->assertSame(4, substr_count($html, 'class="accessory-box"'));
+            $this->assertStringContainsString('Kabel 1,5 m', $html);
+            $this->assertStringNotContainsString('Persetujuan akun bukan', $html);
+            $this->assertStringContainsString('Dokumen '.$bast->uuid, $html);
+            $this->assertSame($text, $bast->snapshot['asset']['accessories']);
+            [$bytes, $frames, $pages, $width, $height] = $this->renderSpecimen($type, false, $text);
+            $dir = getenv('ASETRA_PDF_QA_DIR');
+            if ($dir !== false && is_dir($dir) && is_writable($dir)) {
+                file_put_contents($dir.'/'.$type.'-checklist.pdf', $bytes);
+                file_put_contents($dir.'/'.$type.'-checklist-geometry.json', json_encode(['pages'=>$pages, 'paper_pt'=>[$width, $height], 'frames'=>$frames], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+            }
+            $this->assertStringStartsWith('%PDF-', $bytes);
+            $this->assertEqualsWithDelta(595.28, $width, 1.0);
+            $this->assertEqualsWithDelta(841.89, $height, 1.0);
+            // Four list items can add a page; do not shrink type or signatures.
+            // Validate actual vertical order, no overlap, and no loss of the final condition.
+            $previous = null;
+            for ($i = 1; $i <= 4; $i++) {
+                $id = 'accessory-item-'.$i;
+                $this->assertArrayHasKey($id, $frames);
+                $this->assertCount(1, $frames[$id]);
+                $item = $frames[$id][0];
+                $this->assertEqualsWithDelta(86.2 * 72 / 25.4, $item['x'], 3 * 72 / 25.4);
+                if ($previous !== null) {
+                    $this->assertTrue($item['page'] > $previous['page'] || ($item['page'] === $previous['page'] && $item['y'] >= $previous['y'] + $previous['h'] - 1), 'Checklist item overlap: '.$id);
+                }
+                $previous = $item;
+            }
+            $this->assertArrayHasKey('goods-10', $frames);
+            $condition = $frames['goods-10'][0];
+            $this->assertTrue($condition['page'] > $previous['page'] || ($condition['page'] === $previous['page'] && $condition['y'] >= $previous['y'] + $previous['h'] - 1));
+            $this->assertArrayHasKey('signature-space', $frames);
+            $this->assertGreaterThanOrEqual(23.8 * 72 / 25.4, $frames['signature-space'][0]['h']);
+
+        }
+        $empty = $this->specimen('handover', false, '-');
+        $this->assertStringNotContainsString('class="accessory-box"', view('basts.pdf', ['bast'=>$empty])->render());
+    }
 
     public function test_long_accessories_can_render_without_a_one_page_constraint(): void
     {

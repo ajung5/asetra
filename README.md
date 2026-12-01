@@ -1,4 +1,4 @@
-# Asetra v1.6.6
+# Asetra v1.6.7
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -242,3 +242,11 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Judul BAST serah terima dan pengembalian dicetak Arial 12 pt bold; nomor surat tetap normal.
 - Kop PDF menggunakan `public/images/subang.png` (PNG asli 461 × 521 px, transparan). `public/images/subang.jpg` diperbarui sebagai kompatibilitas tautan lama dengan latar putih. Ukuran dan koordinat kotak logo tetap.
 - Margin A4, fontHeightRatio, blok tanda tangan, geometri dan pengujian satu halaman tidak diubah. Tidak ada perubahan database.
+
+## v1.6.7 — Rincian barang dan checklist kelengkapan
+
+- Footer PDF BAST serah terima/pengembalian hanya memuat versi dan UUID dokumen. Status persetujuan, hak akses dan keterangan workflow pada halaman aplikasi tidak berubah.
+- Poin 1–10 menjorok 12,7 mm (satu tab Word); lebar nilai disesuaikan agar tidak keluar margin.
+- Kelengkapan dipisahkan menjadi checklist vertikal berdasarkan baris baru, titik koma, atau koma (koma di antara angka tidak dipisah). Kotak kosong untuk pemeriksaan manual, bukan bukti bahwa barang telah diverifikasi. Snapshot asli tidak diubah.
+- Arial 12 pt, judul bold, logo, margin, ruang tanda tangan 24 mm dan assertion satu halaman untuk fixture normal dipertahankan. Daftar panjang dapat menghasilkan halaman tambahan.
+- Geometry test memeriksa posisi kolom baru dan urutan checklist; hasil PDF sintetis disimpan pada direktori backup patch. Tidak ada migrasi atau perubahan database.

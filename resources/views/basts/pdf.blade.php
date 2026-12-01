@@ -7,6 +7,8 @@
     $ownerRole = $two ? 'Penanggung Jawab Aset' : 'Pengelola Aset';
     $sender = $return ? $s['user'] : $ownerParty;
     $recipient = $return ? $ownerParty : $s['user'];
+    // Presentation only: preserve the stored snapshot, including comma decimal numbers.
+    $accessories = array_values(array_filter(array_map('trim', preg_split('/\R+|;|(?<!\d),|,(?!\d)/u', (string) ($a['accessories'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: []), static fn ($item) => $item !== '' && $item !== '-' && $item !== '—'));
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -70,7 +72,12 @@
         .identity .field-value { margin-left: 34.5mm; width: 125.5mm; }
         .goods-key { left: 0; width: 44mm; }
         .goods .field-sep { left: 44mm; }
-        .goods .field-value { margin-left: 48.5mm; width: 111.5mm; }
+        .goods { margin-left: 12.7mm; width: 147.3mm; }
+        .goods .field-value { margin-left: 48.5mm; width: 98.8mm; }
+        /* Checklist: a small unmarked box for manual physical verification, not an approval. */
+        .goods-accessories { page-break-inside: auto; }
+        .accessory-item { position: relative; padding: 0 0 0 4.5mm; margin: 0; min-height: 12.96pt; line-height: 12.96pt; page-break-inside: avoid; }
+        .accessory-box { display: block; position: absolute; left: 0; top: 1mm; width: 2.6mm; height: 2.6mm; border: .6pt solid #111; font-size: 0; line-height: 0; }
         .field-value { padding: 0; min-height: 12.96pt; line-height: 12.96pt; overflow-wrap: break-word; word-wrap: break-word; }
         /* Keep the handwritten signature block together; retain 24mm of clear space.
            Only the equal-width signature columns still use a table. */
@@ -137,10 +144,14 @@
         Dengan identitas barang sebagai berikut:</p>
     <div class="goods">
         @foreach (['Kode Barang' => $a['code'], 'ID Barang' => $a['inventory_id'], 'Nama Barang' => $a['name'], 'Merek/Type' => $a['brand'] . ' / ' . ($a['model'] ?? ''), 'IMEI' => $a['imei'] ?? '-', 'Serial Number' => $a['serial'] ?? '-', 'Tahun Perolehan' => substr($a['acquired_at'], 0, 4), 'Jumlah' => '1 ' . $a['unit'], 'Kelengkapan' => $a['accessories'] ?? '-', 'Kondisi' => $a['condition']] as $label => $value)
-            <div class="field-row" data-layout="goods-row-{{ $loop->iteration }}">
+            <div class="field-row{{ $label === 'Kelengkapan' ? ' goods-accessories' : '' }}" data-layout="goods-row-{{ $loop->iteration }}">
                 <div class="goods-key" data-layout="goods-label-{{ $loop->iteration }}">{{ $loop->iteration }}. {{ $label }}</div>
                 <div class="field-sep goods-sep">:</div>
+                @if($label === 'Kelengkapan')
+                    <div class="field-value" data-layout="goods-{{ $loop->iteration }}">@forelse($accessories as $item)<div class="accessory-item" data-layout="accessory-item-{{ $loop->iteration }}"><span class="accessory-box" aria-hidden="true">&nbsp;</span>{{ $item }}</div>@empty{{ '-' }}@endforelse</div>
+                @else
                 <div class="field-value" data-layout="goods-{{ $loop->iteration }}">{!! nl2br(e($value)) !!}</div>
+                @endif
             </div>
         @endforeach
     </div>
@@ -163,8 +174,7 @@
             </tr>
         </table>
     </div>
-    <div class="footer">Asetra v{{ config('asetra.version') }} • Dokumen {{ $bast->uuid }} • Persetujuan akun bukan
-        tanda tangan elektronik tersertifikasi.</div>
+    <div class="footer">Asetra v{{ config('asetra.version') }} • Dokumen {{ $bast->uuid }}</div>
 </body>
 
 </html>
