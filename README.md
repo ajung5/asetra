@@ -1,4 +1,4 @@
-# Asetra v1.6.7
+# Asetra v1.6.8
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -250,3 +250,11 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Kelengkapan dipisahkan menjadi checklist vertikal berdasarkan baris baru, titik koma, atau koma (koma di antara angka tidak dipisah). Kotak kosong untuk pemeriksaan manual, bukan bukti bahwa barang telah diverifikasi. Snapshot asli tidak diubah.
 - Arial 12 pt, judul bold, logo, margin, ruang tanda tangan 24 mm dan assertion satu halaman untuk fixture normal dipertahankan. Daftar panjang dapat menghasilkan halaman tambahan.
 - Geometry test memeriksa posisi kolom baru dan urutan checklist; hasil PDF sintetis disimpan pada direktori backup patch. Tidak ada migrasi atau perubahan database.
+
+## v1.6.8 — Dua kolom kelengkapan dan paragraf BAST
+
+- Checklist poin 9 menggunakan dua kolom sama lebar (49,4 mm) di area nilai 98,8 mm, urutan kiri–kanan per baris. Item ganjil terakhir tetap di kiri; satu item tampil seperti sebelumnya. Kotak tetap kosong untuk pemeriksaan manual. Parsing dan snapshot asli tidak berubah.
+- Paragraf naratif memakai first-line indent 12,7 mm dan spacing After 1,5 pt (bukan line spacing 1,5). Judul, nomor, kop, dan label bukan paragraf naratif. Line-height tetap 12,96 pt.
+- A4, Arial 12 pt, margin DOCX, logo, judul bold, indentasi poin 1–10, footer ringkas, serta ruang tanda tangan 24 mm dipertahankan.
+- Geometry test tetap mensyaratkan satu halaman untuk fixture normal. Checklist panjang boleh melanjutkan halaman; test memeriksa pasangan kolom, item ganjil, pembungkusan teks dan posisi kondisi setelah checklist.
+- Tidak ada migrasi, perubahan data, atau perubahan workflow.

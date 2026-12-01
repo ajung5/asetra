@@ -58,7 +58,7 @@
         .letterhead-rule-secondary { border-top: .75pt solid #111; height: 0; margin-top: .45mm; font-size: 0; line-height: 0; }
         .title { font-size: 12pt; font-weight: bold; text-align: center; text-decoration: none; line-height: 12.96pt; margin: 0; page-break-after: avoid; }
         .number { text-align: center; font-size: 12pt; line-height: 12.96pt; margin: 0 0 2mm; page-break-after: avoid; }
-        p { margin: 0 0 .7mm; text-align: justify; line-height: 12.96pt; }
+        p { margin: 0 0 1.5pt; text-indent: 12.7mm; text-align: justify; line-height: 12.96pt; }
         /* No table sizing or hidden guide rows for the sixteen data rows.
            Values remain normal-flow blocks; labels/colons occupy only their own
            reserved columns. A multiline value grows its row, never overlays the next. */
@@ -76,6 +76,12 @@
         .goods .field-value { margin-left: 48.5mm; width: 98.8mm; }
         /* Checklist: a small unmarked box for manual physical verification, not an approval. */
         .goods-accessories { page-break-inside: auto; }
+        /* Equal-width columns only within the value field. No flex/grid in Dompdf.
+           Each pair is one table row; a wrapped value increases the whole row height. */
+        .accessory-columns { width: 98.8mm; table-layout: fixed; border-collapse: collapse; border-spacing: 0; margin: 0; padding: 0; page-break-inside: auto; }
+        .accessory-columns tr { page-break-inside: avoid; }
+        .accessory-columns td { width: 49.4mm; padding: 0; border: 0; vertical-align: top; line-height: 12.96pt; overflow-wrap: break-word; word-wrap: break-word; }
+        .accessory-columns .accessory-item { padding-right: 1.5mm; }
         .accessory-item { position: relative; padding: 0 0 0 4.5mm; margin: 0; min-height: 12.96pt; line-height: 12.96pt; page-break-inside: avoid; }
         .accessory-box { display: block; position: absolute; left: 0; top: 1mm; width: 2.6mm; height: 2.6mm; border: .6pt solid #111; font-size: 0; line-height: 0; }
         .field-value { padding: 0; min-height: 12.96pt; line-height: 12.96pt; overflow-wrap: break-word; word-wrap: break-word; }
@@ -148,7 +154,16 @@
                 <div class="goods-key" data-layout="goods-label-{{ $loop->iteration }}">{{ $loop->iteration }}. {{ $label }}</div>
                 <div class="field-sep goods-sep">:</div>
                 @if($label === 'Kelengkapan')
-                    <div class="field-value" data-layout="goods-{{ $loop->iteration }}">@forelse($accessories as $item)<div class="accessory-item" data-layout="accessory-item-{{ $loop->iteration }}"><span class="accessory-box" aria-hidden="true">&nbsp;</span>{{ $item }}</div>@empty{{ '-' }}@endforelse</div>
+                    <div class="field-value" data-layout="goods-{{ $loop->iteration }}">@if(count($accessories) > 1)<table class="accessory-columns"><tbody>
+                        @foreach(array_chunk($accessories, 2) as $pairIndex => $pair)
+                            <tr>
+                                @foreach($pair as $column => $item)
+                                    <td><div class="accessory-item" data-layout="accessory-item-{{ $pairIndex * 2 + $column + 1 }}"><span class="accessory-box" aria-hidden="true">&nbsp;</span>{{ $item }}</div></td>
+                                @endforeach
+                                @if(count($pair) === 1)<td aria-hidden="true">&nbsp;</td>@endif
+                            </tr>
+                        @endforeach
+                    </tbody></table>@elseif(count($accessories) === 1)<div class="accessory-item" data-layout="accessory-item-1"><span class="accessory-box" aria-hidden="true">&nbsp;</span>{{ $accessories[0] }}</div>@else{{ '-' }}@endif</div>
                 @else
                 <div class="field-value" data-layout="goods-{{ $loop->iteration }}">{!! nl2br(e($value)) !!}</div>
                 @endif

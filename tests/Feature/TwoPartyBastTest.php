@@ -51,6 +51,7 @@ class TwoPartyBastTest extends TestCase
         $this->assertStringContainsString('class="letterhead-rule-primary"', $html);
         $this->assertStringNotContainsString('Persetujuan akun bukan', $html);
         $this->assertStringContainsString('.goods { margin-left: 12.7mm; width: 147.3mm;', $html);
+        $this->assertStringContainsString('p { margin: 0 0 1.5pt; text-indent: 12.7mm;', $html);
         $this->assertStringContainsString('.title { font-size: 12pt; font-weight: bold;', $html);
         $this->assertStringContainsString(public_path('images/subang.png'), $html);
         $this->assertStringContainsString('class="letterhead-rule-secondary"', $html);
@@ -96,6 +97,7 @@ class TwoPartyBastTest extends TestCase
         $this->assertStringContainsString('class="letterhead-rule-primary"', $returnHtml);
         $this->assertStringNotContainsString('Persetujuan akun bukan', $returnHtml);
         $this->assertStringContainsString('.goods { margin-left: 12.7mm; width: 147.3mm;', $returnHtml);
+        $this->assertStringContainsString('p { margin: 0 0 1.5pt; text-indent: 12.7mm;', $returnHtml);
         $this->assertStringContainsString('.title { font-size: 12pt; font-weight: bold;', $returnHtml);
         $this->assertStringContainsString(public_path('images/subang.png'), $returnHtml);
         $this->assertStringContainsString('class="letterhead-rule-secondary"', $returnHtml);

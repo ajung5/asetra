@@ -104,14 +104,19 @@ class BastPdfGeometryTest extends TestCase
     public function test_return_pdf_geometry(): void { $this->checkNormal('return'); }
 
 
-    public function test_accessory_checklist_is_vertical_in_both_documents(): void
+    public function test_accessory_checklist_has_two_columns_in_both_documents(): void
     {
-        $text = "Charger, Baterai cadangan; Kabel 1,5 m\nBeltclip";
+        // Five items exercise wrapping, decimal commas and an unpaired final item.
+        $text = "Charger, Baterai cadangan dengan dudukan pengisi daya; Kabel 1,5 m\nBeltclip; Adaptor";
+        $mm = 72 / 25.4;
         foreach (['handover', 'return'] as $type) {
             $bast = $this->specimen($type, false, $text);
             $html = view('basts.pdf', compact('bast'))->render();
-            $this->assertSame(4, substr_count($html, 'class="accessory-box"'));
+            $this->assertSame(5, substr_count($html, 'class="accessory-box"'));
+            $this->assertSame(1, substr_count($html, '<table class="accessory-columns">'));
             $this->assertStringContainsString('Kabel 1,5 m', $html);
+            $this->assertStringContainsString('text-indent: 12.7mm;', $html);
+            $this->assertStringContainsString('p { margin: 0 0 1.5pt;', $html);
             $this->assertStringNotContainsString('Persetujuan akun bukan', $html);
             $this->assertStringContainsString('Dokumen '.$bast->uuid, $html);
             $this->assertSame($text, $bast->snapshot['asset']['accessories']);
@@ -124,29 +129,48 @@ class BastPdfGeometryTest extends TestCase
             $this->assertStringStartsWith('%PDF-', $bytes);
             $this->assertEqualsWithDelta(595.28, $width, 1.0);
             $this->assertEqualsWithDelta(841.89, $height, 1.0);
-            // Four list items can add a page; do not shrink type or signatures.
-            // Validate actual vertical order, no overlap, and no loss of the final condition.
-            $previous = null;
-            for ($i = 1; $i <= 4; $i++) {
+            // Unlike the normal single-item fixtures, a long checklist may need continuation pages.
+            $items = [];
+            for ($i = 1; $i <= 5; $i++) {
                 $id = 'accessory-item-'.$i;
                 $this->assertArrayHasKey($id, $frames);
                 $this->assertCount(1, $frames[$id]);
-                $item = $frames[$id][0];
-                $this->assertEqualsWithDelta(86.2 * 72 / 25.4, $item['x'], 3 * 72 / 25.4);
-                if ($previous !== null) {
-                    $this->assertTrue($item['page'] > $previous['page'] || ($item['page'] === $previous['page'] && $item['y'] >= $previous['y'] + $previous['h'] - 1), 'Checklist item overlap: '.$id);
-                }
-                $previous = $item;
+                $item = $items[$i] = $frames[$id][0];
+                $columnX = ($i % 2 === 1 ? 86.2 : 135.6) * $mm;
+                $this->assertEqualsWithDelta($columnX, $item['x'], 3 * $mm, $id.' column x');
+                $this->assertLessThanOrEqual(185 * $mm + 2, $item['x'] + $item['w'], $id.' exceeds right margin');
             }
+            $previous = null;
+            for ($i = 1; $i <= 5; $i += 2) {
+                $left = $items[$i];
+                $right = $items[$i + 1] ?? null;
+                $bottom = $left['y'] + $left['h'];
+                if ($right !== null) {
+                    $this->assertSame($left['page'], $right['page'], 'A pair must not split between pages');
+                    $this->assertEqualsWithDelta($left['y'], $right['y'], 2.0, 'Paired checkboxes must align vertically');
+                    $this->assertLessThanOrEqual($right['x'] + 1, $left['x'] + $left['w'], 'Columns overlap');
+                    $bottom = max($bottom, $right['y'] + $right['h']);
+                }
+                if ($previous !== null) {
+                    $this->assertTrue($left['page'] > $previous['page'] || ($left['page'] === $previous['page'] && $left['y'] >= $previous['bottom'] - 1), 'Checklist rows overlap');
+                }
+                $previous = ['page' => $left['page'], 'bottom' => $bottom];
+            }
+            $this->assertArrayNotHasKey('accessory-item-6', $frames);
             $this->assertArrayHasKey('goods-10', $frames);
             $condition = $frames['goods-10'][0];
-            $this->assertTrue($condition['page'] > $previous['page'] || ($condition['page'] === $previous['page'] && $condition['y'] >= $previous['y'] + $previous['h'] - 1));
+            $this->assertTrue($condition['page'] > $previous['page'] || ($condition['page'] === $previous['page'] && $condition['y'] >= $previous['bottom'] - 1));
             $this->assertArrayHasKey('signature-space', $frames);
-            $this->assertGreaterThanOrEqual(23.8 * 72 / 25.4, $frames['signature-space'][0]['h']);
-
+            $this->assertGreaterThanOrEqual(23.8 * $mm, $frames['signature-space'][0]['h']);
         }
         $empty = $this->specimen('handover', false, '-');
-        $this->assertStringNotContainsString('class="accessory-box"', view('basts.pdf', ['bast'=>$empty])->render());
+        $emptyHtml = view('basts.pdf', ['bast'=>$empty])->render();
+        $this->assertStringNotContainsString('class="accessory-box"', $emptyHtml);
+        $this->assertStringNotContainsString('<table class="accessory-columns">', $emptyHtml);
+        $single = $this->specimen('handover', false, 'Lengkap');
+        $singleHtml = view('basts.pdf', ['bast'=>$single])->render();
+        $this->assertSame(1, substr_count($singleHtml, 'class="accessory-box"'));
+        $this->assertStringNotContainsString('<table class="accessory-columns">', $singleHtml);
     }
 
     public function test_long_accessories_can_render_without_a_one_page_constraint(): void
