@@ -54,7 +54,11 @@ class TwoPartyBastTest extends TestCase
         $this->assertSame($holder->id,$asset->fresh()->holder_id);
         $this->assertSame($target->id,$asset->fresh()->holderOpdId());
         $this->actingAs($manager)->get(route('assets.index'))->assertOk()->assertSee('Digunakan');
-        $this->get(route('assets.show',['asset'=>$asset,'modal'=>1]))->assertOk()->assertSee('Riwayat pengguna aset')->assertSee('TWO/001')->assertSee('Receiving OPD');
+        $this->get(route('assets.show',['asset'=>$asset,'modal'=>1]))->assertOk()->assertSee('Riwayat pengguna aset')->assertSee('TWO/001')->assertSee('Receiving OPD')
+            ->assertSee('class="asset-usage-history"', false)
+            ->assertSee('<time datetime="2025-02-01">01-02-2025</time>', false);
+        $this->get(route('assets.show', $asset))->assertOk()->assertSee('class="asset-usage-history"', false)
+            ->assertSee('<time datetime="2025-02-01">01-02-2025</time>', false);
         $this->actingAs($other)->get(route('assets.show',['asset'=>$asset,'modal'=>1]))->assertForbidden();
         $workflow=app(BastWorkflow::class);
         $returned=$workflow->create($responsible,array_replace($data,['type'=>'return','number'=>'TWO/002','occurred_at'=>'2025-02-02']));

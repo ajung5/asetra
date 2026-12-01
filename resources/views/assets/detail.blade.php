@@ -37,17 +37,36 @@
         <form method="post" action="{{ route('assets.labels') }}" target="_blank" class="mt-4">@csrf<input type="hidden" name="ids[]" value="{{ $asset->id }}"><button class="btn w-full"><x-icon name="qr" />Cetak stiker</button></form>
     </div>
 </div>
-<h2 class="text-xl font-semibold mt-8 mb-4">Riwayat pengguna aset</h2>
-<section class="panel">
+<section class="panel asset-history-panel" aria-labelledby="asset-history-title">
+    <h2 id="asset-history-title" class="text-xl font-semibold mb-3">Riwayat pengguna aset</h2>
     <p class="text-sm text-slate-500 mb-4">Riwayat serah terima dan pengembalian yang telah selesai. Identitas mengikuti snapshot BAST, bukan profil saat ini.</p>
-    <div class="overflow-auto"><table class="w-full asset-compact"><thead><tr><th>Tanggal BAST</th><th>Transaksi</th><th>Pengguna</th><th>OPD pengguna</th><th>Nomor BAST</th></tr></thead><tbody>
-        @forelse($usageHistory as $record)
-            <tr><td>{{ $record->occurred_at->format('d-m-Y') }}</td><td>{{ $record->type === 'return' ? 'Pengembalian' : 'Serah terima' }}</td>
-                <td>{{ $record->snapshot['user']['name'] ?? '—' }}<div class="text-xs text-slate-500">{{ $record->snapshot['user']['position'] ?? '—' }}</div></td>
-                <td>{{ $record->snapshot['holder_opd']['name'] ?? $record->snapshot['opd']['name'] ?? '—' }}</td>
-                <td>@if(App\Services\Access::canViewBast(auth()->user(), $record))<a class="text-emerald-700 underline" target="_top" href="{{ route('basts.show', $record) }}">{{ $record->number }}</a>@else{{ $record->number }}@endif</td></tr>
-        @empty<tr><td colspan="5">Belum ada riwayat pengguna yang dapat ditampilkan.</td></tr>@endforelse
-    </tbody></table></div><div class="mt-4">{{ $usageHistory->links() }}</div>
+    <div class="asset-history-container">
+        <table class="asset-usage-history" role="table" aria-labelledby="asset-history-title">
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th scope="col" role="columnheader" class="history-date">Tanggal BAST</th>
+                    <th scope="col" role="columnheader" class="history-transaction">Transaksi</th>
+                    <th scope="col" role="columnheader" class="history-user">Pengguna</th>
+                    <th scope="col" role="columnheader" class="history-opd">OPD pengguna</th>
+                    <th scope="col" role="columnheader" class="history-number">Nomor BAST</th>
+                </tr>
+            </thead>
+            <tbody role="rowgroup">
+                @forelse($usageHistory as $record)
+                    <tr role="row">
+                        <td role="cell" class="history-date" data-label="Tanggal BAST"><time datetime="{{ $record->occurred_at->format('Y-m-d') }}">{{ $record->occurred_at->format('d-m-Y') }}</time></td>
+                        <td role="cell" class="history-transaction" data-label="Transaksi"><span class="history-event {{ $record->type === 'return' ? 'history-return' : 'history-handover' }}">{{ $record->type === 'return' ? 'Pengembalian' : 'Serah terima' }}</span></td>
+                        <td role="cell" class="history-user" data-label="Pengguna"><div><strong>{{ $record->snapshot['user']['name'] ?? '—' }}</strong><div class="history-position">{{ $record->snapshot['user']['position'] ?? '—' }}</div></div></td>
+                        <td role="cell" class="history-opd" data-label="OPD pengguna">{{ $record->snapshot['holder_opd']['name'] ?? $record->snapshot['opd']['name'] ?? '—' }}</td>
+                        <td role="cell" class="history-number" data-label="Nomor BAST">@if(App\Services\Access::canViewBast(auth()->user(), $record))<a class="text-emerald-700 underline" target="_top" href="{{ route('basts.show', $record) }}">{{ $record->number }}</a>@else{{ $record->number }}@endif</td>
+                    </tr>
+                @empty
+                    <tr role="row" class="history-empty"><td role="cell" colspan="5">Belum ada riwayat pengguna yang dapat ditampilkan.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+    @if($usageHistory->hasPages())<div class="mt-4">{{ $usageHistory->links() }}</div>@endif
 </section>
 @if($changes->isNotEmpty())
     <h2 class="text-xl font-semibold mt-8 mb-4">Riwayat administrasi aset</h2>

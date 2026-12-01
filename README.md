@@ -1,4 +1,4 @@
-# Asetra v1.5.2
+# Asetra v1.5.3
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -194,3 +194,7 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 ## v1.5.2 — Header checkbox inventaris
 
 - Hapus teks visual “Pilih semua” pada header tabel aset; checkbox, label aksesibilitas, pilihan satu halaman, dan cetak stiker tetap berfungsi. Tidak ada perubahan database.
+
+## v1.5.3 — Riwayat pengguna aset proporsional
+
+- Styling riwayat terpisah dari tabel inventaris; tanggal BAST utuh dalam format DD-MM-YYYY, kolom pengguna dan OPD lebih luas, transaksi dan nomor BAST tetap tersedia. Pada container sempit, riwayat menjadi kartu vertikal. Berlaku untuk modal dan halaman detail. Pagination serta otorisasi dan snapshot tetap dipertahankan. Tidak ada perubahan database atau rebuild Tailwind.
