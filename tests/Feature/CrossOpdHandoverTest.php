@@ -79,6 +79,7 @@ class CrossOpdHandoverTest extends TestCase
 
     public function test_label_selection_markup_and_server_scope(): void
     {
+        config(['asetra.tracking_url' => 'https://qr.example.com']);
         $f=$this->fixture(); extract($f);
         $this->actingAs($manager)->get(route('assets.index'))->assertOk()->assertSee('id="select-all-assets"',false)->assertSee('id="selected-asset-count"',false)->assertSee('js/asset-selection.js')->assertSeeInOrder(['Impor Excel','Tambah aset']);
         $this->post(route('assets.labels'),['ids'=>[$asset->id,$unrelated->id]])->assertOk();

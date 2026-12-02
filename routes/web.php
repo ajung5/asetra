@@ -15,6 +15,9 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'form'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 });
+// Public, read-only verification. Administrative routes below remain protected.
+Route::get('/track/{uuid}', [AssetController::class, 'track'])->middleware('throttle:60,1')->name('track');
+
 Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/imports/{kind}', [ImportController::class, 'form'])->whereIn('kind', ['assets', 'users', 'opds'])->name('imports.form');
@@ -32,7 +35,6 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::get('/assets/{asset}/lifecycle', [AssetLifecycleController::class, 'show'])->name('assets.lifecycle');
     Route::post('/assets/{asset}/lifecycle/{action}', [AssetLifecycleController::class, 'update'])->middleware('throttle:30,1')->name('assets.lifecycle.update');
     Route::get('/assets/{asset}/lifecycle/evidence/{evidence}', [AssetLifecycleController::class, 'evidence'])->whereNumber('evidence')->name('assets.lifecycle.evidence');
-    Route::get('/track/{uuid}', [AssetController::class, 'track'])->name('track');
     Route::get('/assets/{asset}/bast', [BastController::class, 'create'])->name('basts.create');
     Route::get('/basts', [BastController::class, 'index'])->name('basts.index');
     Route::get('/pengembalian', [BastController::class, 'index'])->name('basts.returns');

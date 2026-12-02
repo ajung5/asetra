@@ -80,11 +80,13 @@ class InventoryTest extends TestCase
         $m->update(['opd_id' => $o->id]);
         $this->actingAs($m)->get(route('assets.show', $a))->assertForbidden();
         $this->post(route('assets.labels'), ['ids' => [$a->id]])->assertForbidden();
-        $this->get(route('track', $a->uuid))->assertForbidden();
+        $this->get(route('track', $a->uuid))->assertOk()->assertSee($a->inventory_id)->assertDontSee($a->serial);
+        $this->get(route('assets.show', $a))->assertForbidden();
     }
 
     public function test_pages_filters_sort_labels_and_admin(): void
     {
+        config(['asetra.tracking_url' => 'https://qr.example.com']);
         [$a,$m,$u,$p] = $this->fixture();
         $m->update(['role' => 'admin']);
         foreach (['dashboard', 'assets.index', 'assets.create', 'basts.index', 'admin', 'profile'] as $route) {

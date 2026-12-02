@@ -10,6 +10,7 @@ use App\Models\Opd;
 use App\Models\User;
 use App\Services\Access;
 use App\Services\AssetLifecycle;
+use App\Services\AssetTracking;
 use App\Services\InventoryDashboard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -212,17 +213,46 @@ class AssetController extends Controller {
             ->header('Cache-Control', 'private, no-store');
     }
 
+    /** Public verification only. Never serialize the Asset model or join the holder/BAST. */
     public function track(Request $r, string $uuid) {
-        $a = Asset::where('uuid', $uuid)->firstOrFail();
-        Access::view($r->user(), $a);
+        $verification = null;
+        if (Str::isUuid($uuid)) {
+            $asset = Asset::query()->with('opd:id,name')->where('uuid', strtolower($uuid))->first([
+                'inventory_id', 'code', 'name', 'brand', 'model', 'acquired_at', 'opd_id', 'archived', 'lifecycle_state'
+            ]);
+            if ($asset !== null) {
+                $verification = [
+                    'name' => $asset->name,
+                    'active' => $asset->isOperational(),
+                    'fields' => [
+                        'ID inventaris' => $asset->inventory_id,
+                        'Kode barang' => $asset->code,
+                        'Merek' => $asset->brand ?: '—',
+                        'Type' => $asset->model ?: '—',
+                        'Tahun perolehan' => $asset->acquired_at?->year ?? '—',
+                        'OPD pemilik' => $asset->opd?->name ?? '—',
+                    ],
+                ];
+            }
+        }
 
-        return redirect()->route('assets.show', $a);
+        return response()->view('assets.public-verification', compact('verification'), $verification === null ? 404 : 200)
+            ->header('Cache-Control', 'private, no-store')
+            ->header('X-Robots-Tag', 'noindex, nofollow, noarchive')
+            ->header('Referrer-Policy', 'no-referrer')
+            ->header('X-Content-Type-Options', 'nosniff')
+            ->header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
     }
 
     public function labels(Request $r) {
         $ids = $r->validate(['ids' => 'required|array|min:1|max:100', 'ids.*' => 'integer|distinct'])['ids'];
         $assets = Access::assets($r->user())->whereIn('id', $ids)->get();
         abort_unless($assets->count() === count($ids), 403);
+
+        if (AssetTracking::baseUrl() === null) {
+            return response('Pencetakan diblokir: atur ASETRA_TRACKING_URL ke alamat HTTPS permanen, lalu bersihkan config cache. Jangan mencetak QR localhost.', 422)
+                ->header('Content-Type', 'text/plain; charset=UTF-8');
+        }
 
         return view('assets.labels', compact('assets'));
     }

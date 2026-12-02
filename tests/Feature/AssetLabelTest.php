@@ -14,8 +14,9 @@ class AssetLabelTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_print_label_contains_official_inventory_card_identity_and_protected_tracking_url(): void
+    public function test_print_label_contains_official_inventory_card_identity_and_stable_public_tracking_url(): void
     {
+        config(['asetra.tracking_url' => 'https://qr.example.com']);
         $opd = Opd::create(['name' => 'Dinas Komunikasi dan Informatika', 'address' => 'Alamat']);
         $manager = User::create([
             'name' => 'Label Manager Private',
@@ -60,7 +61,7 @@ class AssetLabelTest extends TestCase
             ->assertSee($asset->serial)
             ->assertSee('Tahun')
             ->assertSee('2025')
-            ->assertSee('data:image/svg+xml;base64,'.base64_encode(Qr::svg(route('track', $asset->uuid))), false)
+            ->assertSee('data:image/svg+xml;base64,'.base64_encode(Qr::svg('https://qr.example.com/track/'.$asset->uuid)), false)
             ->assertSee('css/asset-labels.css')
             ->assertSee('js/asset-labels.js')
             ->assertDontSee($manager->email)
@@ -99,6 +100,7 @@ class AssetLabelTest extends TestCase
 
         $manager->update(['opd_id' => Opd::create(['name' => 'OPD Lain', 'address' => 'Alamat'])->id]);
         $this->actingAs($manager->fresh())->post(route('assets.labels'), ['ids' => [$asset->id]])->assertForbidden();
-        $this->get(route('track', $asset->uuid))->assertForbidden();
+        $this->get(route('track', $asset->uuid))->assertOk()->assertSee($asset->inventory_id)->assertDontSee($asset->serial ?? 'SN-LABEL-001');
+        $this->get(route('assets.show', $asset))->assertForbidden();
     }
 }

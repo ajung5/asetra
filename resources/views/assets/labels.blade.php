@@ -15,6 +15,7 @@
         </div>
         <button type="button" id="label-print" disabled>Cetak / Simpan PDF</button>
         <p class="label-help">A4 · Skala 100% / Actual size · Nonaktifkan header/footer browser. Ukur hasil cetak dan uji scan sebelum mencetak banyak.</p>
+        <p class="label-help">Origin QR permanen: {{ App\Services\AssetTracking::baseUrl() }}</p>
         <p id="label-feedback" role="status" aria-live="polite">Memeriksa ruang teks dan gambar…</p>
         <noscript><p>Aktifkan JavaScript untuk validasi ukuran dan pencetakan kartu inventaris.</p></noscript>
     </header>
@@ -47,7 +48,7 @@
                                         <div class="meta-row"><dt>Tahun</dt><dd><span class="meta-colon" aria-hidden="true">:</span><span class="meta-value">{{ $a->acquired_at?->year ?? '—' }}</span></dd></div>
                                     </dl>
                                     <div class="label-qr" aria-label="QR tracking aset">
-                                        <img src="data:image/svg+xml;base64,{{ base64_encode(App\Services\Qr::svg(route('track', $a->uuid))) }}" alt="QR code tracking {{ $a->inventory_id }}">
+                                        <img src="data:image/svg+xml;base64,{{ base64_encode(App\Services\Qr::svg(App\Services\AssetTracking::url($a->uuid))) }}" alt="QR code tracking {{ $a->inventory_id }}">
                                         <span>ID {{ $a->inventory_id }}</span>
                                     </div>
                                 </div>

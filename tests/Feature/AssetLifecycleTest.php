@@ -54,7 +54,8 @@ class AssetLifecycleTest extends TestCase
         $this->get(route('assets.index',['lifecycle'=>'archived']))->assertOk()->assertSee('LC-1');
         $this->get(route('assets.edit',$asset))->assertStatus(422);
         $this->get(route('basts.create',$asset))->assertStatus(422);
-        $this->get(route('track',$asset->uuid))->assertRedirect(route('assets.show',$asset));
+        $this->get(route('track',$asset->uuid))->assertOk()->assertSee('Tidak aktif');
+        $this->get(route('assets.show',$asset))->assertOk();
         $this->action($manager,$asset,'activate')->assertRedirect();
         $this->assertSame('active',$asset->fresh()->lifecycleState());
         $this->assertSame(2,AssetHistory::where('asset_id',$asset->id)->count());

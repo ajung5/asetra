@@ -1,4 +1,4 @@
-# Asetra v1.8.7
+# Asetra v1.9.0
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -69,13 +69,13 @@ Dua kolom tanda tangan pada BAST baru ditempatkan sejajar agar contoh BAST tetap
 
 Admin mengelola akun/OPD dan melihat semua aset. Pengelola mengelola aset OPD-nya. Pengguna hanya melihat aset yang sedang ditugaskan dan BAST yang mencantumkan dirinya. Penanggung jawab melihat aset OPD-nya dan menyetujui BAST yang mencantumkan dirinya. Admin tidak dapat menyetujui atas nama orang lain. Orang yang telah selesai mengembalikan aset tetap dapat membaca BAST miliknya, tetapi tidak lagi melihat detail inventaris aktif tersebut.
 
-Scope OPD dan fungsi diperiksa pada server. Data lintas OPD, QR, ekspor, cetak massal dan URL ID diperiksa ulang. Akun nonaktif dikeluarkan dari sesi. Riwayat dan audit tidak memiliki endpoint penghapusan.
+Scope OPD dan fungsi diperiksa pada server. Data internal lintas OPD, ekspor, cetak massal dan URL ID diperiksa ulang. QR publik hanya memuat ringkasan dengan allowlist eksplisit. Akun nonaktif dikeluarkan dari sesi. Riwayat dan audit tidak memiliki endpoint penghapusan.
 
 ## Stiker QR
 
 Di daftar, pilih maksimal 100 aset lalu Cetak stiker. Ukuran CSS adalah 70 × 40 mm, A4 dua kolom (12 kartu per halaman). Pilih skala 100%/Actual size, nonaktifkan header/footer browser. Jangan Fit to page. Uji hasil fisik printer sebelum produksi massal.
 
-QR berisi URL `/track/{uuid}` yang memerlukan login dan otorisasi. Set `APP_URL` ke URL HTTPS permanen sebelum mencetak stiker; URL localhost tidak dapat dipakai memindai dari ponsel lain. Mengganti domain dapat membuat stiker lama perlu dicetak ulang. Jangan mengubah UUID aset.
+QR berisi URL HTTPS permanen `ASETRA_TRACKING_URL` + `/track/{uuid}`. Halaman verifikasi publik tidak memerlukan login; data internal tetap memerlukan autentikasi dan otorisasi. Pencetakan ditolak jika origin tracking belum valid. Lihat panduan deployment v1.9.0 di bawah.
 
 ## Captcha
 
@@ -298,7 +298,7 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Pengelola dalam OPD pemilik atau admin dapat mengarsipkan, mengaktifkan kembali, dan melakukan soft delete hanya untuk kesalahan pencatatan tanpa riwayat BAST/usulan BMD. Restore menuju arsip. Admin saja dapat menghapus permanen setelah soft delete, dengan konfirmasi dan tombstone audit beserta riwayat administrasi. BAST yang pernah tercatat (termasuk kemudian dihapus/reset) memblokir penghapusan data. Jika audit reset BAST lama ditemukan, semua aset lama ditandai konservatif pernah memiliki BAST.
 - Usulan pemusnahan fisik dan penghapusan administratif adalah proses berbeda. Pengelola/admin mengusulkan; penanggung jawab OPD pemilik/admin lain memverifikasi; admin berbeda dari pengusul mencatat finalisasi berdasarkan persetujuan dan BA yang sah. Pemusnahan tetap menyimpan aset dan dapat dilanjutkan dengan penghapusan administratif. Verifikasi akun bukan kewenangan hukum untuk menyetujui pemusnahan BMD.
 - Finalisasi wajib PDF gabungan persetujuan dan BA, nomor dokumen, tanggal, metode, petugas, kondisi, alasan; foto JPG/PNG wajib untuk pemusnahan. Batas 2 MB per file, disimpan base64 privat di DB secara transaksional, hash SHA-256 diverifikasi saat unduh; akses sesuai OPD dan peran. Simpan backup DB terenkripsi, batasi akses DB, sesuaikan PHP upload_max_filesize/post_max_size dan ukuran paket DB. Tidak ada pemindaian antivirus bawaan; lakukan pemeriksaan dokumen di lingkungan kerja.
-- Aset nonaktif tidak dapat diedit atau dibuatkan/disetujui BAST; penghapusan/reset BAST dilindungi pada aset nonaktif. QR tetap mengarah ke detail yang berotorisasi kecuali data salah yang benar-benar dihapus permanen. Tidak ada bulk delete/pemusnahan.
+- Aset nonaktif tidak dapat diedit atau dibuatkan/disetujui BAST; penghapusan/reset BAST dilindungi pada aset nonaktif. QR tetap mengarah ke verifikasi publik berstatus tidak aktif kecuali data salah yang benar-benar dihapus permanen; detail internal tetap berotorisasi. Tidak ada bulk delete/pemusnahan.
 - Migration additive: backup DB terlebih dahulu, jalankan `php artisan migrate` setelah source patch lulus pengujian, sebelum menggunakan aplikasi. Jangan gunakan migrate:fresh. Migration down menolak penghapusan skema bila ada riwayat lifecycle operasional; pemulihan harus melalui backup terverifikasi. Lifecycle management bukan pengganti prosedur BMD resmi.
 
 ## v1.7.1 — Arsip BAST Bertanda Tangan & Laporan Transaksi
@@ -326,4 +326,13 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Format halaman A4 memakai dua kolom × enam baris (12 kartu per halaman). JavaScript lokal memeriksa overflow sebelum mengizinkan cetak.
 - Caption tombol "Hapus terpilih" dan "Unduh template Excel" dipaksa dalam satu ekspresi Blade agar tidak pecah oleh formatter dan tetap lolos pengujian regresi.
 
-- Perlindungan formatter v1.8.5 tetap berlaku; PHP dan Blade dikecualikan dari Prettier. Pengaturan VS Code yang sudah ada tidak ditimpa. QR tetap memakai URL tracking asli; ID inventaris dicetak di bawah QR, berbeda dari kode barang.
+- Perlindungan formatter v1.8.5 tetap berlaku; PHP dan Blade dikecualikan dari Prettier. Pengaturan VS Code yang sudah ada tidak ditimpa. ID inventaris dicetak di bawah QR, berbeda dari kode barang; v1.9.0 mengganti origin QR ke konfigurasi permanen.
+
+## v1.9.0 — Permanent QR origin / public asset verification
+
+- Configure one **permanent HTTPS hostname controlled by the institution**, e.g. `https://qr-aset.example.com` (example only, replace with a real DNS/TLS hostname). Set `ASETRA_TRACKING_URL` in each environment that prints labels (including localhost); `APP_URL` remains the actual application URL. No path, query, fragment, credentials, IP address, custom port or local hostname is accepted. A trailing slash is normalized. No third-party QR service, redirect provider, external network call, or secret is required.
+- The same UUID produces the same QR URL regardless of request host or `APP_URL`. The UI refuses to generate printable labels when the permanent origin is missing/invalid. Configuration validation checks syntax, not DNS/TLS reachability. Do not print until scanning a sample from a phone against production succeeds. Keep the host short enough for QR readability.
+- **Deployment:** point permanent DNS hostname to the production service, install a valid TLS certificate, and serve the application at the origin root (with `/track/{uuid}` and `/images/subang.png` accessible). Alternatively keep the permanent host online and configure a temporary HTTP 302/307 redirect of `/track/{uuid}` to the same path on the actual production application. Preserve the UUID path exactly, use a fixed administrator-configured destination (never a user-supplied target), and do not cache the redirect. At each migration keep the QR hostname reachable, update DNS/reverse proxy/redirect, retain HTTPS and preserve all asset UUIDs when moving the database. Keep `ASETRA_TRACKING_URL` unchanged. Set `APP_DEBUG=false` on public production. Apply `php artisan config:clear` (or rebuild config cache according to deployment procedure). Rate limit forwarded clients correctly at a trusted reverse proxy; avoid trusting arbitrary forwarded headers.
+- Legacy QR with an old reachable hostname can continue working if that hostname still serves or redirects `/track/{uuid}`. Previously printed `localhost`/private-IP QR cannot be rewritten by an application update; reprint once, or manually extract its UUID and open the corresponding permanent URL. A lost/uncontrolled hostname cannot be rescued by code. Moving the application without moving/preserving the database UUIDs does not preserve tracking.
+- Public `/track/{uuid}` is read-only, 60 requests/minute per Laravel throttle identity, returns limited fields only: name, inventory ID, goods code, brand, type, acquisition year, owning OPD and active/nonactive registration status. No serial number, IMEI, price, location, user identity, history or BAST. Unknown/invalid UUID returns a generic 404. UUIDs are identifiers, not secrets or authentication credentials. Do not include confidential information in the publicly displayed master-data fields. Confirm publication approval/data classification before exposing the service. Noindex and no-store headers are defense in depth, not access control; anyone who has the URL can read the public data. Public verification confirms a registry record, not physical authenticity or proof of ownership. Private detail, exports, label printing, lifecycle, BAST and mutations retain their original access checks.
+- No schema migration, UUID regeneration, DB reset or change to the 70 x 40 mm label geometry. New unit/feature cases cover host independence, invalid origin, public/private boundary, nonactive/missing records, rate limiting and legacy regression semantics. Full PHPUnit remains mandatory.
