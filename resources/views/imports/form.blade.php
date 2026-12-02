@@ -50,7 +50,8 @@
             <h2 class="text-xl font-semibold mb-4">1. Siapkan file</h2>
             <p class="mb-4">Template berisi sheet Data yang siap diisi, panduan setiap kolom, dan ID OPD yang dapat Anda
                 gunakan.</p>
-            <a class="btn" href="{{ route('imports.template', $kind) }}"><x-icon name="download" />Unduh template Excel</a>
+            <a class="btn" href="{{ route('imports.template', $kind) }}"><x-icon name="download" />Unduh template
+                Excel</a>
             <p class="mt-4 text-sm text-slate-500">Isi sheet Data mulai baris 2. Pertahankan header. Maksimal
                 {{ $limit }} baris per unggahan. Gunakan nilai biasa, bukan formula.</p>
             <p class="mt-4 text-sm text-slate-500">
