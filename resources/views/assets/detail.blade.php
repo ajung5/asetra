@@ -37,7 +37,7 @@
     </section>
     <div class="panel"><img alt="QR pelacakan aset" src="data:image/svg+xml;base64,{{ base64_encode(App\Services\Qr::svg(route('track', $asset->uuid))) }}">
         <p class="text-xs text-slate-400 mt-3">Pemindaian QR memerlukan login dan hak akses.</p>
-        <form method="post" action="{{ route('assets.labels') }}" target="_blank" class="mt-4">@csrf<input type="hidden" name="ids[]" value="{{ $asset->id }}"><button class="btn w-full"><x-icon name="qr" />Cetak stiker</button></form>
+        <form method="post" action="{{ route('assets.labels') }}" target="_blank" class="mt-4">@csrf<input type="hidden" name="ids[]" value="{{ $asset->id }}"><button class="btn w-full"><x-icon name="qr" />{{ 'Cetak stiker · 7 × 4 cm' }}</button></form>
     </div>
 </div>
 <section class="panel asset-history-panel" aria-labelledby="asset-history-title">

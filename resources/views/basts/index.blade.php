@@ -52,8 +52,7 @@
             <form id="bast-bulk-form" method="post" action="{{ route('basts.bulk-delete') }}">@csrf<input type="hidden"
                     name="list_type" value="{{ $type }}">
                 <div class="dark-bulk-actions flex flex-wrap gap-3 items-center"><button type="button"
-                        class="btn bast-danger" id="bast-bulk-open" data-bast-open="bast-bulk-dialog" disabled>Hapus
-                        terpilih</button><span id="bast-selected-count" aria-live="polite">0 BAST dipilih</span><span
+                        class="btn bast-danger" id="bast-bulk-open" data-bast-open="bast-bulk-dialog" disabled>{{ 'Hapus terpilih' }}</button><span id="bast-selected-count" aria-live="polite">0 BAST dipilih</span><span
                         class="text-xs text-slate-500">Pilihan berlaku pada halaman ini.</span></div>
         @endif
         <div class="overflow-auto">

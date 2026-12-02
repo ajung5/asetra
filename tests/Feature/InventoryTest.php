@@ -92,7 +92,7 @@ class InventoryTest extends TestCase
         }$this->get(route('assets.show', $a))->assertOk();
         $this->get(route('assets.edit', $a))->assertOk();
         $this->get(route('basts.create', $a))->assertOk();
-        $this->post(route('assets.labels'), ['ids' => [$a->id]])->assertOk()->assertSee('50mm', false);
+        $this->post(route('assets.labels'), ['ids' => [$a->id]])->assertOk()->assertSee('70mm', false);
         foreach (AssetController::FIELDS as $field) {
             $this->get(route('assets.index', ['sort' => $field, 'dir' => 'asc', 'per_page' => 25]))->assertOk();
         }$this->get(route('assets.index', ['q' => 'no-match']))->assertSee('Tidak ada aset sesuai filter.');

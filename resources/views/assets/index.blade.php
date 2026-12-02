@@ -77,7 +77,7 @@
                 </table>
             </div>
             <div class="p-4 flex flex-wrap items-center gap-3"><button class="btn" type="submit"
-                    id="print-selected-assets"><x-icon name="qr" />Cetak stiker terpilih · 5 × 3 cm</button><span
+                    id="print-selected-assets"><x-icon name="qr" />{{ 'Cetak stiker terpilih · 7 × 4 cm' }}</button><span
                     id="selected-asset-count" class="text-sm text-slate-500" aria-live="polite">0 aset dipilih</span><span
                     class="text-xs text-slate-500">Pilihan berlaku pada halaman ini (maks. 100 aset).</span></div>
         </form>

@@ -1,0 +1,10 @@
+# Asetra: do not run a generic formatter on PHP/Blade templates.
+# Use a reviewed PHP-specific tool separately. Keep generated output untouched.
+**/*.php
+/vendor/
+/node_modules/
+/storage/
+/bootstrap/cache/
+/public/build/
+/public/css/app.css
+.env*

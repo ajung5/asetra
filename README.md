@@ -1,4 +1,4 @@
-# Asetra v1.8.3
+# Asetra v1.8.7
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -73,7 +73,7 @@ Scope OPD dan fungsi diperiksa pada server. Data lintas OPD, QR, ekspor, cetak m
 
 ## Stiker QR
 
-Di daftar, pilih maksimal 100 aset lalu Cetak stiker. Ukuran CSS adalah 50 × 30 mm, A4 tiga kolom. Pilih skala 100%/Actual size, nonaktifkan header/footer browser. Jangan Fit to page. Uji hasil fisik printer sebelum produksi massal.
+Di daftar, pilih maksimal 100 aset lalu Cetak stiker. Ukuran CSS adalah 70 × 40 mm, A4 dua kolom (12 kartu per halaman). Pilih skala 100%/Actual size, nonaktifkan header/footer browser. Jangan Fit to page. Uji hasil fisik printer sebelum produksi massal.
 
 QR berisi URL `/track/{uuid}` yang memerlukan login dan otorisasi. Set `APP_URL` ke URL HTTPS permanen sebelum mencetak stiker; URL localhost tidak dapat dipakai memindai dari ponsel lain. Mengganti domain dapat membuat stiker lama perlu dicetak ulang. Jangan mengubah UUID aset.
 
@@ -111,7 +111,7 @@ Meliputi alur dua persetujuan/return (tiga untuk BAST lama), snapshot tetap, PDF
 - `app/Services/BastWorkflow.php`: transaksi BAST dan pergantian pengguna.
 - `app/Services/Access.php`: pembatasan OPD dan fungsi.
 - `resources/views/basts/pdf.blade.php`: format dokumen.
-- `resources/views/assets/labels.blade.php`: label 5 × 3 cm.
+- `resources/views/assets/labels.blade.php`: kartu inventaris 7 × 4 cm.
 - `config/asetra.php`: versi aplikasi, captcha, nama pemerintah.
 - `database/migrations`: struktur data, foreign key, unique pending asset.
 - `public/images/subang.jpg`: lambang diambil dari PDF referensi pengguna, hanya untuk kop instansi tersebut.
@@ -317,3 +317,13 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Two-column login: official existing Kabupaten Subang crest, local abstract inventory/QR/network SVG background, right-side login. Both math CAPTCHA and existing Cloudflare Turnstile (dark theme) remain functional, with original authentication endpoint and CSRF fields. At mobile widths the columns stack. No external photography or new font is bundled.
 - The standalone asset-detail iframe opts into the same dark CSS; the generated BAST PDF and printable QR label Blade templates are not changed. The displayed version footer follows config(asetra.version). RBAC, workflow, signed-document bytes, asset lifecycle, and Excel import format are preserved.
 - Run vendor/bin/phpunit with the committed phpunit.xml; new DarkUiTest covers login markup/CAPTCHA, data scoping, chart metrics, transaction search and CSV. Use the existing database (the prior v1.7.0/v1.7.1 migrations must already have been applied).
+## v1.8.7 — Kartu inventaris resmi 7 × 4 cm
+
+- Desain cetak stiker diubah menjadi kartu inventaris bergaya BAST ukuran tetap 70 × 40 mm (7 × 4 cm), dengan gaya kop surat seperti BAST: lambang Subang, teks Pemerintah Kabupaten Subang dan OPD pemilik sesuai data aset, lalu satu garis pemisah (single line).
+- Setelah kop ditambahkan judul tengah: "KARTU INVENTARIS BARANG MILIK DAERAH".
+- Isi identitas dibatasi pada elemen inti yang proporsional dan mudah dibaca: Kode, Nama, Type, SN, dan Tahun (empat digit). Titik dua dibuat sejajar memakai tiga kolom eksplisit agar rapi.
+- QR tracking tetap dipertahankan pada sisi kanan agar identitas fisik dan pelacakan sistem tetap menyatu.
+- Format halaman A4 memakai dua kolom × enam baris (12 kartu per halaman). JavaScript lokal memeriksa overflow sebelum mengizinkan cetak.
+- Caption tombol "Hapus terpilih" dan "Unduh template Excel" dipaksa dalam satu ekspresi Blade agar tidak pecah oleh formatter dan tetap lolos pengujian regresi.
+
+- Perlindungan formatter v1.8.5 tetap berlaku; PHP dan Blade dikecualikan dari Prettier. Pengaturan VS Code yang sudah ada tidak ditimpa. QR tetap memakai URL tracking asli; ID inventaris dicetak di bawah QR, berbeda dari kode barang.
