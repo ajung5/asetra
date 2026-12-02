@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="850" viewBox="0 0 920 850" fill="none">
+ <defs>
+  <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M44 0H0V44" stroke="#7785d3" stroke-opacity=".13" stroke-width="1"/></pattern>
+  <radialGradient id="glow"><stop stop-color="#6266d8" stop-opacity=".32"/><stop offset="1" stop-color="#6266d8" stop-opacity="0"/></radialGradient>
+  <linearGradient id="wire" x1="100" y1="100" x2="840" y2="740" gradientUnits="userSpaceOnUse"><stop stop-color="#9ca5ff" stop-opacity=".24"/><stop offset="1" stop-color="#53d2b0" stop-opacity=".56"/></linearGradient>
+ </defs>
+ <rect width="920" height="850" fill="url(#grid)"/>
+ <ellipse cx="690" cy="525" rx="320" ry="330" fill="url(#glow)"/>
+ <g stroke="url(#wire)" stroke-width="1.5">
+  <path d="M530 285 720 395 720 615 530 725 340 615 340 395Z M340 395l190 110 190-110M530 505v220"/>
+  <path d="M530 285V210l150-85h130M720 395l116-67v-66M720 615l116 67h84M530 725v125M340 615l-140 81H90M340 395l-140-81H70" stroke-dasharray="6 8"/>
+  <path d="M530 326l154 89v178l-154 89-154-89V415Z M376 415l154 89 154-89M530 504v178" stroke-opacity=".65"/>
+  <path d="M530 368l118 68v135l-118 68-118-68V436Z M412 436l118 68 118-68M530 504v135" stroke-opacity=".4"/>
+ </g>
+ <g fill="#1b2944" stroke="#939aff" stroke-opacity=".58" stroke-width="1.5">
+  <rect x="768" y="82" width="92" height="92" rx="16"/><rect x="790" y="222" width="92" height="92" rx="16"/><rect x="790" y="636" width="92" height="92" rx="16"/><rect x="150" y="650" width="92" height="92" rx="16"/><rect x="154" y="268" width="92" height="92" rx="16"/>
+ </g>
+ <g stroke="#a4aefe" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".75">
+  <path d="M789 107h18v18h-18zM821 107h18v18h-18zM789 139h18v18h-18zM821 139h8v8h10v10h-18v-18"/>
+  <path d="M812 247h47v29h-47zM835 276v12m-16 0h32"/>
+  <path d="M812 657h47v18h-47zM812 687h47v18h-47zM820 666h3m-3 30h3"/>
+  <path d="M178 673h28l10 10v34h-38zM206 673v10h10m-30 12h22m-22 10h16"/>
+  <path d="M177 292l23-12 23 12-23 12-23-12zm0 0v26l23 13 23-13v-26m-23 12v27"/>
+ </g>
+ <g fill="#61d7b7"><circle cx="530" cy="285" r="4"/><circle cx="720" cy="395" r="4"/><circle cx="720" cy="615" r="4"/><circle cx="530" cy="725" r="4"/><circle cx="340" cy="615" r="4"/><circle cx="340" cy="395" r="4"/></g>
+</svg>

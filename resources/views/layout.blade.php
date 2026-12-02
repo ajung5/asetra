@@ -1,63 +1,78 @@
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Asetra • Manajemen Aset</title>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ config('asetra.version') }}">
+    <link rel="stylesheet" href="{{ asset('css/asetra-dark.css') }}?v={{ config('asetra.version') }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 </head>
-
-<body class="bg-slate-50 text-slate-700">
-    <div class="lg:flex min-h-screen">
-        <aside class="bg-white border-r p-6 lg:w-60 lg:fixed lg:inset-y-0"><a href="/"
-                class="brand text-3xl font-bold text-emerald-900"><span class="brand-mark"><x-icon
-                        name="box" /></span>asetra.</a>
-            <p class="text-xs text-slate-400 mt-1 mb-8">MANAJEMEN ASET OPD</p>
-            <nav class="flex flex-wrap lg:flex-col gap-2"><a class="nav" href="{{ route('assets.index') }}"><x-icon
-                        name="grid" /><span>Inventaris & dashboard</span></a><a class="nav"
-                    href="{{ route('basts.index') }}"><x-icon name="file" /><span>Serah Terima</span></a>
-                <a class="nav" href="{{ route('basts.returns') }}"><x-icon name="file" /><span>Pengembalian</span></a>
-                @if (auth()->user()->admin())
-                    <span class="text-xs text-slate-400 mt-4">MASTER DATA</span><a
-                        class="nav {{ request()->routeIs('admin.users.*') || (request()->routeIs('imports.*') && request()->route('kind') === 'users') ? 'bg-emerald-50 text-emerald-800' : '' }}"
-                        href="{{ route('admin.users.index') }}"><x-icon name="users" /><span>Pengguna</span></a><a
-                        class="nav {{ request()->routeIs('admin.opds.*') || (request()->routeIs('imports.*') && request()->route('kind') === 'opds') ? 'bg-emerald-50 text-emerald-800' : '' }}"
-                        href="{{ route('admin.opds.index') }}"><x-icon name="building" /><span>OPD</span></a><a
-                        class="nav {{ request()->routeIs('admin') ? 'bg-emerald-50 text-emerald-800' : '' }}"
-                        href="{{ route('admin') }}"><x-icon name="history" /><span>Audit log</span></a>
-                @endif
-                <a class="nav" href="{{ route('profile') }}">
-                    <x-icon name="shield" /><span>Profil & kata sandi</span></a>
-            </nav>
-            <div class="mt-8 text-xs">{{ auth()->user()->name }}<p class="text-slate-400 mt-2">
-                    {{ auth()->user()->role }} · {{ implode(', ', auth()->user()->functions ?? []) }}</p>
-                <form method="post" action="{{ route('logout') }}" class="mt-4">@csrf<button class="btn"><x-icon
-                            name="logout" />Keluar</button></form>
+@php
+    $actor = auth()->user();
+    $transactionType = $type ?? ($bast->type ?? (($asset->holder_id ?? null) ? 'return' : 'handover'));
+    $isTransaction = request()->routeIs('basts.*');
+    if (request()->routeIs('basts.returns')) $transactionType = 'return';
+    if (request()->routeIs('basts.index')) $transactionType = 'handover';
+    $menu = $isTransaction ? ($transactionType === 'return' ? 'returns' : 'handover') : 'inventory';
+    if (request()->routeIs('admin.users.*') || (request()->routeIs('imports.*') && request()->route('kind') === 'users')) $menu = 'users';
+    if (request()->routeIs('admin.opds.*') || (request()->routeIs('imports.*') && request()->route('kind') === 'opds')) $menu = 'opds';
+    if (request()->routeIs('admin')) $menu = 'audit';
+    if (request()->routeIs('profile')) $menu = 'profile';
+    $menuLabels = ['inventory'=>'Inventaris & Dashboard','handover'=>'Serah Terima','returns'=>'Pengembalian','users'=>'Pengguna','opds'=>'OPD','audit'=>'Audit log','profile'=>'Profil & kata sandi'];
+    $initials = collect(preg_split('/\s+/u', trim($actor->name), -1, PREG_SPLIT_NO_EMPTY))->take(2)->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))->implode('');
+@endphp
+<body class="asetra-dark" data-theme="dark">
+    <a class="dark-skip" href="#workspace-main">Lewati ke konten</a>
+    <div class="dark-shell">
+        <aside class="dark-sidebar" id="asetra-sidebar">
+            <div class="dark-brand-row">
+                <a href="{{ route('assets.index') }}" class="brand dark-brand"><span class="brand-mark"><x-icon name="box" /></span><span><strong>asetra.</strong><small>MANAJEMEN ASET OPD</small></span></a>
+                <button type="button" id="asetra-nav-toggle" class="btn dark-nav-toggle" aria-controls="asetra-nav-content" aria-expanded="true" hidden>Menu <span aria-hidden="true">☰</span></button>
+            </div>
+            <div class="dark-nav-content" id="asetra-nav-content">
+                <nav aria-label="Navigasi utama" class="dark-nav">
+                    <p class="dark-nav-title">Workspace</p>
+                    <a class="nav {{ $menu === 'inventory' ? 'active' : '' }}" @if($menu === 'inventory') aria-current="page" @endif href="{{ route('assets.index') }}"><x-icon name="grid" /><span>Inventaris & Dashboard</span></a>
+                    <a class="nav {{ $menu === 'handover' ? 'active' : '' }}" @if($menu === 'handover') aria-current="page" @endif href="{{ route('basts.index') }}"><x-icon name="external" /><span>Serah Terima</span></a>
+                    <a class="nav {{ $menu === 'returns' ? 'active' : '' }}" @if($menu === 'returns') aria-current="page" @endif href="{{ route('basts.returns') }}"><x-icon name="arrow-left" /><span>Pengembalian</span></a>
+                    @if($actor->admin())
+                        <p class="dark-nav-title">Master data</p>
+                        <a class="nav {{ $menu === 'users' ? 'active' : '' }}" @if($menu === 'users') aria-current="page" @endif href="{{ route('admin.users.index') }}"><x-icon name="users" /><span>Pengguna</span></a>
+                        <a class="nav {{ $menu === 'opds' ? 'active' : '' }}" @if($menu === 'opds') aria-current="page" @endif href="{{ route('admin.opds.index') }}"><x-icon name="building" /><span>OPD</span></a>
+                        <a class="nav {{ $menu === 'audit' ? 'active' : '' }}" @if($menu === 'audit') aria-current="page" @endif href="{{ route('admin') }}"><x-icon name="history" /><span>Audit log</span></a>
+                    @endif
+                    <p class="dark-nav-title">Akun</p>
+                    <a class="nav {{ $menu === 'profile' ? 'active' : '' }}" @if($menu === 'profile') aria-current="page" @endif href="{{ route('profile') }}"><x-icon name="shield" /><span>Profil & kata sandi</span></a>
+                </nav>
+                <div class="dark-workspace">
+                    <strong>{{ $actor->opd?->name ?? 'Seluruh OPD' }}</strong>
+                    <span>Pemerintah Kabupaten Subang</span>
+                    <small>Asetra v{{ config('asetra.version') }}</small>
+                    <form method="post" action="{{ route('logout') }}" class="mt-3">@csrf<button class="btn w-full"><x-icon name="logout" />Keluar</button></form>
+                </div>
             </div>
         </aside>
-        <div class="flex-1 lg:ml-60 min-w-0">
-            <header class="bg-white border-b px-8 py-5 text-sm">{{ auth()->user()->opd?->name ?? 'Seluruh OPD' }} <span
-                    class="float-right text-slate-400">Inventaris yang terhubung</span></header>
-            <main class="p-5 md:p-8 max-w-screen-2xl mx-auto">
-                @if (session('success'))
-                    <div role="status" class="bg-emerald-100 p-4 rounded-xl mb-5">{{ session('success') }}</div>
-                    @endif @if ($errors->any())
-                        <div role="alert" class="bg-red-50 text-red-700 p-4 rounded-xl mb-5">
-                            <ul>
-                                @foreach ($errors->all() as $error)
-                                    <li>{{ $error }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif @yield('content')<footer
-                        class="border-t mt-10 pt-5 text-xs text-slate-400 flex justify-between"><span>©
-                            {{ date('Y') }} Asetra • Manajemen Aset
-                            OPD</span><span>v{{ config('asetra.version') }}</span></footer>
+        <div class="dark-main">
+            <header class="dark-header">
+                <div class="dark-crumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>{{ $menuLabels[$menu] }}</strong></div>
+                <a class="dark-profile" href="{{ route('profile') }}" aria-label="Profil akun {{ $actor->name }}">
+                    <span class="dark-avatar" aria-hidden="true">{{ $initials ?: 'A' }}</span>
+                    <span class="dark-profile-text"><strong>{{ $actor->name }}</strong><small>{{ $actor->admin() ? 'Admin aplikasi' : ($actor->functions ? implode(', ', $actor->functions) : 'Pengguna') }}</small></span>
+                </a>
+            </header>
+            <main class="dark-content" id="workspace-main">
+                @if(session('success'))
+                    <div role="status" class="dark-alert dark-alert-success mb-5">{{ session('success') }}</div>
+                @endif
+                @if($errors->any())
+                    <div role="alert" class="dark-alert dark-alert-error mb-5"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+                @endif
+                @yield('content')
+                <footer class="dark-footer"><span>© {{ date('Y') }} Asetra • Manajemen Aset OPD</span><span>Pemerintah Kabupaten Subang · v{{ config('asetra.version') }}</span></footer>
             </main>
         </div>
     </div>
+    <script src="{{ asset('js/asetra-dark.js') }}?v={{ config('asetra.version') }}" defer></script>
 </body>
-
 </html>

@@ -16,7 +16,8 @@ final class BastReport {
             'from' => 'nullable|date_format:Y-m-d',
             'to' => ['nullable', 'date_format:Y-m-d', ...$request->filled('from') ? ['after_or_equal:from'] : []],
             'status' => 'nullable|in:pending,completed,cancelled',
-            'document' => 'nullable|in:signed,missing'
+            'document' => 'nullable|in:signed,missing',
+            'q' => 'nullable|string|max:150'
         ]);
     }
 
@@ -35,6 +36,15 @@ final class BastReport {
                     $inner->orWhereIn('snapshot->asset->opd_id', $scope);
                 }
             });
+        }
+        // Group all search alternatives under the existing actor/type scope.
+        if (isset($filters['q']) && trim($filters['q']) !== '') {
+            $term = '%' . trim($filters['q']) . '%';
+            $q->where(fn ($search) => $search->where('number', 'like', $term)
+                ->orWhere('snapshot->asset->name', 'like', $term)
+                ->orWhere('snapshot->asset->inventory_id', 'like', $term)
+                ->orWhere('snapshot->opd->name', 'like', $term)
+                ->orWhere('snapshot->holder_opd->name', 'like', $term));
         }
         if (!empty($filters['from'])) {
             $q->whereDate('occurred_at', '>=', $filters['from']);

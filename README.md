@@ -1,4 +1,4 @@
-# Asetra v1.7.1
+# Asetra v1.8.3
 
 Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -307,3 +307,13 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Arsip PDF TTE atau scan tanda tangan basah baru dapat diunggah setelah status completed dan seluruh slot persetujuan (termasuk tiga pihak legacy) benar-benar tercatat. Admin, pengelola OPD pemilik snapshot, atau penandatangan aktif dapat mengunggah. Satu foto JPG/PNG opsional dapat ditambahkan bersama PDF atau sesudahnya. File asli tidak dikonversi, disimpan privat di database (base64, maksimal 2 MB per file), hash SHA-256 diperiksa saat unduh. Unduh memerlukan akses ke BAST yang bersangkutan, dengan attachment/no-store/nosniff.
 - Tidak ada validasi kriptografis TTE, pencocokan otomatis isi/nomor dokumen, atau pemindaian antivirus. Pengunggah wajib memastikan dokumen benar dan lengkap. Arsip bersifat immutable melalui UI: tidak ada overwrite/delete; koreksi arsip memerlukan prosedur terkontrol yang belum disediakan. Upload tidak mengubah workflow, holder, atau snapshot BAST. PDF sistem tetap terpisah dan bukan PDF yang telah ditandatangani.
 - BAST dengan arsip dilindungi dari delete/bulk/reset/purge demo. Simpan backup DB aman; sesuaikan upload_max_filesize, post_max_size dan kapasitas DB. Migration additive `2026_12_02_000002_create_bast_evidence` diperlukan sebelum aplikasi digunakan; rollback skema menolak jika arsip sudah ada. Jangan menggunakan migrate:fresh.
+
+## v1.8.3 — Dark Enterprise UI / Blade and whitespace regression fix
+
+- Replacement installer for v1.7.1 after failed v1.8.0/v1.8.1/v1.8.2 installations. Normalize all prose clause presence and absence assertions, including the line-wrapped TGR clause. Preserve PDF source and all rendering/geometry checks; normalize whitespace only for formatting-sensitive CSS and BMD clause assertions in existing tests. Render the paginator range as a single escaped expression. Use block-form PHP consistently in the shared transaction chart, with regression coverage for compiled Blade PHP syntax and single/dual-series rendering.
+
+- UI dark default follows the approved standalone preview: midnight navy (#10141f), indigo (#818cf8), compact sidebar and header, semantic status pills, mobile navigation, tables, pagination, forms, dialogs, upload controls, and tag input. Uses existing Blade/Tailwind 3.4.17 and a scoped local CSS stylesheet. No CDN, npm rebuild or database migration is required for this release.
+- Dashboard KPI and donut use real scoped operational asset data; a 12-month bar chart counts completed handover/return transactions by occurred_at with the existing BastReport access scope. Both transaction pages preserve period/status/document filters, add grouped number/asset/OPD search, display actual monthly bars and archive donut, and export the same filtered data. The dashboard overview itself is not restricted by the table filters, just by authorization.
+- Two-column login: official existing Kabupaten Subang crest, local abstract inventory/QR/network SVG background, right-side login. Both math CAPTCHA and existing Cloudflare Turnstile (dark theme) remain functional, with original authentication endpoint and CSRF fields. At mobile widths the columns stack. No external photography or new font is bundled.
+- The standalone asset-detail iframe opts into the same dark CSS; the generated BAST PDF and printable QR label Blade templates are not changed. The displayed version footer follows config(asetra.version). RBAC, workflow, signed-document bytes, asset lifecycle, and Excel import format are preserved.
+- Run vendor/bin/phpunit with the committed phpunit.xml; new DarkUiTest covers login markup/CAPTCHA, data scoping, chart metrics, transaction search and CSV. Use the existing database (the prior v1.7.0/v1.7.1 migrations must already have been applied).

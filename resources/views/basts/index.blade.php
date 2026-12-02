@@ -2,15 +2,18 @@
 @section('content')
     <link rel="stylesheet" href="{{ asset('css/bast-management.css') }}?v={{ config('asetra.version') }}">
     @php($admin = auth()->user()->admin())
-    <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
-        <div><h1>{{ $type === 'return' ? 'Pengembalian' : 'Serah Terima' }}</h1><p class="text-slate-500">Buat transaksi melalui halaman detail aset. Laporan dihitung berdasarkan tanggal kejadian dan hak akses.</p></div>
+    <div class="dark-hero">
+        <div><p class="dark-eyebrow">Asetra / {{ $type === 'return' ? 'Pengembalian' : 'Serah Terima' }}</p><h1>{{ $type === 'return' ? 'Pengembalian aset' : 'Serah terima aset' }}</h1><p>Pantau persetujuan transaksi dan kelengkapan dokumen bertanda tangan. Buat transaksi melalui detail aset.</p></div>
+        <a class="btn" href="{{ route('basts.report', ['type'=>$type, ...$filters]) }}"><x-icon name="download" />Ekspor laporan CSV</a>
         @if($canReset && $type === 'handover')
             <button type="button" class="btn bast-danger" data-bast-open="bast-reset-dialog">Reset seluruh BAST</button>
         @endif
     </div>
     @include('basts.report')
-    <section class="panel">
-        <form method="get" class="flex flex-wrap items-end gap-3 mb-4">
+    <section class="panel dark-list-panel">
+        <div class="dark-table-head"><div><h2>Daftar {{ $type === 'return' ? 'pengembalian' : 'serah terima' }}</h2><p>Kelola transaksi dan dokumen pendukung.</p></div></div>
+        <form method="get" class="dark-filter dark-report-filter flex flex-wrap items-end gap-3">
+            <label>Pencarian<input type="search" name="q" maxlength="150" placeholder="Cari nomor, aset, OPD..." value="{{ $filters['q'] ?? '' }}"></label>
             <label>Dari tanggal<input type="date" name="from" value="{{ $filters['from'] ?? '' }}"></label>
             <label>Sampai tanggal<input type="date" name="to" value="{{ $filters['to'] ?? '' }}"></label>
             <label>Status<select name="status"><option value="">Semua status</option>@foreach(App\Services\BastReport::STATUS as $value => $label)<option value="{{ $value }}" @selected(($filters['status'] ?? '') === $value)>{{ $label }}</option>@endforeach</select></label>
@@ -20,13 +23,13 @@
         </form>
         @if($admin)
             <form id="bast-bulk-form" method="post" action="{{ route('basts.bulk-delete') }}">@csrf<input type="hidden" name="list_type" value="{{ $type }}">
-                <div class="flex flex-wrap gap-3 items-center mb-4"><button type="button" class="btn bast-danger" id="bast-bulk-open" data-bast-open="bast-bulk-dialog" disabled>Hapus terpilih</button><span id="bast-selected-count" aria-live="polite">0 BAST dipilih</span><span class="text-xs text-slate-500">Pilihan berlaku pada halaman ini.</span></div>
+                <div class="dark-bulk-actions flex flex-wrap gap-3 items-center"><button type="button" class="btn bast-danger" id="bast-bulk-open" data-bast-open="bast-bulk-dialog" disabled>Hapus terpilih</button><span id="bast-selected-count" aria-live="polite">0 BAST dipilih</span><span class="text-xs text-slate-500">Pilihan berlaku pada halaman ini.</span></div>
         @endif
         <div class="overflow-auto">
             <table class="w-full bast-list">
                 <thead><tr>
                     @if($admin)<th><input id="bast-select-all" type="checkbox" class="!w-auto" aria-label="Pilih semua BAST pada halaman ini" @disabled($basts->getCollection()->every(fn ($b) => $b->signed_document_exists))></th>@endif
-                    <th>Nomor</th><th>Jenis</th><th>Aset</th><th>Tanggal</th><th>Status</th><th>Persetujuan</th><th>Arsip dokumen</th><th>Aksi</th>
+                    <th>Nomor</th><th>Jenis</th><th>Aset</th><th>OPD pengguna</th><th>Tanggal</th><th>Status</th><th>Persetujuan</th><th>Arsip dokumen</th><th>Aksi</th>
                 </tr></thead>
                 <tbody>
                     @forelse($basts as $b)
@@ -35,13 +38,14 @@
                             <td><a class="text-emerald-700" href="{{ route('basts.show', $b) }}">{{ $b->number }}</a></td>
                             <td>{{ $b->type === 'return' ? 'Pengembalian' : 'Serah terima' }}</td>
                             <td>{{ $b->snapshot['asset']['name'] }}</td>
+                            <td>{{ $b->snapshot['holder_opd']['name'] ?? $b->snapshot['opd']['name'] ?? '—' }}</td>
                             <td class="bast-date">{{ $b->occurred_at->format('d-m-Y') }}</td>
-                            <td>{{ App\Services\BastReport::STATUS[$b->status] ?? $b->status }}</td>
+                            <td><span class="dark-pill {{ $b->status === 'completed' ? 'green' : ($b->status === 'pending' ? 'amber' : ($b->status === 'cancelled' ? 'red' : 'grey')) }}">{{ App\Services\BastReport::STATUS[$b->status] ?? $b->status }}</span></td>
                             <td>{{ $b->approvalCount() }}/{{ count($b->signerSlots()) }}</td>
-                            <td>@if($b->signed_document_exists)<span class="text-emerald-700">Dokumen sudah diunggah</span>@elseif($b->status === 'completed')<span class="text-slate-500">Belum diunggah</span>@else<span class="text-slate-400">Belum selesai</span>@endif</td>
+                            <td>@if($b->signed_document_exists)<span class="dark-pill green">Dokumen sudah diunggah</span>@elseif($b->status === 'completed')<span class="dark-pill amber">Belum diunggah</span>@else<span class="dark-pill grey">Belum selesai</span>@endif</td>
                             <td><div class="flex flex-wrap gap-2"><a class="btn" href="{{ route('basts.show', $b) }}">Detail</a>@if($admin && !$b->signed_document_exists)<button type="button" class="btn bast-danger" data-bast-single="{{ $b->id }}" aria-label="Hapus BAST {{ $b->number }}">Hapus</button>@endif</div></td>
                         </tr>
-                    @empty<tr><td colspan="{{ $admin ? 9 : 8 }}">Belum ada BAST.</td></tr>@endforelse
+                    @empty<tr><td colspan="{{ $admin ? 10 : 9 }}">Belum ada BAST.</td></tr>@endforelse
                 </tbody>
             </table>
         </div>
@@ -49,7 +53,7 @@
             @include('basts.delete-dialog', ['dialogId' => 'bast-bulk-dialog', 'dialogTitle' => 'Hapus BAST terpilih', 'phrase' => 'HAPUS BAST', 'message' => 'Dokumen terpilih dan riwayat terkait akan dihapus permanen. Status aset dihitung ulang. Transaksi selesai yang memiliki transaksi lanjutan akan ditolak jika rangkaian terakhir tidak dipilih lengkap.'])
             </form>
         @endif
-        <div class="mt-6">{{ $basts->links() }}</div>
+        <div class="dark-pagination">@include('admin.pagination', ['records'=>$basts])</div>
     </section>
     @if($canReset && $type === 'handover')
         <form method="post" action="{{ route('basts.reset') }}">@csrf

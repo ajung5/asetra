@@ -131,7 +131,7 @@ class BastPdfGeometryTest extends TestCase
             $this->assertSame(1, substr_count($html, '<table class="accessory-columns">'));
             $this->assertStringContainsString('Kabel 1,5 m', $html);
             $this->assertStringContainsString('text-indent: 12.7mm;', $html);
-            $this->assertStringContainsString('p { margin: 0 0 1.5pt;', $html);
+            $this->assertStringContainsString('p { margin: 0 0 1.5pt;', preg_replace('/[ \t\r\n\f]+/', ' ', $html));
             $this->assertStringNotContainsString('Persetujuan akun bukan', $html);
             $this->assertStringContainsString('Dokumen '.$bast->uuid, $html);
             $this->assertSame($text, $bast->snapshot['asset']['accessories']);
@@ -210,13 +210,13 @@ class BastPdfGeometryTest extends TestCase
         $returned = $this->specimen('return');
         $html = view('basts.pdf', ['bast' => $handover])->render();
         $returnHtml = view('basts.pdf', ['bast' => $returned])->render();
-        $this->assertStringContainsString('Dengan ketentuan sebagai berikut :', $html);
+        $this->assertStringContainsString('Dengan ketentuan sebagai berikut :', preg_replace('/[ \t\r\n\f]+/', ' ', $html));
         $this->assertStringContainsString('<strong>tidak diperbolehkan</strong>', $html);
-        $this->assertStringContainsString('pemeliharaan kehilangan atas Barang Inventaris/BMD', $html);
-        $this->assertStringContainsString('Tuntutan Ganti Rugi (TGR)', $html);
-        $this->assertStringContainsString('Dinas Komunikasi dan Informatika melalui petugas Pengurus Barang.', $html);
-        $this->assertStringNotContainsString('Dengan ketentuan sebagai berikut :', $returnHtml);
-        $this->assertStringNotContainsString('Tuntutan Ganti Rugi (TGR)', $returnHtml);
+        $this->assertStringContainsString('pemeliharaan kehilangan atas Barang Inventaris/BMD', preg_replace('/[ \t\r\n\f]+/', ' ', $html));
+        $this->assertStringContainsString('Tuntutan Ganti Rugi (TGR)', preg_replace('/[ \t\r\n\f]+/', ' ', $html));
+        $this->assertStringContainsString('Dinas Komunikasi dan Informatika melalui petugas Pengurus Barang.', preg_replace('/[ \t\r\n\f]+/', ' ', $html));
+        $this->assertStringNotContainsString('Dengan ketentuan sebagai berikut :', preg_replace('/[ \t\r\n\f]+/', ' ', $returnHtml));
+        $this->assertStringNotContainsString('Tuntutan Ganti Rugi (TGR)', preg_replace('/[ \t\r\n\f]+/', ' ', $returnHtml));
         $this->assertStringNotContainsString('class="loan-terms"', $returnHtml);
         $previous = strpos($html, 'data-layout="goods-10"');
         $this->assertNotFalse($previous);

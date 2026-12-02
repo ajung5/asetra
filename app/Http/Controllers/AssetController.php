@@ -10,6 +10,7 @@ use App\Models\Opd;
 use App\Models\User;
 use App\Services\Access;
 use App\Services\AssetLifecycle;
+use App\Services\InventoryDashboard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -99,14 +100,16 @@ class AssetController extends Controller {
     public function index(Request $r) {
         $per = in_array($r->integer('per_page'), [10, 25, 50, 100]) ? $r->integer('per_page') : 10;
 
+        $dashboard = InventoryDashboard::metrics($r->user());
         return view('assets.index', [
+            'dashboard' => $dashboard,
             'assets' => $this->query($r)->paginate($per)->withQueryString(),
             'fields' => ['inventory_id', 'name', 'opd_id', 'holder_id', 'condition'],
-            'total' => Access::assets($r->user())->operational()->count(),
+            'total' => $dashboard['total'],
             'inactiveTotal' => Access::assets($r->user())
                 ->where(fn($q) => $q->where('lifecycle_state', '!=', 'active')->orWhere('archived', true))
                 ->count(),
-            'value' => Access::assets($r->user())->operational()->sum('price')
+            'value' => $dashboard['value']
         ]);
     }
 

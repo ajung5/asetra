@@ -1,6 +1,5 @@
 <div class="border-t p-5 flex flex-wrap justify-between items-center gap-3">
-    <span class="text-sm text-slate-500">{{ $records->firstItem() ?? 0 }}–{{ $records->lastItem() ?? 0 }} dari
-        {{ $records->total() }}</span>
+    <span class="text-sm text-slate-500">{{ ($records->firstItem() ?? 0) . '–' . ($records->lastItem() ?? 0) . ' dari ' . $records->total() }}</span>
     <nav aria-label="Paginasi tabel" class="flex flex-wrap gap-2 items-center">
         @if ($records->onFirstPage())
         <span class="btn text-slate-400" aria-disabled="true">Prev</span>@else<a class="btn"

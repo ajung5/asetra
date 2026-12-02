@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => '1.7.1',
+    'version' => '1.8.3',
     'government' => 'PEMERINTAH DAERAH KABUPATEN SUBANG',
     'captcha' => env('CAPTCHA_DRIVER', 'math'),
     'turnstile_site' => env('TURNSTILE_SITE_KEY'),

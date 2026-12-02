@@ -1,8 +1,8 @@
 @extends('layout') @section('content')
-    <div class="flex flex-wrap justify-between gap-4 mb-6">
+    <div class="dark-hero">
         <div>
-            <h1>Setiap aset, tercatat dengan baik.</h1>
-            <p class="text-slate-400">Inventaris, pengguna, dan pengadaan dalam satu tempat.</p>
+            <p class="dark-eyebrow">Asetra / Inventaris</p><h1>Inventaris aset</h1>
+            <p class="text-slate-400">Kelola inventaris, penggunaan, dan siklus hidup aset dalam satu ruang kerja.</p>
         </div>
         @if (auth()->user()->admin() || auth()->user()->hasFunction('manager'))
             <div class="flex flex-wrap gap-2 items-center"><a class="btn h-fit"
@@ -11,22 +11,10 @@
             </div>
         @endif
     </div>
-    <div class="grid md:grid-cols-3 gap-4 mb-6">
-        <div class="panel">
-            <p class="stat-label"><x-icon name="box" />Aset aktif</p><strong
-                class="text-3xl">{{ $total }}</strong>
-        </div>
-        <div class="panel">
-            <p class="stat-label"><x-icon name="building" />Nilai perolehan aktif</p><strong class="text-2xl">Rp
-                {{ number_format($value, 0, ',', '.') }}</strong>
-        </div>
-        <div class="panel">
-            <p class="stat-label"><x-icon name="history" />Aset nonaktif</p><strong class="text-3xl">{{ $inactiveTotal }}</strong>
-            <p class="text-xs text-slate-500 mt-2">Arsip, koreksi, usulan dan BMD nonaktif</p>
-        </div>
-    </div>
-    <div class="panel !p-0 overflow-hidden">
-        <form class="p-5 flex flex-wrap items-end gap-3"><label class="flex-1 min-w-48">Pencarian<input name="q"
+    @include('assets.dashboard')
+    <div class="panel dark-list-panel">
+        <div class="dark-table-head"><div><h2>Daftar inventaris</h2><p>Telusuri aset berdasarkan status dan lifecycle.</p></div><a class="btn" href="{{ route('assets.export', request()->query()) }}"><x-icon name="download" />CSV</a></div>
+        <form class="dark-filter flex flex-wrap items-end gap-3"><label class="flex-1 min-w-48">Pencarian<input name="q"
                     placeholder="Nama, ID, serial, pengguna" value="{{ request('q') }}"></label><label>Status<select
                     name="status">
                     <option value="">Semua</option>
@@ -49,8 +37,7 @@
                     @endforeach
                 </select>
             </label><button class="btn primary">Terapkan</button><a class="btn"
-                href="{{ route('assets.index') }}">Reset</a><a class="btn"
-                href="{{ route('assets.export', request()->query()) }}"><x-icon name="download" />CSV</a></form>
+                href="{{ route('assets.index') }}">Reset</a></form>
         <form id="asset-label-form" method="post" action="{{ route('assets.labels') }}" target="_blank">@csrf<div
                 class="overflow-auto">
                 <table class="w-full asset-compact">
@@ -94,7 +81,7 @@
                     id="selected-asset-count" class="text-sm text-slate-500" aria-live="polite">0 aset dipilih</span><span
                     class="text-xs text-slate-500">Pilihan berlaku pada halaman ini (maks. 100 aset).</span></div>
         </form>
-        <div class="border-t p-5">{{ $assets->links() }}</div>
+        <div class="dark-pagination">@include('admin.pagination', ['records'=>$assets])</div>
     </div>
     <dialog id="asset-detail-dialog" class="asset-detail-dialog" aria-labelledby="asset-detail-heading">
         <div class="asset-dialog-header"><strong id="asset-detail-heading">Detail aset</strong><button type="button" class="btn" data-close-detail aria-label="Tutup detail aset">Tutup</button></div>
