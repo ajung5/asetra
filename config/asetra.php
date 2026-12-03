@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => '1.10.0',
+    'version' => '1.10.1',
     'tracking_url' => env('ASETRA_TRACKING_URL'),
     'government' => 'PEMERINTAH DAERAH KABUPATEN SUBANG',
     'captcha' => env('CAPTCHA_DRIVER', 'math'),

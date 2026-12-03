@@ -1,4 +1,4 @@
-# Asetra v1.10.0
+# Asetra v1.10.1
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -355,3 +355,9 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Lokal: MAIL_MAILER=log dapat digunakan pada lingkungan privat dengan akun uji; link muncul pada log (rahasia, jangan bagikan). Gunakan APP_URL=http://localhost:8000. Production jangan gunakan log mailer.
 - Kebijakan baru: minimal 12 karakter, huruf besar/kecil, angka, simbol, maksimal 72 byte (batas bcrypt). Akun lama masih dapat login; password baru wajib memenuhi aturan. Impor Excel lama tanpa simbol pada password akan ditolak. Reset dan perubahan password membatalkan token, memutar remember_token dan mencabut sesi database. Setelah deploy dengan driver sesi selain database, bersihkan sesi lama sebelum fitur digunakan.
 - Tabel password_reset_tokens dan sessions sudah tersedia di migration awal. Tidak ada migration baru atau perubahan .env aktual.
+
+## v1.10.1 — Email reset kata sandi custom
+
+- Notifikasi ResetPasswordLink menggunakan template HTML berbasis tabel dan inline CSS serta versi plain text, dengan identitas Pemkab Subang, Asetra dan Diskominfo. Berlaku untuk reset mandiri dan reset yang dikirim admin. Logo Subang yang sudah tersedia disematkan sebagai inline CID, tanpa permintaan gambar ke server eksternal. Identitas tetap terbaca bila email client menyembunyikan gambar.
+- Link tombol dan URL cadangan memakai nilai URL reset yang sama dari PasswordResetService. Masa berlaku mengikuti konfigurasi broker. Tidak ada perubahan token, otorisasi, validasi kata sandi, session, data, konfigurasi SMTP atau .env.
+- PasswordResetEmailTest memakai mailer array tanpa SMTP untuk memeriksa HTML, plain text, URL, penerima dan MIME logo. Pengujian tampilan pada Gmail, Outlook dan webmail tetap diperlukan sebelum produksi.
