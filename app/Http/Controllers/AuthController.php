@@ -56,6 +56,7 @@ class AuthController extends Controller {
             throw ValidationException::withMessages(['email' => 'Email atau kata sandi tidak sesuai.']);
         }
         $r->session()->regenerate();
+        $r->session()->put('asetra.auth_fingerprint', \App\Services\PasswordResetService::fingerprint($r->user()));
         RateLimiter::clear($key);
 
         return redirect()->intended('/');

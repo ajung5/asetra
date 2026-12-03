@@ -7,6 +7,15 @@
                 {{ $person->exists ? 'Perbarui akun atau reset kata sandi.' : 'Siapkan akun dan fungsi pengguna.' }}</p>
         </div><a class="btn h-fit" href="{{ route('admin.users.index') }}">Kembali</a>
     </div>
+    @if ($person->exists && $person->active)
+        <section class="panel mb-4">
+            <h2 class="font-semibold">Reset kata sandi melalui email</h2>
+            <p class="text-sm text-slate-400 my-2">Link sekali pakai dikirim hanya ke email terdaftar: {{ $person->email }}. Berlaku 30 menit. Kata sandi lama tidak berubah sampai pengguna berhasil reset.</p>
+            <form method="post" action="{{ route('admin.users.password-reset', $person) }}">
+                @csrf<button class="btn" type="submit">Kirim link reset password</button>
+            </form>
+        </section>
+    @endif
     @if ($opds->isEmpty())
         <div class="panel">Daftarkan Unit Kerja terlebih dahulu. <a class="btn" href="{{ route('admin.opds.create') }}">Tambah
                 Unit Kerja</a></div>

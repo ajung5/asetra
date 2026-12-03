@@ -66,7 +66,7 @@ class MultiOpdAssignmentTest extends TestCase
         $b = Opd::create(['name'=>'B','address'=>'Alamat']);
         $admin = $this->user($a,'admin',[],'admin');
         $book = app(ImportWorkbook::class)->template($admin,'users');
-        foreach (['Nama','new@example.test','','Camat','pengguna',$a->id.','.$b->id,'TestingPassword123','1'] as $i=>$value) {
+        foreach (['Nama','new@example.test','','Camat','pengguna',$a->id.','.$b->id,'TestingPassword123!','1'] as $i=>$value) {
             $book->getSheetByName('Data')->setCellValueExplicit([$i+1,2],$value,DataType::TYPE_STRING);
         }
         $path = tempnam(sys_get_temp_dir(),'asetra-multi-');

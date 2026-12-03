@@ -13,7 +13,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 
@@ -135,7 +134,9 @@ class ExcelImport {
                     if ($kind === 'users') {
                         $ids = $data['opd_id'];
                         $data['opd_id'] = (int) array_shift($ids);
+                        $data['password'] = \Illuminate\Support\Facades\Hash::make($data['password']);
                         $user = User::create([...$data, 'role' => 'user']);
+                        PasswordResetService::revoke($user);
                         foreach ($ids as $id) {
                             $user
                                 ->additionalAssignments()
@@ -238,7 +239,7 @@ class ExcelImport {
                 'functions.*' => 'required|in:manager,holder,responsible',
                 'opd_id' => 'required|array|min:1|max:21',
                 'opd_id.*' => ['required', 'integer', 'distinct', Rule::in($opds)],
-                'password' => ['required', 'string', 'max:128', Password::min(12)->mixedCase()->numbers()],
+                'password' => ['required', ...PasswordPolicy::rules()],
                 'active' => 'required|boolean'
             ];
         }
@@ -290,7 +291,8 @@ class ExcelImport {
             'regex' => 'Gunakan angka rupiah tanpa pemisah ribuan, maksimal 16 digit dan 2 desimal.',
             'opd_id.in' => 'Unit Kerja tidak ditemukan atau berada di luar hak akses akun ini.',
             'password.mixed' => 'Password harus berisi huruf besar dan huruf kecil.',
-            'password.numbers' => 'Password harus berisi angka.'
+            'password.numbers' => 'Password harus berisi angka.',
+            'password.symbols' => 'Password harus berisi simbol.'
         ];
     }
 }

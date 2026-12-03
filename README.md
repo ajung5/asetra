@@ -1,4 +1,4 @@
-# Asetra v1.9.2
+# Asetra v1.10.0
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -25,7 +25,7 @@ php artisan asetra:admin
 php artisan serve
 ```
 
-Buka http://localhost:8000. Perintah `asetra:admin` meminta nama, email, dan password secara interaktif. Tidak ada akun/password default. Password minimal 12 karakter, huruf besar/kecil, dan angka.
+Buka http://localhost:8000. Perintah `asetra:admin` meminta nama, email, dan password secara interaktif. Tidak ada akun/password default. Password minimal 12 karakter, huruf besar/kecil, angka, dan simbol; maksimal 72 byte.
 
 Jika mengubah tampilan:
 
@@ -143,13 +143,13 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Isi mulai baris 2, lalu klik **Validasi & impor**. Maksimal 500 aset atau 100 pengguna/Unit Kerja per file, ukuran maksimal 5 MB.
 - Seluruh file harus valid sebelum disimpan. Laporan menampilkan nomor baris Excel, kolom, dan perbaikannya (maksimal 100 pesan per unggahan). File kosong, formula, identitas numerik yang dapat kehilangan digit, dan duplikat ditolak.
 - Impor hanya menambah data, tidak memperbarui data lama. Aset masuk sebagai tersedia; penetapan pemegang tetap melalui BAST. Akun hasil impor selalu role User.
-- Password pengguna wajib minimal 12 karakter, huruf besar/kecil dan angka; disimpan sebagai hash. Jangan membagikan file berisi password kepada pihak yang tidak berwenang.
+- Password pengguna wajib minimal 12 karakter, huruf besar/kecil, angka dan simbol; disimpan sebagai hash. Jangan membagikan file berisi password kepada pihak yang tidak berwenang.
 - Dependency baru: `phpoffice/phpspreadsheet`. Setelah menerapkan patch, jalankan `composer install` dan `php artisan optimize:clear`. Tidak ada migrasi baru atau seeder yang perlu dijalankan.
 - Panduan pemasangan: [docs/IMPORT_EXCEL.md](docs/IMPORT_EXCEL.md). Tes khusus: `php artisan test --filter=ExcelImportTest`.
 
 ## Changelog v1.2.0 — Master Data Management
 
-- Menu Pengguna, Unit Kerja, dan Audit log dipisah. Form tambah/edit berada pada halaman tersendiri; reset password menggunakan form edit pengguna.
+- Menu Pengguna, Unit Kerja, dan Audit log dipisah. Form tambah/edit berada pada halaman tersendiri; reset password dapat diminta melalui login atau dikirim oleh admin dari menu Pengguna.
 - Tabel pengguna dan Unit Kerja memiliki pencarian, sorting kolom dengan allowlist, pagination Prev/Next dan nomor halaman, serta pilihan 10/25/50/100 baris. Unit Kerja menampilkan jumlah pengguna dan aset. Sorting fungsi menggunakan nilai JSON tersimpan; aksi tidak diurutkan.
 - Impor Unit Kerja menggunakan template XLSX kosong dan validasi semua baris sebelum transaksi. Nama duplikat (termasuk perbedaan kapital pada nama Unit Kerja umum) ditolak saat validasi; nama Unit Kerja lama tidak ditimpa. Aktivitas dicatat sebagai `opd.imported`.
 - Tidak ada migrasi atau dependency baru. Karena tidak menambahkan unique index pada nama Unit Kerja, hindari impor/edit Unit Kerja serentak oleh beberapa admin; validasi aplikasi bukan jaminan uniqueness pada penulisan konkuren.
@@ -347,3 +347,11 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 
 - Pada lebar layar maksimal 900 px, identitas Pemkab Subang menjadi header ringkas, dilanjutkan pesan Selamat datang di, nama Asetra, dan form login. Slogan, deskripsi panjang, dan label Akses sistem disembunyikan pada mobile.
 - Desktop dua kolom, satu form login, CSRF, pesan validasi, math CAPTCHA dan Cloudflare Turnstile tetap menggunakan implementasi asli. Tidak ada perubahan database atau autentikasi.
+
+## v1.10.0 — Reset kata sandi melalui email
+
+- Lupa kata sandi pada halaman login dan aksi Kirim link reset pada daftar/edit Pengguna (admin saja, akun aktif). Pengiriman tidak mengubah password sampai reset berhasil. Link 30 menit, satu kali pakai, jeda per akun 60 detik, pembatasan request per IP/akun. Link baru membatalkan token sebelumnya; token di-hash oleh Laravel.
+- Gunakan APP_URL yang benar dan SMTP yang dapat mengirim ke alamat pengguna. Production wajib HTTPS, SESSION_DRIVER=database, dan mailer transport pengiriman langsung (SMTP/sendmail/SES/Postmark/Resend/Mailgun, bukan log/array/failover). Uji delivery dan konfigurasi SPF/DKIM/DMARC dengan admin email. Jangan menyimpan link reset di audit/log aplikasi; redaksi path /reset-password/* pada access log reverse proxy. Response generik tidak menjamin timing SMTP seragam.
+- Lokal: MAIL_MAILER=log dapat digunakan pada lingkungan privat dengan akun uji; link muncul pada log (rahasia, jangan bagikan). Gunakan APP_URL=http://localhost:8000. Production jangan gunakan log mailer.
+- Kebijakan baru: minimal 12 karakter, huruf besar/kecil, angka, simbol, maksimal 72 byte (batas bcrypt). Akun lama masih dapat login; password baru wajib memenuhi aturan. Impor Excel lama tanpa simbol pada password akan ditolak. Reset dan perubahan password membatalkan token, memutar remember_token dan mencabut sesi database. Setelah deploy dengan driver sesi selain database, bersihkan sesi lama sebelum fitur digunakan.
+- Tabel password_reset_tokens dan sessions sudah tersedia di migration awal. Tidak ada migration baru atau perubahan .env aktual.

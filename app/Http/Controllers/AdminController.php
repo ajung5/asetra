@@ -9,7 +9,6 @@ use App\Models\Opd;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 class AdminController extends Controller {
     public function index(Request $r) {
@@ -143,7 +142,7 @@ class AdminController extends Controller {
             'id' => 'nullable|exists:users,id',
             'name' => 'required|string|max:150',
             'email' => ['required', 'email', Rule::unique('users')->ignore($r->input('id'))],
-            'password' => [$r->filled('id') ? 'nullable' : 'required', Password::min(12)->mixedCase()->numbers()],
+            'password' => [$r->filled('id') ? 'nullable' : 'required', ...\App\Services\PasswordPolicy::rules()],
             'role' => 'required|in:admin,user',
             'functions' => 'nullable|array',
             'functions.*' => 'in:manager,holder,responsible',
@@ -248,7 +247,21 @@ class AdminController extends Controller {
                 unset($d['password']);
             }
             $d['functions'] = $functions;
-            $u->fill($d)->save();
+            if (isset($d['password'])) {
+                $d['password'] = \Illuminate\Support\Facades\Hash::make($d['password']);
+            }
+            $u->fill($d);
+            $revoke = !$u->exists || $u->isDirty(['password', 'email', 'active']);
+            if ($revoke && $u->exists) {
+                $original = User::findOrFail($u->id);
+                \App\Services\PasswordResetService::revoke($original);
+                $u->remember_token = \Illuminate\Support\Str::random(60);
+            }
+            $u->save();
+            if ($revoke) {
+                \App\Services\PasswordResetService::revoke($u);
+                \App\Services\PasswordResetService::invalidateSessions($u);
+            }
             $u->additionalAssignments()->delete();
             $u->additionalAssignments()->createMany(array_values($additional));
             Audit::create([
@@ -292,10 +305,21 @@ class AdminController extends Controller {
     public function password(Request $r) {
         $d = $r->validate([
             'current_password' => 'required|current_password',
-            'password' => ['required', 'confirmed', Password::min(12)->mixedCase()->numbers()]
+            'password' => ['required', 'confirmed', ...\App\Services\PasswordPolicy::rules()]
         ]);
-        $r->user()->update(['password' => $d['password']]);
-        $r->session()->regenerate();
+        $user = \Illuminate\Support\Facades\DB::transaction(function () use ($d, $r) {
+            $user = User::whereKey($r->user()->id)->lockForUpdate()->firstOrFail();
+            if (!\Illuminate\Support\Facades\Hash::check($d['current_password'], $user->password)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['current_password' => 'Kata sandi saat ini tidak sesuai.']);
+            }
+            $user->forceFill(['password' => \Illuminate\Support\Facades\Hash::make($d['password']), 'remember_token' => \Illuminate\Support\Str::random(60)])->save();
+            \App\Services\PasswordResetService::revoke($user);
+            \App\Services\PasswordResetService::invalidateSessions($user);
+            return $user;
+        });
+        $r->session()->regenerate(true);
+        $r->session()->put('asetra.auth_fingerprint', \App\Services\PasswordResetService::fingerprint($user));
+        \Illuminate\Support\Facades\Auth::setUser($user);
 
         return back()->with('success', 'Kata sandi diperbarui.');
     }

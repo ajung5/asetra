@@ -83,7 +83,7 @@ class ImportSchema {
                 'password' => [
                     'password',
                     true,
-                    'Minimal 12 karakter, huruf besar, huruf kecil, dan angka. Gunakan password berbeda untuk tiap akun.',
+                    'Minimal 12 karakter, huruf besar, huruf kecil, angka dan simbol; maksimal 72 byte. Gunakan password berbeda untuk tiap akun.',
                     'Isi password awal masing-masing'
                 ],
                 'aktif' => ['active', true, '1 = aktif, 0 = nonaktif. Semua akun impor memiliki role user.', '1']

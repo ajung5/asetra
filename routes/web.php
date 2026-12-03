@@ -8,12 +8,17 @@ use App\Http\Controllers\BastController;
 use App\Http\Controllers\BastDeletionController;
 use App\Http\Controllers\BastEvidenceController;
 use App\Http\Controllers\ImportController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Middleware\ActiveAccount;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'form'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::get('/forgot-password', [PasswordResetController::class, 'forgot'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'send'])->middleware('throttle:5,1,reset-request')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'form'])->where('token', '[a-fA-F0-9]{64}')->middleware('throttle:30,1,reset-form')->name('password.reset');
+    Route::post('/reset-password/{token}', [PasswordResetController::class, 'reset'])->where('token', '[a-fA-F0-9]{64}')->middleware('throttle:10,1,reset-submit')->name('password.update');
 });
 // Public, read-only verification. Administrative routes below remain protected.
 Route::get('/track/{uuid}', [AssetController::class, 'track'])->middleware('throttle:60,1')->name('track');
@@ -55,6 +60,7 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::get('/admin/users', [AdminController::class, 'users'])->name('admin.users.index');
     Route::get('/admin/users/create', [AdminController::class, 'createUser'])->name('admin.users.create');
     Route::get('/admin/users/{person}/edit', [AdminController::class, 'editUser'])->name('admin.users.edit');
+    Route::post('/admin/users/{person}/password-reset', [PasswordResetController::class, 'adminSend'])->middleware('throttle:10,1,admin-reset')->name('admin.users.password-reset');
     Route::get('/admin/opds', [AdminController::class, 'opds'])->name('admin.opds.index');
     Route::get('/admin/opds/create', [AdminController::class, 'createOpd'])->name('admin.opds.create');
     Route::get('/admin/opds/{opd}/edit', [AdminController::class, 'editOpd'])->name('admin.opds.edit');

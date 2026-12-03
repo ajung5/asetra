@@ -66,7 +66,7 @@ class ExcelImportTest extends TestCase
         return array_replace([
             'nama' => 'Siti Rahma', 'email' => 'SITI@example.test', 'nip' => '00198501012010012001',
             'jabatan' => 'Pengelola Barang', 'fungsi' => 'pengelola,pengguna', 'opd_id' => (string) $this->opd->id,
-            'password' => 'UnikPassword12345', 'aktif' => '1',
+            'password' => 'UnikPassword12345!', 'aktif' => '1',
         ], $overrides);
     }
 
@@ -121,9 +121,9 @@ class ExcelImportTest extends TestCase
         $this->assertSame('00198501012010012001', $user->nip);
         $this->assertSame('user', $user->role);
         $this->assertSame(['manager', 'holder'], $user->functions);
-        $this->assertTrue(Hash::check('UnikPassword12345', $user->password));
-        $this->assertStringNotContainsString('UnikPassword12345', json_encode(session()->all()));
-        $this->assertStringNotContainsString('UnikPassword12345', Audit::all()->toJson());
+        $this->assertTrue(Hash::check('UnikPassword12345!', $user->password));
+        $this->assertStringNotContainsString('UnikPassword12345!', json_encode(session()->all()));
+        $this->assertStringNotContainsString('UnikPassword12345!', Audit::all()->toJson());
     }
 
     public function test_single_invalid_row_prevents_all_writes_and_report_identifies_excel_row(): void

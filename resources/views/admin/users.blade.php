@@ -41,7 +41,11 @@
                             <td><span
                                     class="{{ $person->active ? 'text-emerald-700' : 'text-slate-500' }}">{{ $person->active ? 'Aktif' : 'Nonaktif' }}</span>
                             </td>
-                            <td><a class="btn" href="{{ route('admin.users.edit', $person) }}">Edit</a></td>
+                            <td><div class="flex flex-wrap gap-2"><a class="btn" href="{{ route('admin.users.edit', $person) }}">Edit</a>
+                                @if($person->active)
+                                    <form method="post" action="{{ route('admin.users.password-reset', $person) }}">@csrf<button class="btn" type="submit">Kirim link reset</button></form>
+                                @endif
+                            </div></td>
                         </tr>
                     @empty<tr>
                             <td colspan="9" class="text-center">Tidak ada pengguna sesuai filter.</td>

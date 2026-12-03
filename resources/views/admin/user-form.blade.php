@@ -5,8 +5,8 @@
                 {{ in_array($k, ['name', 'email']) ? 'required' : '' }}></label>
     @endforeach
     <label>
-        Kata sandi {{ $person->exists ? '(kosong = tetap)' : '' }}<input type="password" name="password" minlength="12"
-            autocomplete="new-password" {{ !$person->exists ? 'required' : '' }}></label><label>Role<select
+        Kata sandi {{ $person->exists ? '(kosong = tetap)' : '' }}<input type="password" name="password" minlength="12" maxlength="72"
+            autocomplete="new-password" {{ !$person->exists ? 'required' : '' }}><small class="text-slate-400">{{ App\Services\PasswordPolicy::HELP }}</small></label><label>Role<select
             name="role">
             <option value="user" @selected(old('role', $person->role ?? 'user') === 'user')>User</option>
             <option value="admin" @selected(old('role', $person->role) === 'admin')>Admin</option>

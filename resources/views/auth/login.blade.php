@@ -36,6 +36,9 @@
                 <p class="dark-eyebrow">Akses sistem</p>
                 <h2 id="login-title"><span class="login-desktop-welcome">Selamat datang.</span><span class="login-mobile-welcome">Selamat datang di</span></h2>
                 <p class="login-form-sub">Masuk menggunakan akun Anda untuk mengelola inventaris perangkat daerah.</p>
+                @if(session('status'))
+                    <div class="dark-alert dark-alert-success" role="status">{{ session('status') }}</div>
+                @endif
                 @if($errors->any())
                     <div class="dark-alert dark-alert-error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
                 @endif
@@ -50,6 +53,7 @@
                     @endif
                     <button class="btn primary login-submit w-full" type="submit">Masuk <x-icon name="external" /></button>
                 </form>
+                <p class="text-sm mt-4 text-right"><a class="text-indigo-300 underline" href="{{ route('password.request', [], false) }}">Lupa kata sandi?</a></p>
                 <p class="login-help"><x-icon name="shield" /> Akses terbatas untuk akun yang terdaftar. Hubungi pengelola aplikasi apabila mengalami kendala.</p>
                 <p class="login-version">Asetra v{{ config('asetra.version') }} · Pemerintah Kabupaten Subang</p>
             </div>
