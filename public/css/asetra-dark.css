@@ -214,3 +214,31 @@
 .asetra-dark .dark-list-panel .dark-bulk-actions{padding:0 18px 12px}
 .asetra-dark .dark-list-panel .dark-filter .btn{align-self:flex-end}
 .asetra-dark .dark-report-filter label:first-child{flex:1 1 185px}
+/* v1.9.2: compact mobile login; desktop remains unchanged. */
+.login-mobile-welcome{display:none}
+@media(max-width:900px){
+ .login-shell{display:flex;flex-direction:column;min-height:100dvh}
+ .login-brand-panel{padding:22px 24px;gap:0;flex:none;justify-content:center;min-height:0}
+ .login-brand-panel::before{opacity:.24}
+ .login-government{width:100%;max-width:410px;margin:0 auto;gap:12px}
+ .login-government img{width:44px;height:50px}
+ .login-government span{font-size:10px;letter-spacing:1.6px}
+ .login-government strong{font-size:17px;line-height:1.25;margin:3px 0 0}
+ .login-government small,.login-story,.login-brand-footer{display:none}
+ .login-form-panel{padding:26px 24px 28px;flex:1;align-items:flex-start}
+ .login-form-inner{display:flex;flex-direction:column;max-width:410px}
+ .login-form-inner .dark-eyebrow,.login-desktop-welcome,.login-form-sub{display:none}
+ .login-mobile-welcome{display:inline}
+ .login-form-inner h2{order:-2;font-size:19px;font-weight:600;letter-spacing:-.2px;margin:0 0 10px;color:#bac7dd}
+ .asetra-dark .login-app-brand{order:-1;margin:0 0 24px;gap:12px}
+ .asetra-dark .login-app-brand .brand-mark{width:44px;height:44px;border-radius:12px}
+ .asetra-dark .login-app-brand strong{font-size:32px;line-height:1;letter-spacing:-1.6px}
+ .asetra-dark .login-app-brand small{font-size:10px;letter-spacing:1.2px;margin-top:6px}
+ .login-fields{margin-top:0;gap:16px}
+ .asetra-dark .login-fields input:not([type='hidden']){margin-top:7px;min-height:46px;font-size:16px}
+ .login-math{padding:11px 13px}
+ .login-equation{font-size:16px;margin-top:5px}
+ .login-help{margin-top:18px;font-size:11px}
+ .login-version{margin-top:18px;padding-top:14px;font-size:10px}
+}
+@media(max-width:350px){.login-brand-panel,.login-form-panel{padding-left:18px;padding-right:18px}.login-government strong{font-size:15px}.asetra-dark .login-app-brand small{letter-spacing:.8px;font-size:9px}}

@@ -73,6 +73,9 @@ class DarkUiTest extends TestCase
         config(['asetra.captcha' => 'math']);
         $this->get('/login')->assertOk()
             ->assertSee('login-brand-panel', false)->assertSee('login-form-panel', false)
+            ->assertSee('class="login-desktop-welcome">Selamat datang.</span>', false)
+            ->assertSee('class="login-mobile-welcome">Selamat datang di</span>', false)
+            ->assertSee('MANAJEMEN ASET UNIT KERJA')
             ->assertSee('PEMERINTAH DAERAH')->assertSee('KABUPATEN SUBANG')->assertSee('images/subang.png')
             ->assertSee('name="email"', false)->assertSee('name="password"', false)
             ->assertSee('name="captcha"', false)->assertSee('name="_token"', false)

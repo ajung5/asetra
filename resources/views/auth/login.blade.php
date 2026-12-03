@@ -13,10 +13,10 @@
 </head>
 <body class="asetra-dark dark-login" data-theme="dark">
     <main class="login-shell">
-        <section class="login-brand-panel" aria-labelledby="login-brand-title">
+        <section class="login-brand-panel" aria-labelledby="login-government-title">
             <div class="login-government">
                 <img src="{{ asset('images/subang.png') }}" alt="Lambang Kabupaten Subang" width="68" height="77">
-                <div><span>PEMERINTAH DAERAH</span><strong>KABUPATEN SUBANG</strong><small>Manajemen aset perangkat daerah</small></div>
+                <div><span>PEMERINTAH DAERAH</span><strong id="login-government-title">KABUPATEN SUBANG</strong><small>Manajemen aset perangkat daerah</small></div>
             </div>
             <div class="login-story">
                 <p class="dark-eyebrow">ASETRA / INVENTARIS DIGITAL</p>
@@ -34,7 +34,7 @@
             <div class="login-form-inner">
                 <a href="{{ url('/login') }}" class="brand dark-brand login-app-brand"><span class="brand-mark"><x-icon name="box" /></span><span><strong>asetra.</strong><small>MANAJEMEN ASET UNIT KERJA</small></span></a>
                 <p class="dark-eyebrow">Akses sistem</p>
-                <h2 id="login-title">Selamat datang.</h2>
+                <h2 id="login-title"><span class="login-desktop-welcome">Selamat datang.</span><span class="login-mobile-welcome">Selamat datang di</span></h2>
                 <p class="login-form-sub">Masuk menggunakan akun Anda untuk mengelola inventaris perangkat daerah.</p>
                 @if($errors->any())
                     <div class="dark-alert dark-alert-error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>

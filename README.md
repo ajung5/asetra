@@ -1,4 +1,4 @@
-# Asetra v1.9.1
+# Asetra v1.9.2
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -342,3 +342,8 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Istilah OPD pada antarmuka, validasi, verifikasi QR publik, laporan BAST, dan panduan impor ditampilkan sebagai Unit Kerja. Nama resmi unit yang sudah tersimpan tidak diubah.
 - Sheet referensi Excel kini bernama Referensi Unit Kerja; sheet Data beserta header teknis `opd_id` dan `nama_opd` tetap kompatibel dengan template lama. Header teknis ekspor inventaris, model, route, audit event, dan relasi database tidak berubah.
 - QR permanen, UUID, otorisasi, ukuran stiker, template PDF BAST, dan arsip dokumen tetap utuh. Tidak ada migrasi database.
+
+## v1.9.2 — Login mobile ringkas
+
+- Pada lebar layar maksimal 900 px, identitas Pemkab Subang menjadi header ringkas, dilanjutkan pesan Selamat datang di, nama Asetra, dan form login. Slogan, deskripsi panjang, dan label Akses sistem disembunyikan pada mobile.
+- Desktop dua kolom, satu form login, CSRF, pesan validasi, math CAPTCHA dan Cloudflare Turnstile tetap menggunakan implementasi asli. Tidak ada perubahan database atau autentikasi.
