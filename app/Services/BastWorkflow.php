@@ -86,17 +86,17 @@ class BastWorkflow {
             abort_if(
                 !$holderOpdId || (isset($d['holder_opd_id']) && (int) $d['holder_opd_id'] !== $holderOpdId),
                 422,
-                'OPD pengguna tidak sesuai penugasan aset.'
+                'Unit Kerja pengguna tidak sesuai penugasan aset.'
             );
             $holderOpd = Opd::find($holderOpdId);
-            abort_unless($holderOpd, 422, 'OPD pengguna tidak ditemukan.');
+            abort_unless($holderOpd, 422, 'Unit Kerja pengguna tidak ditemukan.');
             foreach ([[$u, 'holder', $holderOpdId], [$r, 'responsible', $ownerId]] as [$person, $function, $opdId]) {
                 abort_unless(
                     $person->active &&
                         $person->hasFunctionInOpd($function, $opdId) &&
                         filled($person->positionForOpd($opdId)),
                     422,
-                    'Penandatangan tidak sesuai fungsi atau OPD penugasan.'
+                    'Penandatangan tidak sesuai fungsi atau Unit Kerja penugasan.'
                 );
             }
             unset($d['holder_opd_id'], $d['manager_id']);

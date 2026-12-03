@@ -163,7 +163,7 @@ class AssetController extends Controller {
                     422,
                     'Selesaikan/batalkan BAST sebelum mengedit aset.'
                 );
-                abort_unless($a->opd_id === (int) $d['opd_id'], 422, 'OPD pemilik tidak dapat diubah melalui edit.');
+                abort_unless($a->opd_id === (int) $d['opd_id'], 422, 'Unit Kerja pemilik tidak dapat diubah melalui edit.');
                 $old = $a->toArray();
                 $a->update($d);
             } else {
@@ -230,7 +230,7 @@ class AssetController extends Controller {
                         'Merek' => $asset->brand ?: '—',
                         'Type' => $asset->model ?: '—',
                         'Tahun perolehan' => $asset->acquired_at?->year ?? '—',
-                        'OPD pemilik' => $asset->opd?->name ?? '—',
+                        'Unit Kerja pemilik' => $asset->opd?->name ?? '—',
                     ],
                 ];
             }

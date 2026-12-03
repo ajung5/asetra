@@ -62,14 +62,14 @@ class MasterDataManagementTest extends TestCase
         $this->get(route('admin.users.index', ['sort' => 'bad;sql', 'dir' => 'invalid', 'per_page' => 1000]))->assertOk()->assertSee('1–10 dari 13');
         $this->get(route('admin.users.create'))->assertOk();
         $this->get(route('admin.users.edit', $this->admin))->assertOk();
-        $this->get(route('admin.opds.create'))->assertOk();
+        $this->get(route('admin.opds.create'))->assertOk()->assertSee('Tambah Unit Kerja')->assertSee('Nama Unit Kerja');
         $this->get(route('admin.opds.edit', $this->opd))->assertOk();
         $this->get(route('admin'))->assertOk()->assertSee('Audit log');
     }
 
     public function test_opd_template_import_and_duplicate_rejection(): void
     {
-        $this->get(route('imports.form', 'opds'))->assertOk()->assertSee('Unduh template Excel');
+        $this->get(route('imports.form', 'opds'))->assertOk()->assertSee('Unduh template Excel')->assertSee('Impor Unit Kerja dari Excel')->assertSee('Referensi Unit Kerja');
         $this->get(route('imports.template', 'opds'))->assertOk()->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         $book = app(ImportWorkbook::class)->template($this->admin, 'opds');
         $this->assertSame(['nama_opd', 'alamat', 'telepon'], $book->getSheetByName('Data')->rangeToArray('A1:C1')[0]);

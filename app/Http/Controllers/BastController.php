@@ -48,8 +48,8 @@ class BastController extends Controller {
                         'Tanggal kejadian',
                         'ID aset',
                         'Nama aset',
-                        'OPD pemilik',
-                        'OPD pengguna',
+                        'Unit Kerja pemilik',
+                        'Unit Kerja pengguna',
                         'Status',
                         'Persetujuan',
                         'Arsip bertanda tangan'

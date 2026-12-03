@@ -62,13 +62,13 @@ class PurgeDemoData extends Command
 
                 if (DB::table('user_opd_assignments')->whereNotIn('user_id', $userIds)->whereIn('opd_id', $opdIds)->exists()
                     || DB::table('user_opd_assignments')->whereIn('user_id', $userIds)->whereNotIn('opd_id', $opdIds)->exists()) {
-                    throw new RuntimeException('Penugasan OPD tambahan mencampur data asli dan demo.');
+                    throw new RuntimeException('Penugasan Unit Kerja tambahan mencampur data asli dan demo.');
                 }
                 // Never detach real records from dummy users/OPDs automatically.
                 if (DB::table('assets')->whereNotIn('id', $assetIds)->where(function ($q) use ($userIds, $opdIds) {
                     $q->whereIn('holder_id', $userIds)->orWhereIn('opd_id', $opdIds);
                 })->exists() || DB::table('users')->whereNotIn('id', $userIds)->whereIn('opd_id', $opdIds)->exists()) {
-                    throw new RuntimeException('Data asli masih terhubung ke akun atau OPD demo. Periksa relasi terlebih dahulu.');
+                    throw new RuntimeException('Data asli masih terhubung ke akun atau Unit Kerja demo. Periksa relasi terlebih dahulu.');
                 }
                 foreach ($assets as $asset) {
                     if ($asset->holder_id !== null && ! in_array((int) $asset->holder_id, $userIds, true)) {

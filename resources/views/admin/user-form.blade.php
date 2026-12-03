@@ -10,7 +10,7 @@
             name="role">
             <option value="user" @selected(old('role', $person->role ?? 'user') === 'user')>User</option>
             <option value="admin" @selected(old('role', $person->role) === 'admin')>Admin</option>
-        </select></label><label>OPD utama<select name="opd_id">
+        </select></label><label>Unit Kerja utama<select name="opd_id">
             @foreach ($opds as $o)
                 <option value="{{ $o->id }}" @selected((string) old('opd_id', $person->opd_id) === (string) $o->id)>{{ $o->name }}</option>
             @endforeach

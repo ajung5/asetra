@@ -13,7 +13,7 @@
     <div class="panel !p-0 overflow-hidden">
         @include('admin.table-filter', [
             'listRoute' => 'admin.users.index',
-            'placeholder' => 'Nama, email, NIP, jabatan, OPD',
+            'placeholder' => 'Nama, email, NIP, jabatan, Unit Kerja',
         ])
         <div class="overflow-auto">
             <table class="w-full">

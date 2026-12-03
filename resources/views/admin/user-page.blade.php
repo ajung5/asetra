@@ -8,8 +8,8 @@
         </div><a class="btn h-fit" href="{{ route('admin.users.index') }}">Kembali</a>
     </div>
     @if ($opds->isEmpty())
-        <div class="panel">Daftarkan OPD terlebih dahulu. <a class="btn" href="{{ route('admin.opds.create') }}">Tambah
-                OPD</a></div>
+        <div class="panel">Daftarkan Unit Kerja terlebih dahulu. <a class="btn" href="{{ route('admin.opds.create') }}">Tambah
+                Unit Kerja</a></div>
     @else<section class="panel">@include('admin.user-form')</section>
     @endif
 @endsection

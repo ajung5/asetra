@@ -210,7 +210,7 @@ class ExcelImport {
                     'max:150',
                     function ($attribute, $value, $fail) {
                         if (Opd::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($value)])->exists()) {
-                            $fail('Nama OPD sudah terdaftar.');
+                            $fail('Nama Unit Kerja sudah terdaftar.');
                         }
                     }
                 ],
@@ -288,7 +288,7 @@ class ExcelImport {
             'date_format' => 'Gunakan tanggal Excel atau YYYY-MM-DD.',
             'before_or_equal' => 'Tanggal tidak boleh di masa depan.',
             'regex' => 'Gunakan angka rupiah tanpa pemisah ribuan, maksimal 16 digit dan 2 desimal.',
-            'opd_id.in' => 'OPD tidak ditemukan atau berada di luar hak akses akun ini.',
+            'opd_id.in' => 'Unit Kerja tidak ditemukan atau berada di luar hak akses akun ini.',
             'password.mixed' => 'Password harus berisi huruf besar dan huruf kecil.',
             'password.numbers' => 'Password harus berisi angka.'
         ];

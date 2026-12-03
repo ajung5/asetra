@@ -47,7 +47,7 @@
                     required></label><label>Satuan<input type="text" name="unit"
                     value="{{ old('unit', $asset->unit) }}" required></label><label>Catatan
                 <textarea name="note" maxlength="1500">{{ old('note', $asset->note) }}</textarea>
-            </label><label>OPD pemilik<select name="opd_id" required>
+            </label><label>Unit Kerja pemilik<select name="opd_id" required>
                     @foreach ($opds as $opd)
                         <option value="{{ $opd->id }}" @selected(old('opd_id', $asset->opd_id) == $opd->id)>{{ $opd->name }}</option>
                     @endforeach

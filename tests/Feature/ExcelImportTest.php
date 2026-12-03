@@ -193,15 +193,15 @@ class ExcelImportTest extends TestCase
             $this->files[] = $path;
             file_put_contents($path, $bytes);
             $book = (new XlsxReader)->load($path);
-            $this->assertSame(['Data', 'Panduan', 'Referensi OPD'], $book->getSheetNames());
+            $this->assertSame(['Data', 'Panduan', 'Referensi Unit Kerja'], $book->getSheetNames());
             $sheet = $book->getSheetByName('Data');
             $this->assertNull($sheet->getCell('A2')->getValue());
             $this->assertSame('@', $sheet->getStyle($kind === 'users' ? 'C2' : 'A2')->getNumberFormat()->getFormatCode());
             $book->disconnectWorksheets();
         }
         $book = app(ImportWorkbook::class)->template($this->manager, 'assets');
-        $this->assertSame($this->opd->name, $book->getSheetByName('Referensi OPD')->getCell('B2')->getValue());
-        $this->assertNull($book->getSheetByName('Referensi OPD')->getCell('B3')->getValue());
+        $this->assertSame($this->opd->name, $book->getSheetByName('Referensi Unit Kerja')->getCell('B2')->getValue());
+        $this->assertNull($book->getSheetByName('Referensi Unit Kerja')->getCell('B3')->getValue());
         $book->disconnectWorksheets();
     }
 

@@ -1,6 +1,6 @@
 <section class="md:col-span-2 border-t pt-4 space-y-3">
-    <h2 class="text-xl font-semibold">Penugasan OPD tambahan / Plt.</h2>
-    <p class="text-sm text-slate-500">Satu akun, beberapa OPD. Tentukan jabatan dan fungsi setiap OPD tambahan secara
+    <h2 class="text-xl font-semibold">Penugasan Unit Kerja tambahan / Plt.</h2>
+    <p class="text-sm text-slate-500">Satu akun, beberapa Unit Kerja. Tentukan jabatan dan fungsi setiap Unit Kerja tambahan secara
         terpisah. NIP boleh kosong.</p>
     <input type="hidden" name="assignments_present" value="1">
     @php(

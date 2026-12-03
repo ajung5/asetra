@@ -7,9 +7,9 @@
     </div>
     <div class="panel">
         <h2 class="font-semibold text-xl">{{ $bast->snapshot['asset']['name'] }}</h2>
-        <p>{{ $bast->snapshot['asset']['inventory_id'] }} · OPD pemilik: {{ $bast->snapshot['opd']['name'] }}</p>
+        <p>{{ $bast->snapshot['asset']['inventory_id'] }} · Unit Kerja pemilik: {{ $bast->snapshot['opd']['name'] }}</p>
         @if (isset($bast->snapshot['holder_opd']))
-            <p>OPD pengguna: {{ $bast->snapshot['holder_opd']['name'] }}</p>
+            <p>Unit Kerja pengguna: {{ $bast->snapshot['holder_opd']['name'] }}</p>
         @endif
         <div class="grid {{ $bast->twoParty() ? 'md:grid-cols-2' : 'md:grid-cols-3' }} gap-5 my-6">
             @foreach (array_intersect_key(['manager' => 'Pengelola aset', 'user' => 'Pengguna aset', 'responsible' => 'Penanggung jawab'], $bast->signerSlots()) as $key => $title)

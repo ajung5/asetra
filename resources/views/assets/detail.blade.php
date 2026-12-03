@@ -16,11 +16,11 @@
     <h2 class="text-xl font-semibold mb-4">Pengguna aset saat ini</h2>
     @if($asset->holder_id)
         <p class="font-semibold">{{ $asset->holder?->name ?? 'Pengguna tidak ditemukan' }}</p>
-        <p class="text-sm text-slate-500">OPD pengguna aktif: {{ App\Models\Opd::find($asset->holderOpdId())?->name ?? '—' }}</p>
+        <p class="text-sm text-slate-500">Unit Kerja pengguna aktif: {{ App\Models\Opd::find($asset->holderOpdId())?->name ?? '—' }}</p>
     @else
         <p>Belum ada pengguna aktif.</p>
     @endif
-    <p class="text-sm text-slate-500 mt-2">OPD pemilik: {{ $asset->opd->name }}</p>
+    <p class="text-sm text-slate-500 mt-2">Unit Kerja pemilik: {{ $asset->opd->name }}</p>
 </section>
 <div class="grid lg:grid-cols-[1fr_240px] gap-6">
     <section class="panel grid md:grid-cols-3 gap-6">
@@ -55,7 +55,7 @@
                     <th scope="col" role="columnheader" class="history-date">Tanggal BAST</th>
                     <th scope="col" role="columnheader" class="history-transaction">Transaksi</th>
                     <th scope="col" role="columnheader" class="history-user">Pengguna</th>
-                    <th scope="col" role="columnheader" class="history-opd">OPD pengguna</th>
+                    <th scope="col" role="columnheader" class="history-opd">Unit Kerja pengguna</th>
                     <th scope="col" role="columnheader" class="history-number">Nomor BAST</th>
                 </tr>
             </thead>
@@ -65,7 +65,7 @@
                         <td role="cell" class="history-date" data-label="Tanggal BAST"><time datetime="{{ $record->occurred_at->format('Y-m-d') }}">{{ $record->occurred_at->format('d-m-Y') }}</time></td>
                         <td role="cell" class="history-transaction" data-label="Transaksi"><span class="history-event {{ $record->type === 'return' ? 'history-return' : 'history-handover' }}">{{ $record->type === 'return' ? 'Pengembalian' : 'Serah terima' }}</span></td>
                         <td role="cell" class="history-user" data-label="Pengguna"><div><strong>{{ $record->snapshot['user']['name'] ?? '—' }}</strong><div class="history-position">{{ $record->snapshot['user']['position'] ?? '—' }}</div></div></td>
-                        <td role="cell" class="history-opd" data-label="OPD pengguna">{{ $record->snapshot['holder_opd']['name'] ?? $record->snapshot['opd']['name'] ?? '—' }}</td>
+                        <td role="cell" class="history-opd" data-label="Unit Kerja pengguna">{{ $record->snapshot['holder_opd']['name'] ?? $record->snapshot['opd']['name'] ?? '—' }}</td>
                         <td role="cell" class="history-number" data-label="Nomor BAST">@if(App\Services\Access::canViewBast(auth()->user(), $record))<a class="text-emerald-700 underline" target="_top" href="{{ route('basts.show', $record) }}">{{ $record->number }}</a>@else{{ $record->number }}@endif</td>
                     </tr>
                 @empty

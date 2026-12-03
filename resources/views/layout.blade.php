@@ -43,7 +43,7 @@
         'handover' => 'Serah Terima',
         'returns' => 'Pengembalian',
         'users' => 'Pengguna',
-        'opds' => 'OPD',
+        'opds' => 'Unit Kerja',
         'audit' => 'Audit log',
         'profile' => 'Profil & kata sandi',
     ];
@@ -60,7 +60,7 @@
             <div class="dark-brand-row">
                 <a href="{{ route('assets.index') }}" class="brand dark-brand"><span class="brand-mark"><x-icon
                             name="box" /></span><span><strong>asetra.</strong><small>MANAJEMEN ASET
-                            OPD</small></span></a>
+                            UNIT KERJA</small></span></a>
                 <button type="button" id="asetra-nav-toggle" class="btn dark-nav-toggle"
                     aria-controls="asetra-nav-content" aria-expanded="true" hidden>Menu <span
                         aria-hidden="true">☰</span></button>
@@ -85,7 +85,7 @@
                             href="{{ route('admin.users.index') }}"><x-icon name="users" /><span>Pengguna</span></a>
                         <a class="nav {{ $menu === 'opds' ? 'active' : '' }}"
                             @if ($menu === 'opds') aria-current="page" @endif
-                            href="{{ route('admin.opds.index') }}"><x-icon name="building" /><span>OPD</span></a>
+                            href="{{ route('admin.opds.index') }}"><x-icon name="building" /><span>Unit Kerja</span></a>
                         <a class="nav {{ $menu === 'audit' ? 'active' : '' }}"
                             @if ($menu === 'audit') aria-current="page" @endif
                             href="{{ route('admin') }}"><x-icon name="history" /><span>Audit log</span></a>
@@ -96,7 +96,7 @@
                         href="{{ route('profile') }}"><x-icon name="shield" /><span>Profil & kata sandi</span></a>
                 </nav>
                 <div class="dark-workspace">
-                    <strong>{{ $actor->opd?->name ?? 'Seluruh OPD' }}</strong>
+                    <strong>{{ $actor->opd?->name ?? 'Seluruh Unit Kerja' }}</strong>
                     <span>Pemerintah Kabupaten Subang</span>
                     <small>Asetra v{{ config('asetra.version') }}</small>
                     <form method="post" action="{{ route('logout') }}" class="mt-3">@csrf<button
@@ -129,7 +129,7 @@
                 @endif
                 @yield('content')
                 <footer class="dark-footer"><span>© {{ date('Y') }} Asetra • Manajemen Aset
-                        OPD</span><span>Pemerintah Kabupaten Subang · v{{ config('asetra.version') }}</span></footer>
+                        Unit Kerja</span><span>Pemerintah Kabupaten Subang · v{{ config('asetra.version') }}</span></footer>
             </main>
         </div>
     </div>

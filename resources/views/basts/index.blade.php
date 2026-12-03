@@ -23,7 +23,7 @@
             </div>
         </div>
         <form method="get" class="dark-filter dark-report-filter flex flex-wrap items-end gap-3">
-            <label>Pencarian<input type="search" name="q" maxlength="150" placeholder="Cari nomor, aset, OPD..."
+            <label>Pencarian<input type="search" name="q" maxlength="150" placeholder="Cari nomor, aset, Unit Kerja..."
                     value="{{ $filters['q'] ?? '' }}"></label>
             <label>Dari tanggal<input type="date" name="from" value="{{ $filters['from'] ?? '' }}"></label>
             <label>Sampai tanggal<input type="date" name="to" value="{{ $filters['to'] ?? '' }}"></label>
@@ -66,7 +66,7 @@
                         <th>Nomor</th>
                         <th>Jenis</th>
                         <th>Aset</th>
-                        <th>OPD pengguna</th>
+                        <th>Unit Kerja pengguna</th>
                         <th>Tanggal</th>
                         <th>Status</th>
                         <th>Persetujuan</th>
@@ -141,7 +141,7 @@
                 'dialogTitle' => 'Reset seluruh BAST lokal',
                 'phrase' => 'RESET SEMUA BAST',
                 'message' =>
-                    'Seluruh transaksi serah terima DAN pengembalian (bukan hanya hasil filter) beserta riwayat pemakaian akan dihapus. Aset aktif kembali tersedia. BAST dengan arsip bertanda tangan dilindungi. Master aset, OPD, pengguna, riwayat administrasi, dan audit log dipertahankan. Backup logis dibuat di storage privat sebelum penghapusan.',
+                    'Seluruh transaksi serah terima DAN pengembalian (bukan hanya hasil filter) beserta riwayat pemakaian akan dihapus. Aset aktif kembali tersedia. BAST dengan arsip bertanda tangan dilindungi. Master aset, Unit Kerja, pengguna, riwayat administrasi, dan audit log dipertahankan. Backup logis dibuat di storage privat sebelum penghapusan.',
             ])
         </form>
     @endif

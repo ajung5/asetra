@@ -33,7 +33,7 @@ class ImportSchema {
     public static function label(string $kind): string {
         return match ($kind) {
             'users' => 'pengguna',
-            'opds' => 'OPD',
+            'opds' => 'Unit Kerja',
             default => 'aset'
         };
     }
@@ -42,7 +42,7 @@ class ImportSchema {
     public static function columns(string $kind): array {
         if ($kind === 'opds') {
             return [
-                'nama_opd' => ['name', true, 'Nama OPD unik, maksimal 150 karakter.', 'Nama perangkat daerah'],
+                'nama_opd' => ['name', true, 'Nama Unit Kerja unik, maksimal 150 karakter.', 'Nama perangkat daerah'],
                 'alamat' => ['address', true, 'Alamat kop dokumen, maksimal 400 karakter.', 'Alamat kantor'],
                 'telepon' => [
                     'phone',
@@ -77,7 +77,7 @@ class ImportSchema {
                 'opd_id' => [
                     'opd_id',
                     true,
-                    'Gunakan ID dari Referensi OPD. Untuk beberapa OPD: 1,2,3 (ID pertama utama; jabatan dan fungsi sama).',
+                    'Gunakan ID dari Referensi Unit Kerja. Untuk beberapa Unit Kerja: 1,2,3 (ID pertama utama; jabatan dan fungsi sama).',
                     '1,2'
                 ],
                 'password' => [
@@ -124,7 +124,7 @@ class ImportSchema {
             'lokasi' => ['location', true, 'Lokasi penempatan.', 'Ruang administrasi'],
             'satuan' => ['unit', true, 'Satuan aset.', 'Unit'],
             'catatan' => ['note', false, 'Catatan tambahan, maksimal 1500 karakter.', ''],
-            'opd_id' => ['opd_id', true, 'Gunakan ID pada sheet Referensi OPD.', '1']
+            'opd_id' => ['opd_id', true, 'Gunakan ID pada sheet Referensi Unit Kerja.', '1']
         ];
     }
 }

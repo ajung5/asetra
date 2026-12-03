@@ -58,7 +58,7 @@ class ImportWorkbook {
             [
                 match ($kind) {
                     'users' => 'Role selalu user. Password disimpan sebagai hash; jaga kerahasiaan file Excel.',
-                    'opds' => 'Nama OPD harus unik. ID dibuat otomatis. Telepon harus TEXT.',
+                    'opds' => 'Nama Unit Kerja harus unik. ID dibuat otomatis. Telepon harus TEXT.',
                     default => 'Aset masuk sebagai tersedia. Tetapkan pengguna melalui BAST.'
                 }
             ],
@@ -89,8 +89,8 @@ class ImportWorkbook {
         $this->header($guide, 'A1:D1');
         $this->header($guide, 'A8:D8');
         $guide->freezePane('A9');
-        $opds = $book->createSheet()->setTitle('Referensi OPD');
-        $opds->fromArray([['opd_id', 'Nama OPD']], null, 'A1');
+        $opds = $book->createSheet()->setTitle('Referensi Unit Kerja');
+        $opds->fromArray([['opd_id', 'Nama Unit Kerja']], null, 'A1');
         foreach (ImportSchema::opds($actor) as $i => $opd) {
             $opds->setCellValue('A' . ($i + 2), $opd->id);
             $opds->setCellValueExplicit('B' . ($i + 2), $opd->name, DataType::TYPE_STRING);

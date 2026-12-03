@@ -32,7 +32,7 @@
         </section>
         <section class="login-form-panel" aria-labelledby="login-title">
             <div class="login-form-inner">
-                <a href="{{ url('/login') }}" class="brand dark-brand login-app-brand"><span class="brand-mark"><x-icon name="box" /></span><span><strong>asetra.</strong><small>MANAJEMEN ASET OPD</small></span></a>
+                <a href="{{ url('/login') }}" class="brand dark-brand login-app-brand"><span class="brand-mark"><x-icon name="box" /></span><span><strong>asetra.</strong><small>MANAJEMEN ASET UNIT KERJA</small></span></a>
                 <p class="dark-eyebrow">Akses sistem</p>
                 <h2 id="login-title">Selamat datang.</h2>
                 <p class="login-form-sub">Masuk menggunakan akun Anda untuk mengelola inventaris perangkat daerah.</p>

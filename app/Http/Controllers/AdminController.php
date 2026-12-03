@@ -37,7 +37,7 @@ class AdminController extends Controller {
             'email' => 'Email',
             'nip' => 'NIP',
             'position' => 'Jabatan',
-            'opd' => 'OPD utama & tambahan',
+            'opd' => 'Unit Kerja utama & tambahan',
             'role' => 'Role',
             'functions' => 'Fungsi',
             'active' => 'Status'
@@ -79,8 +79,8 @@ class AdminController extends Controller {
     public function opds(Request $r) {
         abort_unless($r->user()->admin(), 403);
         $fields = [
-            'id' => 'ID OPD',
-            'name' => 'Nama OPD',
+            'id' => 'ID Unit Kerja',
+            'name' => 'Nama Unit Kerja',
             'address' => 'Alamat',
             'phone' => 'Telepon / faks',
             'users_count' => 'Pengguna',
@@ -194,7 +194,7 @@ class AdminController extends Controller {
                     empty($row['functions'])
                 ) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
-                        'assignments' => 'Setiap penugasan perlu OPD berbeda, jabatan dan minimal satu fungsi.'
+                        'assignments' => 'Setiap penugasan perlu Unit Kerja berbeda, jabatan dan minimal satu fungsi.'
                     ]);
                 }
                 $additional[$id] = [
@@ -275,14 +275,14 @@ class AdminController extends Controller {
                 ->when(isset($d['id']), fn($q) => $q->where('id', '!=', $d['id']))
                 ->exists()
         ) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['name' => 'Nama OPD sudah terdaftar.']);
+            throw \Illuminate\Validation\ValidationException::withMessages(['name' => 'Nama Unit Kerja sudah terdaftar.']);
         }
         $o = isset($d['id']) ? Opd::findOrFail($d['id']) : new Opd();
         unset($d['id']);
         $o->fill($d)->save();
         Audit::create(['actor_id' => $r->user()->id, 'action' => 'opd.saved', 'data' => ['opd' => $o->id]]);
 
-        return redirect()->route('admin.opds.index')->with('success', 'OPD disimpan.');
+        return redirect()->route('admin.opds.index')->with('success', 'Unit Kerja disimpan.');
     }
 
     public function profile() {

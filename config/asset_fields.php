@@ -19,7 +19,7 @@ return [
     'location' => 'Lokasi',
     'unit' => 'Satuan',
     'note' => 'Catatan',
-    'opd_id' => 'OPD pemilik',
+    'opd_id' => 'Unit Kerja pemilik',
     'holder_id' => 'Pengguna',
     'archived' => 'Arsip'
 ];

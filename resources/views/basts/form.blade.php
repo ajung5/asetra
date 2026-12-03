@@ -8,10 +8,10 @@
         <a class="btn h-fit" href="{{ route('assets.show', $asset) }}">Kembali</a>
     </div>
     <section class="panel mb-6">
-        <p class="text-xs text-slate-500">OPD pemilik aset (tetap)</p><strong>{{ $asset->opd->name }}</strong>
+        <p class="text-xs text-slate-500">Unit Kerja pemilik aset (tetap)</p><strong>{{ $asset->opd->name }}</strong>
         <p class="mt-3">Pengguna aktif: {{ $asset->holder?->name ?? 'Belum ditetapkan' }}</p>
         @if ($currentOpdId)
-            <p>OPD pengguna aktif: {{ $opds[$currentOpdId]->name ?? '—' }}</p>
+            <p>Unit Kerja pengguna aktif: {{ $opds[$currentOpdId]->name ?? '—' }}</p>
         @endif
     </section>
     <form method="post" action="{{ route('basts.store') }}" class="panel max-w-3xl space-y-5">
@@ -38,12 +38,12 @@
             <p role="alert" class="text-sm text-red-700">Belum ada tanggal BAST yang valid. Periksa data perolehan dan
                 riwayat transaksi sebelum mengajukan BAST.</p>
         @endif
-        <label>OPD pengguna / tujuan<select id="holder-opd" name="holder_opd_id" required>
-                <option value="">Pilih OPD pengguna</option>
+        <label>Unit Kerja pengguna / tujuan<select id="holder-opd" name="holder_opd_id" required>
+                <option value="">Pilih Unit Kerja pengguna</option>
                 @foreach ($opds as $opd)
                     @if (isset($recipients[$opd->id]))
                         <option value="{{ $opd->id }}" @selected(old('holder_opd_id', $currentOpdId ?? $asset->opd_id) == $opd->id)>
-                            {{ $opd->name }}{{ $opd->id == $asset->opd_id ? ' (OPD pemilik)' : '' }}</option>
+                            {{ $opd->name }}{{ $opd->id == $asset->opd_id ? ' (Unit Kerja pemilik)' : '' }}</option>
                     @endif
                 @endforeach
             </select>
@@ -60,14 +60,14 @@
                 @endforeach
             </select>
         </label>
-        <label>Penanggung jawab aset — OPD pemilik<select name="responsible_id" required>
+        <label>Penanggung jawab aset — Unit Kerja pemilik<select name="responsible_id" required>
                 <option value="">Pilih penanggung jawab</option>
                 @foreach ($people->filter(fn($p) => $p->hasFunctionInOpd('responsible', (int) $asset->opd_id)) as $person)
                     <option value="{{ $person->id }}" @selected(old('responsible_id') == $person->id)>{{ $person->name }} ·
                         {{ $person->positionForOpd((int) $asset->opd_id) }}</option>
                 @endforeach
             </select></label>
-        <p class="text-xs text-slate-500">OPD pemilik tidak berubah. Pengguna dapat berasal dari OPD lain. Penanggung jawab
+        <p class="text-xs text-slate-500">Unit Kerja pemilik tidak berubah. Pengguna dapat berasal dari Unit Kerja lain. Penanggung jawab
             dan pengguna harus berbeda. BAST baru memerlukan persetujuan kedua pihak. Untuk mengganti pengguna, selesaikan
             pengembalian terlebih dahulu.</p>
         <button class="btn primary" type="submit" @disabled($dateBounds['min'] > $dateBounds['max'])>Buat & ajukan BAST</button>

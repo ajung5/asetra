@@ -2,18 +2,18 @@
 @section('content')
     <div class="flex flex-wrap justify-between gap-4 mb-6">
         <div>
-            <h1>Manajemen OPD</h1>
+            <h1>Manajemen Unit Kerja</h1>
             <p class="text-slate-500">Kelola perangkat daerah dan informasi kop dokumen BAST.</p>
         </div>
         <div class="flex flex-wrap gap-2 items-center">
             <a class="btn" href="{{ route('imports.form', 'opds') }}"><x-icon name="download" />Impor Excel</a>
-            <a class="btn primary" href="{{ route('admin.opds.create') }}"><x-icon name="plus" />Tambah OPD</a>
+            <a class="btn primary" href="{{ route('admin.opds.create') }}"><x-icon name="plus" />Tambah Unit Kerja</a>
         </div>
     </div>
     <div class="panel !p-0 overflow-hidden">
         @include('admin.table-filter', [
             'listRoute' => 'admin.opds.index',
-            'placeholder' => 'Nama, alamat, telepon OPD',
+            'placeholder' => 'Nama, alamat, telepon Unit Kerja',
         ])
         <div class="overflow-auto">
             <table class="w-full">
@@ -34,7 +34,7 @@
                             <td><a class="btn" href="{{ route('admin.opds.edit', $opd) }}">Edit</a></td>
                         </tr>
                     @empty<tr>
-                            <td colspan="7" class="text-center">Tidak ada OPD sesuai filter.</td>
+                            <td colspan="7" class="text-center">Tidak ada Unit Kerja sesuai filter.</td>
                         </tr>
                     @endforelse
                 </tbody>

@@ -55,7 +55,7 @@ class CrossOpdHandoverTest extends TestCase
         $this->actingAs($recipient)->get(route('assets.show',$asset))->assertOk()->assertSee('Penerima');
         $this->get(route('assets.edit',$asset))->assertForbidden();
         $this->get(route('assets.show',$unrelated))->assertForbidden();
-        $this->get(route('basts.show',$b))->assertOk()->assertSee('OPD pengguna');
+        $this->get(route('basts.show',$b))->assertOk()->assertSee('Unit Kerja pengguna');
         $this->get(route('basts.pdf',$b))->assertOk();
         $this->actingAs($outsider)->get(route('assets.show',$asset))->assertForbidden();
         $this->actingAs($admin)->post(route('admin.user'),['id'=>$recipient->id,'name'=>$recipient->name,'email'=>$recipient->email,'role'=>'user','active'=>1,'opd_id'=>$other->id,'position'=>'Jabatan','functions'=>['manager'],'assignments_present'=>1])->assertStatus(422);

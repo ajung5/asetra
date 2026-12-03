@@ -1,8 +1,8 @@
-# Asetra v1.9.0
+# Asetra v1.9.1
 
-Aplikasi manajemen aset OPD dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
+Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
-**Workflow saat ini (v1.5.1):** BAST baru menggunakan dua penandatangan, penanggung jawab aset OPD pemilik dan pengguna aset. Pengelola/admin dapat menyiapkan dokumen tetapi tidak menandatangani sebagai pengelola. BAST lama tetap memakai skema tiga pihak, termasuk dokumen pending. Keterangan tiga pihak di bagian changelog merujuk pada versi historis.
+**Workflow saat ini (v1.5.1):** BAST baru menggunakan dua penandatangan, penanggung jawab aset Unit Kerja pemilik dan pengguna aset. Pengelola/admin dapat menyiapkan dokumen tetapi tidak menandatangani sebagai pengelola. BAST lama tetap memakai skema tiga pihak, termasuk dokumen pending. Keterangan tiga pihak di bagian changelog merujuk pada versi historis.
 
 ## Kebutuhan
 
@@ -36,8 +36,8 @@ npm run build
 
 ## Alur awal
 
-1. Login admin; buka menu OPD untuk menambah atau mengimpor OPD dan mengubah kop dokumen. Buka menu Pengguna untuk mengelola akun; Audit log tersedia terpisah.
-2. Buat akun User untuk pengelola (manager), pengguna (holder), dan penanggung jawab (responsible). Isi jabatan, OPD dan fungsi; NIP opsional. Satu akun boleh beberapa fungsi, tetapi penanggung jawab dan pengguna pada BAST baru wajib orang yang berbeda.
+1. Login admin; buka menu Unit Kerja untuk menambah atau mengimpor Unit Kerja dan mengubah kop dokumen. Buka menu Pengguna untuk mengelola akun; Audit log tersedia terpisah.
+2. Buat akun User untuk pengelola (manager), pengguna (holder), dan penanggung jawab (responsible). Isi jabatan, Unit Kerja dan fungsi; NIP opsional. Satu akun boleh beberapa fungsi, tetapi penanggung jawab dan pengguna pada BAST baru wajib orang yang berbeda.
 3. Input aset, satu record per unit fisik. Nomor inventaris dan serial unik. Pengguna tidak diisi langsung melalui edit aset.
 4. Dari detail aset, buat BAST serah terima: pilih pengguna dan penanggung jawab. Nomor BAST diisi sesuai register resmi, unik dalam aplikasi.
 5. Kedua penandatangan login menggunakan akunnya masing-masing dan menyetujui BAST. Setelah keduanya menyetujui, pengguna aktif berubah secara atomik dan riwayat ditambahkan.
@@ -67,9 +67,9 @@ Dua kolom tanda tangan pada BAST baru ditempatkan sejajar agar contoh BAST tetap
 
 ## Hak akses
 
-Admin mengelola akun/OPD dan melihat semua aset. Pengelola mengelola aset OPD-nya. Pengguna hanya melihat aset yang sedang ditugaskan dan BAST yang mencantumkan dirinya. Penanggung jawab melihat aset OPD-nya dan menyetujui BAST yang mencantumkan dirinya. Admin tidak dapat menyetujui atas nama orang lain. Orang yang telah selesai mengembalikan aset tetap dapat membaca BAST miliknya, tetapi tidak lagi melihat detail inventaris aktif tersebut.
+Admin mengelola akun/Unit Kerja dan melihat semua aset. Pengelola mengelola aset Unit Kerja-nya. Pengguna hanya melihat aset yang sedang ditugaskan dan BAST yang mencantumkan dirinya. Penanggung jawab melihat aset Unit Kerja-nya dan menyetujui BAST yang mencantumkan dirinya. Admin tidak dapat menyetujui atas nama orang lain. Orang yang telah selesai mengembalikan aset tetap dapat membaca BAST miliknya, tetapi tidak lagi melihat detail inventaris aktif tersebut.
 
-Scope OPD dan fungsi diperiksa pada server. Data internal lintas OPD, ekspor, cetak massal dan URL ID diperiksa ulang. QR publik hanya memuat ringkasan dengan allowlist eksplisit. Akun nonaktif dikeluarkan dari sesi. Riwayat dan audit tidak memiliki endpoint penghapusan.
+Scope Unit Kerja dan fungsi diperiksa pada server. Data internal lintas Unit Kerja, ekspor, cetak massal dan URL ID diperiksa ulang. QR publik hanya memuat ringkasan dengan allowlist eksplisit. Akun nonaktif dikeluarkan dari sesi. Riwayat dan audit tidak memiliki endpoint penghapusan.
 
 ## Stiker QR
 
@@ -104,12 +104,12 @@ Backup database dan `.env` melalui mekanisme aman instansi. SQLite telah diuji; 
 php artisan test
 ```
 
-Meliputi alur dua persetujuan/return (tiga untuk BAST lama), snapshot tetap, PDF, akses lintas OPD, pembatasan pengguna, pending ganda, otorisasi persetujuan/pembatalan, captcha, validasi input, sorting seluruh field aset, halaman dan QR labels. Lihat `docs/VALIDASI.md`.
+Meliputi alur dua persetujuan/return (tiga untuk BAST lama), snapshot tetap, PDF, akses lintas Unit Kerja, pembatasan pengguna, pending ganda, otorisasi persetujuan/pembatalan, captcha, validasi input, sorting seluruh field aset, halaman dan QR labels. Lihat `docs/VALIDASI.md`.
 
 ## Struktur utama
 
 - `app/Services/BastWorkflow.php`: transaksi BAST dan pergantian pengguna.
-- `app/Services/Access.php`: pembatasan OPD dan fungsi.
+- `app/Services/Access.php`: pembatasan Unit Kerja dan fungsi.
 - `resources/views/basts/pdf.blade.php`: format dokumen.
 - `resources/views/assets/labels.blade.php`: kartu inventaris 7 × 4 cm.
 - `config/asetra.php`: versi aplikasi, captcha, nama pemerintah.
@@ -120,7 +120,7 @@ Dependensi `vendor` dan `node_modules` tidak disertakan. Versi terkunci di compo
 
 ## Pembersihan data demo lama
 
-Seeder demo sudah dihapus. DatabaseSeeder hanya menyiapkan OPD Diskominfo; admin dibuat secara interaktif.
+Seeder demo sudah dihapus. DatabaseSeeder hanya menyiapkan Unit Kerja Diskominfo; admin dibuat secara interaktif.
 
 Backup database dan hentikan akses aplikasi, termasuk worker, sebelum pembersihan. Jalankan:
 
@@ -130,17 +130,17 @@ php artisan asetra:purge-demo --apply
 php artisan asetra:purge-demo
 ```
 
-Perintah pertama dan terakhir hanya preview. Opsi `--apply` menghapus permanen record dengan identitas demo lama beserta BAST, riwayat, audit dan sesi database terkait dalam satu transaksi. Admin dan OPD Diskominfo dipertahankan. Relasi campuran dengan data asli atau identitas ambigu membatalkan pembersihan. Record yang telah diubah hingga identitas utamanya hilang tidak dapat dikenali otomatis; periksa manual. Jangan gunakan `migrate:fresh` pada database berisi data asli.
+Perintah pertama dan terakhir hanya preview. Opsi `--apply` menghapus permanen record dengan identitas demo lama beserta BAST, riwayat, audit dan sesi database terkait dalam satu transaksi. Admin dan Unit Kerja Diskominfo dipertahankan. Relasi campuran dengan data asli atau identitas ambigu membatalkan pembersihan. Record yang telah diubah hingga identitas utamanya hilang tidak dapat dikenali otomatis; periksa manual. Jangan gunakan `migrate:fresh` pada database berisi data asli.
 
 Tes: `php artisan test --filter=PurgeDemoDataTest`.
 
 ## Impor Excel
 
-- **Aset:** tombol **Impor Excel** pada Inventaris. Admin dapat memilih semua OPD; pengelola hanya OPD yang menugaskannya sebagai pengelola.
+- **Aset:** tombol **Impor Excel** pada Inventaris. Admin dapat memilih semua Unit Kerja; pengelola hanya Unit Kerja yang menugaskannya sebagai pengelola.
 - **Pengguna:** tombol **Impor Excel** pada menu Pengguna (khusus admin).
-- **OPD:** tombol **Impor Excel** pada menu OPD (khusus admin). Kolom `nama_opd`, `alamat`, `telepon` (opsional, TEXT). ID otomatis. Impor OPD sebelum pengguna/aset.
-- Unduh template `.xlsx` langsung dari halaman impor. Sheet **Data** disiapkan kosong; **Panduan** berisi aturan dan contoh; **Referensi OPD** mengikuti database dan hak akses akun yang mengunduh.
-- Isi mulai baris 2, lalu klik **Validasi & impor**. Maksimal 500 aset atau 100 pengguna/OPD per file, ukuran maksimal 5 MB.
+- **Unit Kerja:** tombol **Impor Excel** pada menu Unit Kerja (khusus admin). Kolom `nama_opd`, `alamat`, `telepon` (opsional, TEXT). ID otomatis. Impor Unit Kerja sebelum pengguna/aset.
+- Unduh template `.xlsx` langsung dari halaman impor. Sheet **Data** disiapkan kosong; **Panduan** berisi aturan dan contoh; **Referensi Unit Kerja** mengikuti database dan hak akses akun yang mengunduh.
+- Isi mulai baris 2, lalu klik **Validasi & impor**. Maksimal 500 aset atau 100 pengguna/Unit Kerja per file, ukuran maksimal 5 MB.
 - Seluruh file harus valid sebelum disimpan. Laporan menampilkan nomor baris Excel, kolom, dan perbaikannya (maksimal 100 pesan per unggahan). File kosong, formula, identitas numerik yang dapat kehilangan digit, dan duplikat ditolak.
 - Impor hanya menambah data, tidak memperbarui data lama. Aset masuk sebagai tersedia; penetapan pemegang tetap melalui BAST. Akun hasil impor selalu role User.
 - Password pengguna wajib minimal 12 karakter, huruf besar/kecil dan angka; disimpan sebagai hash. Jangan membagikan file berisi password kepada pihak yang tidak berwenang.
@@ -149,29 +149,29 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 
 ## Changelog v1.2.0 — Master Data Management
 
-- Menu Pengguna, OPD, dan Audit log dipisah. Form tambah/edit berada pada halaman tersendiri; reset password menggunakan form edit pengguna.
-- Tabel pengguna dan OPD memiliki pencarian, sorting kolom dengan allowlist, pagination Prev/Next dan nomor halaman, serta pilihan 10/25/50/100 baris. OPD menampilkan jumlah pengguna dan aset. Sorting fungsi menggunakan nilai JSON tersimpan; aksi tidak diurutkan.
-- Impor OPD menggunakan template XLSX kosong dan validasi semua baris sebelum transaksi. Nama duplikat (termasuk perbedaan kapital pada nama OPD umum) ditolak saat validasi; nama OPD lama tidak ditimpa. Aktivitas dicatat sebagai `opd.imported`.
-- Tidak ada migrasi atau dependency baru. Karena tidak menambahkan unique index pada nama OPD, hindari impor/edit OPD serentak oleh beberapa admin; validasi aplikasi bukan jaminan uniqueness pada penulisan konkuren.
+- Menu Pengguna, Unit Kerja, dan Audit log dipisah. Form tambah/edit berada pada halaman tersendiri; reset password menggunakan form edit pengguna.
+- Tabel pengguna dan Unit Kerja memiliki pencarian, sorting kolom dengan allowlist, pagination Prev/Next dan nomor halaman, serta pilihan 10/25/50/100 baris. Unit Kerja menampilkan jumlah pengguna dan aset. Sorting fungsi menggunakan nilai JSON tersimpan; aksi tidak diurutkan.
+- Impor Unit Kerja menggunakan template XLSX kosong dan validasi semua baris sebelum transaksi. Nama duplikat (termasuk perbedaan kapital pada nama Unit Kerja umum) ditolak saat validasi; nama Unit Kerja lama tidak ditimpa. Aktivitas dicatat sebagai `opd.imported`.
+- Tidak ada migrasi atau dependency baru. Karena tidak menambahkan unique index pada nama Unit Kerja, hindari impor/edit Unit Kerja serentak oleh beberapa admin; validasi aplikasi bukan jaminan uniqueness pada penulisan konkuren.
 - Versi aplikasi/footer dan dokumentasi impor diperbarui. Tes `MasterDataManagementTest` mencakup menu, tabel, pagination, sorting, validasi impor, dan hak akses. Jalankan `php artisan test`.
 - Patch lokal berbasis commit `311b008580052fbce4688c692bad18554996ab29`; backup file di luar repo, lint PHP, full test suite, rollback jika gagal, dan self-delete hanya setelah sukses. Tidak mengubah database operasional.
 
-## v1.3.0 — Penugasan multi-OPD dan NIP opsional
+## v1.3.0 — Penugasan multi-Unit Kerja dan NIP opsional
 
 - NIP boleh kosong pada form, impor pengguna, dan BAST; PDF menampilkan tanda pisah jika kosong. Jabatan tetap diperlukan untuk BAST.
-- Email tetap unik. OPD utama tetap menggunakan kolom lama; OPD tambahan memiliki fungsi dan jabatan tersendiri (misalnya Plt. Camat). Tambah/ubah melalui Manajemen pengguna → Edit → Penugasan OPD tambahan.
-- Impor pengguna: kolom `opd_id` dapat berisi `1,2,3` (format TEXT); ID pertama utama. Satu baris per email; semua OPD dalam baris mendapat fungsi dan jabatan yang sama, lalu sesuaikan jabatan/fungsi melalui edit. Email yang sudah ada tetap ditolak; jangan membuat akun duplikat.
-- Scope inventaris dan impor aset mengikuti fungsi pada OPD pemilik; sejak v1.4.0 fungsi pengguna pada BAST mengikuti OPD pengguna yang dipilih. Satu orang tetap tidak boleh mengisi dua slot tanda tangan dalam satu BAST. Snapshot BAST lama tetap utuh.
-- Penugasan yang masih diperlukan oleh pemegang aset atau BAST pending tidak dapat dicabut. Daftar pengguna menampilkan OPD tambahan dan pencarian mencakup penugasan; sorting OPD tetap berdasarkan OPD utama.
+- Email tetap unik. Unit Kerja utama tetap menggunakan kolom lama; Unit Kerja tambahan memiliki fungsi dan jabatan tersendiri (misalnya Plt. Camat). Tambah/ubah melalui Manajemen pengguna → Edit → Penugasan Unit Kerja tambahan.
+- Impor pengguna: kolom `opd_id` dapat berisi `1,2,3` (format TEXT); ID pertama utama. Satu baris per email; semua Unit Kerja dalam baris mendapat fungsi dan jabatan yang sama, lalu sesuaikan jabatan/fungsi melalui edit. Email yang sudah ada tetap ditolak; jangan membuat akun duplikat.
+- Scope inventaris dan impor aset mengikuti fungsi pada Unit Kerja pemilik; sejak v1.4.0 fungsi pengguna pada BAST mengikuti Unit Kerja pengguna yang dipilih. Satu orang tetap tidak boleh mengisi dua slot tanda tangan dalam satu BAST. Snapshot BAST lama tetap utuh.
+- Penugasan yang masih diperlukan oleh pemegang aset atau BAST pending tidak dapat dicabut. Daftar pengguna menampilkan Unit Kerja tambahan dan pencarian mencakup penugasan; sorting Unit Kerja tetap berdasarkan Unit Kerja utama.
 - Setelah backup database dan menghentikan server/worker, jalankan `php artisan migrate` untuk membuat tabel `user_opd_assignments`, lalu `php artisan optimize:clear`. Tidak ada reset atau seeding data. Tes: `php artisan test --filter=MultiOpdAssignmentTest`.
 
-## v1.4.0 — BAST lintas OPD dan pemilihan stiker
+## v1.4.0 — BAST lintas Unit Kerja dan pemilihan stiker
 
-- OPD pemilik (`assets.opd_id`) tetap; pengguna aset dapat berasal dari OPD lain. Pengelola dan penanggung jawab wajib dari OPD pemilik, pengguna wajib aktif dengan fungsi pengguna dan jabatan pada OPD tujuan. Satu orang tidak boleh mengisi dua slot tanda tangan.
-- Pilih OPD pengguna, lalu pilih akun pengguna pada form BAST. Penugasan Plt. menggunakan jabatan sesuai OPD tujuan. Serah terima selesai setelah tiga persetujuan. Penerima hanya mendapat hak melihat aset yang dipegang, bukan akses pengelolaan seluruh aset OPD pemilik.
-- OPD pengguna dibekukan di snapshot `holder_opd`; dokumen lama tetap dapat dibaca, dengan fallback OPD pemilik untuk BAST lama. Pengembalian wajib memakai pemegang dan OPD pengguna dari serah terima aktif. Pengalihan ke pengguna baru tetap melalui pengembalian lalu serah terima. Pencabutan penugasan terkait aset aktif atau BAST pending diblokir.
+- Unit Kerja pemilik (`assets.opd_id`) tetap; pengguna aset dapat berasal dari Unit Kerja lain. Pengelola dan penanggung jawab wajib dari Unit Kerja pemilik, pengguna wajib aktif dengan fungsi pengguna dan jabatan pada Unit Kerja tujuan. Satu orang tidak boleh mengisi dua slot tanda tangan.
+- Pilih Unit Kerja pengguna, lalu pilih akun pengguna pada form BAST. Penugasan Plt. menggunakan jabatan sesuai Unit Kerja tujuan. Serah terima selesai setelah tiga persetujuan. Penerima hanya mendapat hak melihat aset yang dipegang, bukan akses pengelolaan seluruh aset Unit Kerja pemilik.
+- Unit Kerja pengguna dibekukan di snapshot `holder_opd`; dokumen lama tetap dapat dibaca, dengan fallback Unit Kerja pemilik untuk BAST lama. Pengembalian wajib memakai pemegang dan Unit Kerja pengguna dari serah terima aktif. Pengalihan ke pengguna baru tetap melalui pengembalian lalu serah terima. Pencabutan penugasan terkait aset aktif atau BAST pending diblokir.
 - Tombol Impor Excel dan Tambah aset dikelompokkan. Header tabel memiliki Pilih semua (halaman aktif), status sebagian terpilih, dan penghitung. Pilihan tidak melintasi pagination; gunakan 10/25/50/100 per halaman. Maksimal 100 stiker per request dan otorisasi tetap diperiksa server.
-- Bila upgrade dari v1.2.0, migrasikan tabel penugasan multi-OPD setelah backup. Dari v1.3.0 yang sudah dimigrasikan tidak diperlukan perubahan skema tambahan. Tidak menjalankan seeder atau reset database.
+- Bila upgrade dari v1.2.0, migrasikan tabel penugasan multi-Unit Kerja setelah backup. Dari v1.3.0 yang sudah dimigrasikan tidak diperlukan perubahan skema tambahan. Tidak menjalankan seeder atau reset database.
 - Tes: `php artisan test --filter=CrossOpdHandoverTest`.
 
 ## v1.4.1 — Validasi tanggal BAST
@@ -183,12 +183,12 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 
 ## v1.5.1 — BAST dua pihak dan inventaris ringkas
 
-- Dokumen baru: penanggung jawab aset OPD pemilik menyerahkan kepada pengguna, termasuk lintas OPD; saat pengembalian arah dibalik. Kedua pihak harus berbeda dan masing-masing menyetujui. OPD pemilik tetap, penugasan Plt. dan NIP opsional tetap didukung. Pengelola/admin/penanggung jawab OPD pemilik dapat menyiapkan BAST, tetapi bukan penandatangan otomatis.
+- Dokumen baru: penanggung jawab aset Unit Kerja pemilik menyerahkan kepada pengguna, termasuk lintas Unit Kerja; saat pengembalian arah dibalik. Kedua pihak harus berbeda dan masing-masing menyetujui. Unit Kerja pemilik tetap, penugasan Plt. dan NIP opsional tetap didukung. Pengelola/admin/penanggung jawab Unit Kerja pemilik dapat menyiapkan BAST, tetapi bukan penandatangan otomatis.
 - Snapshot baru menyimpan `approval_scheme=two_party` dan `prepared_by`. Kolom lama `manager_id` dipakai sebagai referensi pembuat untuk dokumen baru (bukan slot persetujuan). Dokumen lama tanpa penanda, termasuk pending, tetap memakai tiga pihak; tidak ada konversi/penghapusan riwayat. PDF baru mempunyai dua kolom tanda tangan dan ruang vertikal 24 mm, PDF lama tetap tiga kolom. Persetujuan aplikasi bukan TTE tersertifikasi.
-- Inventaris ringkas: ID/serial, nama/merek/tipe, OPD pemilik, pengguna/status dan kondisi. Informasi lainnya tetap tersedia pada Detail dan ekspor CSV. Tombol Detail membuka dialog dengan halaman detail terotorisasi; tanpa JavaScript tautan membuka halaman biasa. Checkbox stiker tetap berlaku pada halaman aktif.
-- Detail menampilkan pemegang aktif, status tersedia/digunakan/arsip, dan riwayat BAST completed berdasarkan tanggal transaksi, nama/jabatan/OPD snapshot, jenis dan nomor BAST. Admin dan pihak pengelola/penanggung jawab OPD pemilik dapat melihat riwayat seluruh pemegang; akun pemegang biasa hanya riwayat dirinya. Dokumen tetap diperiksa otorisasinya. Riwayat registrasi/perubahan data tersedia terpisah untuk pihak OPD pemilik.
+- Inventaris ringkas: ID/serial, nama/merek/tipe, Unit Kerja pemilik, pengguna/status dan kondisi. Informasi lainnya tetap tersedia pada Detail dan ekspor CSV. Tombol Detail membuka dialog dengan halaman detail terotorisasi; tanpa JavaScript tautan membuka halaman biasa. Checkbox stiker tetap berlaku pada halaman aktif.
+- Detail menampilkan pemegang aktif, status tersedia/digunakan/arsip, dan riwayat BAST completed berdasarkan tanggal transaksi, nama/jabatan/Unit Kerja snapshot, jenis dan nomor BAST. Admin dan pihak pengelola/penanggung jawab Unit Kerja pemilik dapat melihat riwayat seluruh pemegang; akun pemegang biasa hanya riwayat dirinya. Dokumen tetap diperiksa otorisasinya. Riwayat registrasi/perubahan data tersedia terpisah untuk pihak Unit Kerja pemilik.
 - Perbaikan regresi v1.5.1: pesan kesalahan tanggal diperiksa pada session respons POST; GET berikutnya memeriksa nilai lama dan batas tanggal. Teks tombol unduh template dan pagination tidak terpecah newline agar assertion dan label konsisten. Seluruh suite tetap wajib lulus.
-- Reset lokal (opsional, terpisah dari pemasangan): backup SQLite sebelum menghapus data. Seluruh lima migration tetap diperlukan; `DatabaseSeeder` hanya membuat OPD Diskominfo dan masih digunakan untuk bootstrap admin. Setelah reset total, jalankan `php artisan db:seed` dan `php artisan asetra:admin`. Unduh ulang referensi OPD sebelum impor. Jangan gunakan reset untuk produksi atau database berisi arsip resmi tanpa otorisasi dan backup.
+- Reset lokal (opsional, terpisah dari pemasangan): backup SQLite sebelum menghapus data. Seluruh lima migration tetap diperlukan; `DatabaseSeeder` hanya membuat Unit Kerja Diskominfo dan masih digunakan untuk bootstrap admin. Setelah reset total, jalankan `php artisan db:seed` dan `php artisan asetra:admin`. Unduh ulang referensi Unit Kerja sebelum impor. Jangan gunakan reset untuk produksi atau database berisi arsip resmi tanpa otorisasi dan backup.
 - Validasi tanggal v1.4.1 tetap berlaku. Tidak perlu migrasi, seeder, composer update, atau build Tailwind. CSS/JS tambahan lokal. Pengujian: `php artisan test --filter=TwoPartyBastTest` dan seluruh suite. Patch mem-backup source code, rollback jika gagal, self-delete setelah sukses.
 
 ## v1.5.2 — Header checkbox inventaris
@@ -197,14 +197,14 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 
 ## v1.5.3 — Riwayat pengguna aset proporsional
 
-- Styling riwayat terpisah dari tabel inventaris; tanggal BAST utuh dalam format DD-MM-YYYY, kolom pengguna dan OPD lebih luas, transaksi dan nomor BAST tetap tersedia. Pada container sempit, riwayat menjadi kartu vertikal. Berlaku untuk modal dan halaman detail. Pagination serta otorisasi dan snapshot tetap dipertahankan. Tidak ada perubahan database atau rebuild Tailwind.
+- Styling riwayat terpisah dari tabel inventaris; tanggal BAST utuh dalam format DD-MM-YYYY, kolom pengguna dan Unit Kerja lebih luas, transaksi dan nomor BAST tetap tersedia. Pada container sempit, riwayat menjadi kartu vertikal. Berlaku untuk modal dan halaman detail. Pagination serta otorisasi dan snapshot tetap dipertahankan. Tidak ada perubahan database atau rebuild Tailwind.
 
 ## v1.5.4 — Standardisasi format PDF BAST
 
 - Referensi format: LeaveApps commit `2a0cbf883988eeddd30aea2b23e5845fc667104e`, `resources/views/pdf/document.blade.php` dan `_permission.blade.php`. A4 portrait, margin atas/kanan/bawah 20 mm, kiri 30 mm, bidang cetak 160 mm. Isi Arial 12 pt dengan line-height 1.15 (LeaveApps memakai Bookman; Arial dipilih sesuai permintaan Asetra). Kop 12/16/9 pt, logo maksimum 18 × 20 mm, garis 3 pt dan 0.85 pt dengan sela 0.6 mm. Judul 12 pt bold underline.
 - Identitas dan rincian barang menggunakan seluruh lebar cetak. Ruang tanda tangan 24 mm tetap, termasuk BAST historis tiga pihak. Dokumen panjang boleh lebih dari satu halaman; ukuran isi tidak diperkecil. Skema persetujuan, snapshot, nomor, akses dan data tidak diubah. Preview dan download memakai template yang sama. PDF lama yang telah diunduh tidak ditulis ulang; hasil render ulang akan memakai layout terbaru.
 - Arial asli tidak disertakan dalam Git. Patch menyalin font reguler dan bold yang tersedia secara sah di komputer ke `storage/app/private/asetra-fonts/Arial.ttf` dan `Arial-Bold.ttf` (lokasi privat). Untuk deployment, siapkan kedua font secara terpisah sesuai lisensi, dengan izin baca proses PHP. Bila keduanya tidak tersedia, renderer memakai Arial/Helvetica fallback, bukan jaminan Arial asli. Jangan commit atau mendistribusikan font proprietary. Tidak ada dependency atau migrasi baru.
-- Jalankan `php artisan test --filter=TwoPartyBastTest` dan seluruh suite. Verifikasi visual dan font PDF hasil render, terutama dokumen dengan OPD/jabatan panjang. Jika `pdffonts` tersedia, gunakan untuk memeriksa font yang tertanam.
+- Jalankan `php artisan test --filter=TwoPartyBastTest` dan seluruh suite. Verifikasi visual dan font PDF hasil render, terutama dokumen dengan Unit Kerja/jabatan panjang. Jika `pdffonts` tersedia, gunakan untuk memeriksa font yang tertanam.
 
 ## v1.5.5 — Perbaikan cache font Dompdf
 
@@ -215,9 +215,9 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 ## v1.6.1 — BAST lifecycle management
 
 - Admin dapat menghapus satu BAST dari detail atau daftar, memilih beberapa BAST (maksimal 100 per operasi), dan menggunakan checkbox header untuk memilih halaman aktif.
-- Konfirmasi `HAPUS BAST` dan alasan wajib. BAST selesai hanya dapat dihapus jika merupakan rangkaian terakhir transaksi selesai per aset; pending terkait harus ikut dipilih atau ditutup. Seluruh batch atomik. Pengembalian yang dihapus memulihkan pengguna sebelumnya hanya jika penugasan OPD dan fungsi masih valid; penyerahan terakhir yang dihapus mengembalikan aset menjadi tersedia. OPD pemilik tidak berubah.
+- Konfirmasi `HAPUS BAST` dan alasan wajib. BAST selesai hanya dapat dihapus jika merupakan rangkaian terakhir transaksi selesai per aset; pending terkait harus ikut dipilih atau ditutup. Seluruh batch atomik. Pengembalian yang dihapus memulihkan pengguna sebelumnya hanya jika penugasan Unit Kerja dan fungsi masih valid; penyerahan terakhir yang dihapus mengembalikan aset menjadi tersedia. Unit Kerja pemilik tidak berubah.
 - Dokumen PDF dibuat dinamis; URL record yang dihapus menjadi 404. PDF yang sudah diunduh tidak ikut terhapus. Audit penciptaan/persetujuan tetap ada; audit `bast.deleted` mencatat identitas dokumen, alasan, aktor, dan perubahan holder.
-- Reset total hanya tersedia untuk Admin pada APP_ENV=local dan SQLite; konfirmasi `RESET SEMUA BAST` dan alasan wajib. Reset menghapus BAST dan riwayat pemakaian, mengosongkan holder_id, mempertahankan master aset/OPD/pengguna, riwayat administrasi, dan audit. ID tidak direset. Backup logis JSON diverifikasi sebelum penghapusan, disimpan privat di `storage/app/private/bast-reset-backups/`. Backup bukan pengganti backup database lengkap dan tidak ada fitur restore otomatis. Lindungi file tersebut sesuai retensi dan PDP.
+- Reset total hanya tersedia untuk Admin pada APP_ENV=local dan SQLite; konfirmasi `RESET SEMUA BAST` dan alasan wajib. Reset menghapus BAST dan riwayat pemakaian, mengosongkan holder_id, mempertahankan master aset/Unit Kerja/pengguna, riwayat administrasi, dan audit. ID tidak direset. Backup logis JSON diverifikasi sebelum penghapusan, disimpan privat di `storage/app/private/bast-reset-backups/`. Backup bukan pengganti backup database lengkap dan tidak ada fitur restore otomatis. Lindungi file tersebut sesuai retensi dan PDP.
 - Jangan hapus arsip BAST resmi yang masih wajib disimpan. Lakukan backup database lengkap sebelum menghapus data operasional. Reset hanya untuk development; jangan mengubah APP_ENV produksi agar tombol reset muncul.
 - Tidak ada migration, seeder, composer update, atau rebuild Tailwind. Jalankan `php artisan test --filter=BastDeletionTest` dan seluruh PHPUnit. Patch instalasi tidak menghapus data BAST.
 - Fix v1.6.1: regression test reset lokal menggunakan token CSRF session yang valid. Request tanpa token tetap ditolak 419, non-admin 403, dan konfirmasi salah tetap ditolak. Proteksi aplikasi tidak diubah.
@@ -226,7 +226,7 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 
 - A4 portrait; margin normal kiri/kanan/atas 25 mm, bawah 17.85 mm (pembulatan pengukuran DOCX). Kop floating pada halaman pertama direplikasi melalui `@page :first` dengan margin atas 10.2 mm. Halaman lanjutan menggunakan margin normal 25 mm.
 - Bidang cetak 160 mm, kolom logo 25 mm dan teks kop 135 mm, logo proporsional dalam area 22.98 × 26 mm. Kop Arial 16/18.5/12 pt; isi 12 pt dengan line-height 1.08. Garis kop ganda didekati dengan CSS 2.25/0.75 pt; sela 0.45 mm. Jarak kop ke judul 12 mm. Judul normal 12 pt tanpa garis bawah mengikuti referensi Surat Tugas; nomor tetap dari BAST.
-- Kop menggunakan snapshot OPD pemilik. Ruang tanda tangan 24 mm, status, persetujuan, data BAST dan akses tidak berubah; BAST historis tiga pihak tetap tiga pihak. Jika data panjang, dokumen dapat menggunakan halaman tambahan tanpa mengecilkan font. PDF hasil render ulang memakai format baru; PDF lama yang sudah diunduh tidak berubah.
+- Kop menggunakan snapshot Unit Kerja pemilik. Ruang tanda tangan 24 mm, status, persetujuan, data BAST dan akses tidak berubah; BAST historis tiga pihak tetap tiga pihak. Jika data panjang, dokumen dapat menggunakan halaman tambahan tanpa mengecilkan font. PDF hasil render ulang memakai format baru; PDF lama yang sudah diunduh tidak berubah.
 - Font Arial asli tetap memakai instalasi privat v1.5.5, dengan Helvetica fallback bila font tidak tersedia. Tidak ada migrasi, seeder, perubahan database, maupun pemasangan font baru. Regression test memeriksa konfigurasi format serah terima dan pengembalian.
 
 ## v1.6.5 — Dompdf font metrics and pagination fix
@@ -234,7 +234,7 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Kop tidak lagi memakai tabel fixed; logo 22.98 × 26 mm pada x≈26 mm dan y≈10.2 mm, teks memakai margin kiri 25 mm di dalam bidang cetak. Kop Arial 16/18.5/12 pt, garis ganda 2.25/0.75 pt. Margin normal A4 25/25/17.85/25 mm, margin halaman pertama 10.2 mm.
 - Identitas dan 10 rincian barang memakai blok normal-flow dengan label/titik dua pada posisi eksplisit, tanpa tabel atau guide row. Nilai mulai pada x≈59.5 mm (identitas) dan 73.5 mm (barang). Spasi baris 12.96 pt (1.08), isi 12 pt, jarak antarparagraf 0,7 mm, jarak kop ke judul 7,5 mm, blok tanda tangan 24 mm dengan label/nama sejajar.
 - `App\Services\BastPdf` mengatur `fontHeightRatio=1.0` hanya pada generator BAST, bukan global. Font dan ruang tanda tangan tidak diperkecil. Controller dan QA memakai renderer yang sama.
-- `BastPdfGeometryTest` merender dua fixture lintas OPD normal dengan Dompdf, memeriksa dimensi kertas, jumlah halaman, posisi logo/kop, kolom nilai, baris barang tanpa tumpang tindih, dan tanda tangan; fixture panjang boleh lebih dari satu halaman. Untuk menyimpan PDF serta laporan koordinat, buat direktori privat dan set `ASETRA_PDF_QA_DIR` ke direktori tersebut saat menjalankan test. Patch menyimpan sampel di direktori backup di luar repo, termasuk hasil render sebelum kegagalan jika ada.
+- `BastPdfGeometryTest` merender dua fixture lintas Unit Kerja normal dengan Dompdf, memeriksa dimensi kertas, jumlah halaman, posisi logo/kop, kolom nilai, baris barang tanpa tumpang tindih, dan tanda tangan; fixture panjang boleh lebih dari satu halaman. Untuk menyimpan PDF serta laporan koordinat, buat direktori privat dan set `ASETRA_PDF_QA_DIR` ke direktori tersebut saat menjalankan test. Patch menyimpan sampel di direktori backup di luar repo, termasuk hasil render sebelum kegagalan jika ada.
 - Tidak mengubah workflow, BAST historis, penghapusan, audit, migration, database, font lokal atau dependency. BAST baru tetap dua pihak; BAST lama tetap skema asal. PDF yang sudah diunduh tidak berubah.
 
 ## v1.6.6 — Judul BAST dan lambang Subang
@@ -265,13 +265,13 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Ketentuan dimulai pada halaman lanjutan agar dokumen standar dua halaman tetap terbaca dengan Arial 12 pt dan ruang tanda tangan 24 mm. BAST pengembalian tetap satu halaman untuk fixture normal. Dokumen dengan rincian panjang boleh menambah halaman.
 - Geometry test memeriksa A4, posisi identitas pada halaman pertama, seluruh klausul dan tanda tangan pada halaman kedua untuk handover standar, serta tidak adanya klausul pada return. Tidak ada perubahan snapshot, workflow, akses, database, atau migration.
 - Template PDF dirender dinamis: BAST handover lama yang dicetak ulang juga akan memuat ketentuan baru. PDF yang sudah diunduh tidak berubah. Pertahankan arsip dokumen yang telah disahkan; jangan mengganti dokumen resmi lama tanpa prosedur koreksi yang sesuai.
-- Teks menyebut Diskominfo dan komunikasi sandi secara tetap sesuai naskah yang diberikan; pastikan ketentuan cocok untuk BAST dari OPD/aset lain sebelum digunakan.
+- Teks menyebut Diskominfo dan komunikasi sandi secara tetap sesuai naskah yang diberikan; pastikan ketentuan cocok untuk BAST dari Unit Kerja/aset lain sebelum digunakan.
 
 ## v1.6.10 — Penyederhanaan redaksi PDF BAST
 
-- Hapus paragraf tambahan OPD pemilik barang dan OPD pengguna barang dari PDF serah terima maupun pengembalian lintas OPD.
-- Kop, identitas pihak, rincian aset, checklist, ketentuan peminjaman dan tanda tangan dipertahankan. Snapshot OPD, tampilan detail, riwayat, hak akses dan workflow tidak berubah.
-- Geometry test sebelumnya dipertahankan; tambah regression test bahwa kedua jenis PDF tidak lagi memuat paragraf OPD tersebut. Tidak ada migration atau perubahan data.
+- Hapus paragraf tambahan Unit Kerja pemilik barang dan Unit Kerja pengguna barang dari PDF serah terima maupun pengembalian lintas Unit Kerja.
+- Kop, identitas pihak, rincian aset, checklist, ketentuan peminjaman dan tanda tangan dipertahankan. Snapshot Unit Kerja, tampilan detail, riwayat, hak akses dan workflow tidak berubah.
+- Geometry test sebelumnya dipertahankan; tambah regression test bahwa kedua jenis PDF tidak lagi memuat paragraf Unit Kerja tersebut. Tidak ada migration atau perubahan data.
 
 ## v1.6.11 — Penyederhanaan label tanda tangan BAST
 
@@ -295,16 +295,16 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 ## v1.7.0 — Asset Lifecycle & Disposal Management
 
 - Default inventaris dan nilai perolehan menampilkan aset aktif; filter lifecycle membuka arsip, koreksi terhapus, usulan, dimusnahkan, dan penghapusan administratif. CSV mengikuti filter, dengan kolom lifecycle_state baru; template impor Excel tetap sama.
-- Pengelola dalam OPD pemilik atau admin dapat mengarsipkan, mengaktifkan kembali, dan melakukan soft delete hanya untuk kesalahan pencatatan tanpa riwayat BAST/usulan BMD. Restore menuju arsip. Admin saja dapat menghapus permanen setelah soft delete, dengan konfirmasi dan tombstone audit beserta riwayat administrasi. BAST yang pernah tercatat (termasuk kemudian dihapus/reset) memblokir penghapusan data. Jika audit reset BAST lama ditemukan, semua aset lama ditandai konservatif pernah memiliki BAST.
-- Usulan pemusnahan fisik dan penghapusan administratif adalah proses berbeda. Pengelola/admin mengusulkan; penanggung jawab OPD pemilik/admin lain memverifikasi; admin berbeda dari pengusul mencatat finalisasi berdasarkan persetujuan dan BA yang sah. Pemusnahan tetap menyimpan aset dan dapat dilanjutkan dengan penghapusan administratif. Verifikasi akun bukan kewenangan hukum untuk menyetujui pemusnahan BMD.
-- Finalisasi wajib PDF gabungan persetujuan dan BA, nomor dokumen, tanggal, metode, petugas, kondisi, alasan; foto JPG/PNG wajib untuk pemusnahan. Batas 2 MB per file, disimpan base64 privat di DB secara transaksional, hash SHA-256 diverifikasi saat unduh; akses sesuai OPD dan peran. Simpan backup DB terenkripsi, batasi akses DB, sesuaikan PHP upload_max_filesize/post_max_size dan ukuran paket DB. Tidak ada pemindaian antivirus bawaan; lakukan pemeriksaan dokumen di lingkungan kerja.
+- Pengelola dalam Unit Kerja pemilik atau admin dapat mengarsipkan, mengaktifkan kembali, dan melakukan soft delete hanya untuk kesalahan pencatatan tanpa riwayat BAST/usulan BMD. Restore menuju arsip. Admin saja dapat menghapus permanen setelah soft delete, dengan konfirmasi dan tombstone audit beserta riwayat administrasi. BAST yang pernah tercatat (termasuk kemudian dihapus/reset) memblokir penghapusan data. Jika audit reset BAST lama ditemukan, semua aset lama ditandai konservatif pernah memiliki BAST.
+- Usulan pemusnahan fisik dan penghapusan administratif adalah proses berbeda. Pengelola/admin mengusulkan; penanggung jawab Unit Kerja pemilik/admin lain memverifikasi; admin berbeda dari pengusul mencatat finalisasi berdasarkan persetujuan dan BA yang sah. Pemusnahan tetap menyimpan aset dan dapat dilanjutkan dengan penghapusan administratif. Verifikasi akun bukan kewenangan hukum untuk menyetujui pemusnahan BMD.
+- Finalisasi wajib PDF gabungan persetujuan dan BA, nomor dokumen, tanggal, metode, petugas, kondisi, alasan; foto JPG/PNG wajib untuk pemusnahan. Batas 2 MB per file, disimpan base64 privat di DB secara transaksional, hash SHA-256 diverifikasi saat unduh; akses sesuai Unit Kerja dan peran. Simpan backup DB terenkripsi, batasi akses DB, sesuaikan PHP upload_max_filesize/post_max_size dan ukuran paket DB. Tidak ada pemindaian antivirus bawaan; lakukan pemeriksaan dokumen di lingkungan kerja.
 - Aset nonaktif tidak dapat diedit atau dibuatkan/disetujui BAST; penghapusan/reset BAST dilindungi pada aset nonaktif. QR tetap mengarah ke verifikasi publik berstatus tidak aktif kecuali data salah yang benar-benar dihapus permanen; detail internal tetap berotorisasi. Tidak ada bulk delete/pemusnahan.
 - Migration additive: backup DB terlebih dahulu, jalankan `php artisan migrate` setelah source patch lulus pengujian, sebelum menggunakan aplikasi. Jangan gunakan migrate:fresh. Migration down menolak penghapusan skema bila ada riwayat lifecycle operasional; pemulihan harus melalui backup terverifikasi. Lifecycle management bukan pengganti prosedur BMD resmi.
 
 ## v1.7.1 — Arsip BAST Bertanda Tangan & Laporan Transaksi
 
 - Menu Serah Terima (/basts, URL lama tetap kompatibel) dan Pengembalian (/pengembalian) memiliki daftar, filter tanggal kejadian, status persetujuan, status arsip, ringkasan, tren transaksi selesai 12 bulan, dan CSV masing-masing. Semua menggunakan scope akses BAST; statistik tidak mencampur kedua jenis. CSV mengikuti filter, bukan pagination.
-- Arsip PDF TTE atau scan tanda tangan basah baru dapat diunggah setelah status completed dan seluruh slot persetujuan (termasuk tiga pihak legacy) benar-benar tercatat. Admin, pengelola OPD pemilik snapshot, atau penandatangan aktif dapat mengunggah. Satu foto JPG/PNG opsional dapat ditambahkan bersama PDF atau sesudahnya. File asli tidak dikonversi, disimpan privat di database (base64, maksimal 2 MB per file), hash SHA-256 diperiksa saat unduh. Unduh memerlukan akses ke BAST yang bersangkutan, dengan attachment/no-store/nosniff.
+- Arsip PDF TTE atau scan tanda tangan basah baru dapat diunggah setelah status completed dan seluruh slot persetujuan (termasuk tiga pihak legacy) benar-benar tercatat. Admin, pengelola Unit Kerja pemilik snapshot, atau penandatangan aktif dapat mengunggah. Satu foto JPG/PNG opsional dapat ditambahkan bersama PDF atau sesudahnya. File asli tidak dikonversi, disimpan privat di database (base64, maksimal 2 MB per file), hash SHA-256 diperiksa saat unduh. Unduh memerlukan akses ke BAST yang bersangkutan, dengan attachment/no-store/nosniff.
 - Tidak ada validasi kriptografis TTE, pencocokan otomatis isi/nomor dokumen, atau pemindaian antivirus. Pengunggah wajib memastikan dokumen benar dan lengkap. Arsip bersifat immutable melalui UI: tidak ada overwrite/delete; koreksi arsip memerlukan prosedur terkontrol yang belum disediakan. Upload tidak mengubah workflow, holder, atau snapshot BAST. PDF sistem tetap terpisah dan bukan PDF yang telah ditandatangani.
 - BAST dengan arsip dilindungi dari delete/bulk/reset/purge demo. Simpan backup DB aman; sesuaikan upload_max_filesize, post_max_size dan kapasitas DB. Migration additive `2026_12_02_000002_create_bast_evidence` diperlukan sebelum aplikasi digunakan; rollback skema menolak jika arsip sudah ada. Jangan menggunakan migrate:fresh.
 
@@ -313,13 +313,13 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Replacement installer for v1.7.1 after failed v1.8.0/v1.8.1/v1.8.2 installations. Normalize all prose clause presence and absence assertions, including the line-wrapped TGR clause. Preserve PDF source and all rendering/geometry checks; normalize whitespace only for formatting-sensitive CSS and BMD clause assertions in existing tests. Render the paginator range as a single escaped expression. Use block-form PHP consistently in the shared transaction chart, with regression coverage for compiled Blade PHP syntax and single/dual-series rendering.
 
 - UI dark default follows the approved standalone preview: midnight navy (#10141f), indigo (#818cf8), compact sidebar and header, semantic status pills, mobile navigation, tables, pagination, forms, dialogs, upload controls, and tag input. Uses existing Blade/Tailwind 3.4.17 and a scoped local CSS stylesheet. No CDN, npm rebuild or database migration is required for this release.
-- Dashboard KPI and donut use real scoped operational asset data; a 12-month bar chart counts completed handover/return transactions by occurred_at with the existing BastReport access scope. Both transaction pages preserve period/status/document filters, add grouped number/asset/OPD search, display actual monthly bars and archive donut, and export the same filtered data. The dashboard overview itself is not restricted by the table filters, just by authorization.
+- Dashboard KPI and donut use real scoped operational asset data; a 12-month bar chart counts completed handover/return transactions by occurred_at with the existing BastReport access scope. Both transaction pages preserve period/status/document filters, add grouped number/asset/Unit Kerja search, display actual monthly bars and archive donut, and export the same filtered data. The dashboard overview itself is not restricted by the table filters, just by authorization.
 - Two-column login: official existing Kabupaten Subang crest, local abstract inventory/QR/network SVG background, right-side login. Both math CAPTCHA and existing Cloudflare Turnstile (dark theme) remain functional, with original authentication endpoint and CSRF fields. At mobile widths the columns stack. No external photography or new font is bundled.
 - The standalone asset-detail iframe opts into the same dark CSS; the generated BAST PDF and printable QR label Blade templates are not changed. The displayed version footer follows config(asetra.version). RBAC, workflow, signed-document bytes, asset lifecycle, and Excel import format are preserved.
 - Run vendor/bin/phpunit with the committed phpunit.xml; new DarkUiTest covers login markup/CAPTCHA, data scoping, chart metrics, transaction search and CSV. Use the existing database (the prior v1.7.0/v1.7.1 migrations must already have been applied).
 ## v1.8.7 — Kartu inventaris resmi 7 × 4 cm
 
-- Desain cetak stiker diubah menjadi kartu inventaris bergaya BAST ukuran tetap 70 × 40 mm (7 × 4 cm), dengan gaya kop surat seperti BAST: lambang Subang, teks Pemerintah Kabupaten Subang dan OPD pemilik sesuai data aset, lalu satu garis pemisah (single line).
+- Desain cetak stiker diubah menjadi kartu inventaris bergaya BAST ukuran tetap 70 × 40 mm (7 × 4 cm), dengan gaya kop surat seperti BAST: lambang Subang, teks Pemerintah Kabupaten Subang dan Unit Kerja pemilik sesuai data aset, lalu satu garis pemisah (single line).
 - Setelah kop ditambahkan judul tengah: "KARTU INVENTARIS BARANG MILIK DAERAH".
 - Isi identitas dibatasi pada elemen inti yang proporsional dan mudah dibaca: Kode, Nama, Type, SN, dan Tahun (empat digit). Titik dua dibuat sejajar memakai tiga kolom eksplisit agar rapi.
 - QR tracking tetap dipertahankan pada sisi kanan agar identitas fisik dan pelacakan sistem tetap menyatu.
@@ -334,5 +334,11 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - The same UUID produces the same QR URL regardless of request host or `APP_URL`. The UI refuses to generate printable labels when the permanent origin is missing/invalid. Configuration validation checks syntax, not DNS/TLS reachability. Do not print until scanning a sample from a phone against production succeeds. Keep the host short enough for QR readability.
 - **Deployment:** point permanent DNS hostname to the production service, install a valid TLS certificate, and serve the application at the origin root (with `/track/{uuid}` and `/images/subang.png` accessible). Alternatively keep the permanent host online and configure a temporary HTTP 302/307 redirect of `/track/{uuid}` to the same path on the actual production application. Preserve the UUID path exactly, use a fixed administrator-configured destination (never a user-supplied target), and do not cache the redirect. At each migration keep the QR hostname reachable, update DNS/reverse proxy/redirect, retain HTTPS and preserve all asset UUIDs when moving the database. Keep `ASETRA_TRACKING_URL` unchanged. Set `APP_DEBUG=false` on public production. Apply `php artisan config:clear` (or rebuild config cache according to deployment procedure). Rate limit forwarded clients correctly at a trusted reverse proxy; avoid trusting arbitrary forwarded headers.
 - Legacy QR with an old reachable hostname can continue working if that hostname still serves or redirects `/track/{uuid}`. Previously printed `localhost`/private-IP QR cannot be rewritten by an application update; reprint once, or manually extract its UUID and open the corresponding permanent URL. A lost/uncontrolled hostname cannot be rescued by code. Moving the application without moving/preserving the database UUIDs does not preserve tracking.
-- Public `/track/{uuid}` is read-only, 60 requests/minute per Laravel throttle identity, returns limited fields only: name, inventory ID, goods code, brand, type, acquisition year, owning OPD and active/nonactive registration status. No serial number, IMEI, price, location, user identity, history or BAST. Unknown/invalid UUID returns a generic 404. UUIDs are identifiers, not secrets or authentication credentials. Do not include confidential information in the publicly displayed master-data fields. Confirm publication approval/data classification before exposing the service. Noindex and no-store headers are defense in depth, not access control; anyone who has the URL can read the public data. Public verification confirms a registry record, not physical authenticity or proof of ownership. Private detail, exports, label printing, lifecycle, BAST and mutations retain their original access checks.
+- Public `/track/{uuid}` is read-only, 60 requests/minute per Laravel throttle identity, returns limited fields only: name, inventory ID, goods code, brand, type, acquisition year, owning Unit Kerja and active/nonactive registration status. No serial number, IMEI, price, location, user identity, history or BAST. Unknown/invalid UUID returns a generic 404. UUIDs are identifiers, not secrets or authentication credentials. Do not include confidential information in the publicly displayed master-data fields. Confirm publication approval/data classification before exposing the service. Noindex and no-store headers are defense in depth, not access control; anyone who has the URL can read the public data. Public verification confirms a registry record, not physical authenticity or proof of ownership. Private detail, exports, label printing, lifecycle, BAST and mutations retain their original access checks.
 - No schema migration, UUID regeneration, DB reset or change to the 70 x 40 mm label geometry. New unit/feature cases cover host independence, invalid origin, public/private boundary, nonactive/missing records, rate limiting and legacy regression semantics. Full PHPUnit remains mandatory.
+
+## v1.9.1 — Terminologi Unit Kerja
+
+- Istilah OPD pada antarmuka, validasi, verifikasi QR publik, laporan BAST, dan panduan impor ditampilkan sebagai Unit Kerja. Nama resmi unit yang sudah tersimpan tidak diubah.
+- Sheet referensi Excel kini bernama Referensi Unit Kerja; sheet Data beserta header teknis `opd_id` dan `nama_opd` tetap kompatibel dengan template lama. Header teknis ekspor inventaris, model, route, audit event, dan relasi database tidak berubah.
+- QR permanen, UUID, otorisasi, ukuran stiker, template PDF BAST, dan arsip dokumen tetap utuh. Tidak ada migrasi database.

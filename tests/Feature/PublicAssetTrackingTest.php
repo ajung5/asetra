@@ -29,7 +29,7 @@ class PublicAssetTrackingTest extends TestCase
         [$asset] = $this->specimen();
         $response = $this->get(route('track', $asset->uuid))->assertOk()
             ->assertSee('Terdaftar · Aktif')->assertSee($asset->name)->assertSee('PUB-190')
-            ->assertSee($asset->code)->assertSee('MikroTik')->assertSee('RB750Gr3')->assertSee('2025')->assertSee('OPD Publik Contoh')
+            ->assertSee($asset->code)->assertSee('MikroTik')->assertSee('RB750Gr3')->assertSee('2025')->assertSee('Unit Kerja pemilik')->assertSee('OPD Publik Contoh')
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
             ->assertHeader('Referrer-Policy', 'no-referrer')
             ->assertHeader('X-Content-Type-Options', 'nosniff');

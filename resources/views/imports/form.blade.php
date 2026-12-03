@@ -48,7 +48,7 @@
     <div class="grid xl:grid-cols-2 gap-6">
         <section class="panel">
             <h2 class="text-xl font-semibold mb-4">1. Siapkan file</h2>
-            <p class="mb-4">Template berisi sheet Data yang siap diisi, panduan setiap kolom, dan ID OPD yang dapat Anda
+            <p class="mb-4">Template berisi sheet Data yang siap diisi, panduan setiap kolom, dan ID Unit Kerja yang dapat Anda
                 gunakan.</p>
             <a class="btn" href="{{ route('imports.template', $kind) }}"><x-icon name="download" />{{ 'Unduh template Excel' }}</a>
             <p class="mt-4 text-sm text-slate-500">Isi sheet Data mulai baris 2. Pertahankan header. Maksimal
@@ -69,12 +69,12 @@
                 tidak valid, seluruh impor dibatalkan. Data yang sudah ada tidak ditimpa.</p>
             @if ($kind === 'users')
                 <p class="text-sm text-slate-500">Akun dibuat dengan role User. NIP boleh kosong. Isi opd_id sebagai TEXT,
-                    misalnya 1,2,3 untuk beberapa OPD (ID pertama OPD utama). Jabatan dan fungsi yang berbeda dapat diatur
+                    misalnya 1,2,3 untuk beberapa Unit Kerja (ID pertama Unit Kerja utama). Jabatan dan fungsi yang berbeda dapat diatur
                     setelah impor. Isi password awal berbeda untuk setiap pengguna. Password tidak ditampilkan pada laporan
                     hasil.</p>
             @elseif($kind === 'opds')
-                <p class="text-sm text-slate-500">ID OPD dibuat otomatis. Nama OPD yang sudah terdaftar tidak ditimpa. Impor
-                    OPD terlebih dahulu sebelum pengguna atau aset.</p>
+                <p class="text-sm text-slate-500">ID Unit Kerja dibuat otomatis. Nama Unit Kerja yang sudah terdaftar tidak ditimpa. Impor
+                    Unit Kerja terlebih dahulu sebelum pengguna atau aset.</p>
             @else
                 <p class="text-sm text-slate-500">Aset masuk sebagai tersedia. Penetapan pengguna dilakukan melalui BAST
                     untuk mencatat riwayat serah terima.</p>
@@ -83,7 +83,7 @@
         </form>
     </div>
     <details class="panel mt-6">
-        <summary class="font-semibold">Panduan kolom dan referensi OPD</summary>
+        <summary class="font-semibold">Panduan kolom dan referensi Unit Kerja</summary>
         <div class="overflow-auto mt-4">
             <table class="w-full">
                 <thead>
@@ -104,13 +104,13 @@
                 </tbody>
             </table>
         </div>
-        <h2 class="text-xl font-semibold mt-6 mb-4">Referensi OPD</h2>
+        <h2 class="text-xl font-semibold mt-6 mb-4">Referensi Unit Kerja</h2>
         <div class="overflow-auto">
             <table class="w-full">
                 <thead>
                     <tr>
                         <th>opd_id</th>
-                        <th>Nama OPD</th>
+                        <th>Nama Unit Kerja</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -120,7 +120,7 @@
                             <td>{{ $opd->name }}</td>
                         </tr>
                     @empty<tr>
-                            <td colspan="2">Belum ada OPD yang dapat digunakan. Hubungi admin untuk menyiapkan OPD.</td>
+                            <td colspan="2">Belum ada Unit Kerja yang dapat digunakan. Hubungi admin untuk menyiapkan Unit Kerja.</td>
                         </tr>
                     @endforelse
                 </tbody>
