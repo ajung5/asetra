@@ -83,6 +83,102 @@
     }
 }
 
+/* Detail only: keep status badges in inventory tables unchanged. */
+.asetra-dark .asset-detail-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin: 0 0 24px;
+    min-width: 0;
+}
+.asetra-dark .asset-detail-identity {
+    flex: 1 1 320px;
+    min-width: 0;
+    max-width: 100%;
+}
+.asetra-dark .asset-detail-inventory-id {
+    color: var(--dark-green);
+    font-size: 14px;
+    font-weight: 500;
+    margin: 0 0 4px;
+    overflow-wrap: anywhere;
+}
+.asetra-dark .asset-detail-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    min-width: 0;
+}
+.asetra-dark .asset-detail-title-row h1.asset-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    font-size: 28px;
+    line-height: 1.2;
+}
+.asetra-dark .asset-detail-title-row .asset-title-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.asetra-dark .asset-detail-status {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+}
+.asetra-dark .asset-detail-status .asset-state {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.asetra-dark .asset-detail-status > span {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+.asetra-dark .asset-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+}
+@media (max-width: 640px) {
+    .asetra-dark .asset-detail-identity {
+        flex-basis: 100%;
+    }
+    .asetra-dark .asset-detail-title-row {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .asetra-dark .asset-detail-title-row h1.asset-name {
+        font-size: 24px;
+    }
+    .asetra-dark .asset-detail-status {
+        margin-left: 43px; /* 33px asset icon + 10px heading gap. */
+        max-width: calc(100% - 43px);
+    }
+    .asetra-dark .asset-detail-actions {
+        width: 100%;
+    }
+}
+
 /* History has its own sizing; inventory's 1% checkbox column must not apply. */
 .asset-history-panel {
     margin-top: 2rem;

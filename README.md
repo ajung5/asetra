@@ -1,4 +1,4 @@
-# Asetra v1.10.1
+# Asetra v1.10.2
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
@@ -361,3 +361,9 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - Notifikasi ResetPasswordLink menggunakan template HTML berbasis tabel dan inline CSS serta versi plain text, dengan identitas Pemkab Subang, Asetra dan Diskominfo. Berlaku untuk reset mandiri dan reset yang dikirim admin. Logo Subang yang sudah tersedia disematkan sebagai inline CID, tanpa permintaan gambar ke server eksternal. Identitas tetap terbaca bila email client menyembunyikan gambar.
 - Link tombol dan URL cadangan memakai nilai URL reset yang sama dari PasswordResetService. Masa berlaku mengikuti konfigurasi broker. Tidak ada perubahan token, otorisasi, validasi kata sandi, session, data, konfigurasi SMTP atau .env.
 - PasswordResetEmailTest memakai mailer array tanpa SMTP untuk memeriksa HTML, plain text, URL, penerima dan MIME logo. Pengujian tampilan pada Gmail, Outlook dan webmail tetap diperlukan sebelum produksi.
+
+## v1.10.2 — Asset Detail Status Refinement
+
+- Header detail aset (halaman penuh dan iframe modal) menggunakan grup judul dan badge terpisah dengan alignment tengah, gap desktop 16 px, badge 12 px, padding 5 × 10 px, radius 6 px. Pada viewport maksimal 640 px, badge berada di baris berikutnya dengan jarak vertikal 10 px dan sejajar teks nama aset. Nama panjang, status panjang, serta tombol aksi dapat membungkus secara responsif.
+- CSS dibatasi ke header detail, bukan tabel inventaris. Partial assets.status, kondisi tombol aksi, QR, riwayat, lifecycle, RBAC, dan data tidak berubah.
+- AssetDetailStatusTest memeriksa markup pada detail penuh dan modal untuk status aktif tersedia/digunakan dan semua status lifecycle, termasuk arsip yang masih dipegang pengguna; tidak memerlukan migration baru atau rebuild frontend.

@@ -1,8 +1,14 @@
 <link rel="stylesheet" href="{{ asset('css/asset-inventory.css') }}?v={{ config('asetra.version') }}">
 @php($canManage = auth()->user()->admin() || auth()->user()->hasFunctionInOpd('manager', (int) $asset->opd_id))
-<div class="flex flex-wrap justify-between gap-3 mb-6">
-    <div><p class="text-emerald-700">{{ $asset->inventory_id }}</p><h1 class="asset-name"><x-asset-icon :asset="$asset" />{{ $asset->name }}</h1>@include('assets.status')</div>
-    <div class="flex flex-wrap gap-2 items-center">
+<div class="asset-detail-head">
+    <div class="asset-detail-identity">
+        <p class="asset-detail-inventory-id">{{ $asset->inventory_id }}</p>
+        <div class="asset-detail-title-row">
+            <h1 class="asset-name"><x-asset-icon :asset="$asset" /><span class="asset-title-text">{{ $asset->name }}</span></h1>
+            <div class="asset-detail-status" role="group" aria-label="Status aset">@include('assets.status')</div>
+        </div>
+    </div>
+    <div class="asset-detail-actions">
         @if($canManage && $asset->isOperational())<a class="btn" target="_top" href="{{ route('assets.edit', $asset) }}"><x-icon name="edit" />Edit</a>@endif
         @if(App\Services\AssetLifecycle::canRead(auth()->user(), $asset))
             <a class="btn" target="_top" href="{{ route('assets.lifecycle', $asset) }}">Manajemen lifecycle</a>
