@@ -13,7 +13,7 @@ class OpenStreetMapPickerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_opd_and_asset_editors_load_osm_picker_without_google_api_key(): void
+    public function test_only_opd_editors_load_osm_picker_without_google_api_key(): void
     {
         $opd = Opd::create(['name' => 'Unit Uji', 'address' => 'Subang']);
         $admin = User::create([
@@ -34,9 +34,17 @@ class OpenStreetMapPickerTest extends TestCase
                 default => route($route),
             };
             $response = $this->get($url)->assertOk();
-            $response->assertSee('data-osm-map', false)
-                ->assertSee('unpkg.com/leaflet@1.9.4/dist/leaflet.js', false)
-                ->assertDontSee('maps.googleapis.com/maps/api/js', false);
+            if (str_starts_with($route, 'admin.opds.')) {
+                $response->assertSee('data-osm-map', false)
+                    ->assertSee('unpkg.com/leaflet@1.9.4/dist/leaflet.js', false);
+            } else {
+                $response->assertDontSee('data-osm-map', false)
+                    ->assertDontSee('name="latitude"', false)
+                    ->assertDontSee('name="longitude"', false)
+                    ->assertDontSee('name="coordinate_source"', false)
+                    ->assertDontSee('unpkg.com/leaflet@1.9.4/dist/leaflet.js', false);
+            }
+            $response->assertDontSee('maps.googleapis.com/maps/api/js', false);
         }
     }
 
@@ -47,7 +55,7 @@ class OpenStreetMapPickerTest extends TestCase
         $this->assertStringContainsString('tile.openstreetmap.org', $script);
         $this->assertStringContainsString("map.on('click'", $script);
         $this->assertStringContainsString("marker.on('dragend'", $script);
-        $this->assertStringContainsString('chooseManual()', $script);
+        $this->assertStringNotContainsString('coordinate_source', $script);
         $this->assertStringNotContainsString('maps.googleapis.com/maps/api/js', $script);
     }
 }

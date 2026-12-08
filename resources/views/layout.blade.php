@@ -10,8 +10,8 @@
     <link rel="stylesheet" href="{{ asset('css/asetra-dark.css') }}?v={{ config('asetra.version') }}">
     <link rel="stylesheet" href="{{ asset('css/asetra-ui-responsive.css') }}?v={{ config('asetra.version') }}-bastmaps1">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
-    {{-- Leaflet hanya dimuat pada dua formulir koordinat, bukan halaman publik QR. --}}
-    @if (request()->routeIs('admin.opds.create', 'admin.opds.edit', 'assets.create', 'assets.edit'))
+    {{-- Leaflet hanya dimuat pada formulir Unit Kerja, bukan halaman publik QR. --}}
+    @if (request()->routeIs('admin.opds.create', 'admin.opds.edit'))
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
             integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
         <link rel="stylesheet" href="{{ asset('css/asetra-coordinate-map.css') }}?v={{ config('asetra.version') }}">

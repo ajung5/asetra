@@ -6,6 +6,7 @@ use App\Models\Asset;
 use App\Models\Opd;
 use App\Models\User;
 use App\Services\BastWorkflow;
+use App\Services\AssetCoordinates;
 use App\Services\ImportWorkbook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -25,7 +26,7 @@ class OpdCoordinatesTest extends TestCase
             'role' => $role, 'functions' => $functions, 'position' => 'Jabatan', 'active' => true, 'opd_id' => $opd->id]);
     }
 
-    public function test_opd_coordinates_saved_and_assets_with_inherited_coordinates_updated(): void
+    public function test_opd_coordinates_are_read_live_even_with_legacy_asset_coordinates(): void
     {
         $opd = Opd::create(['name' => 'Unit A', 'address' => 'Alamat', 'latitude' => -6.57, 'longitude' => 107.76]);
         $admin = $this->actor($opd, 'Admin', [], 'admin');
@@ -35,19 +36,19 @@ class OpdCoordinatesTest extends TestCase
             'latitude' => -6.57, 'longitude' => 107.76]);
         $this->actingAs($admin)->post(route('admin.opd'), ['id' => $opd->id, 'name' => 'Unit A', 'address' => 'Alamat',
             'phone' => '', 'latitude' => '-6,600000', 'longitude' => '107,800000'])->assertRedirect();
-        $this->assertEquals(-6.6, (float) $asset->fresh()->latitude);
-        $this->assertEquals(107.8, (float) $asset->fresh()->longitude);
+        $this->assertSame('-6.600000,107.800000', AssetCoordinates::maps($asset->fresh())['point']);
         $this->actingAs($admin)->put(route('assets.update', $asset), [
             'inventory_id' => 'A01', 'code' => 'C', 'name' => 'Laptop', 'category' => 'Komputer', 'brand' => 'Brand',
             'condition' => 'Baik', 'location' => 'Ruang', 'unit' => 'Unit', 'acquired_at' => '2025-01-01',
             'price' => '1', 'opd_id' => $opd->id, 'coordinate_source' => 'manual',
             'latitude' => '-6.7', 'longitude' => '107.9', 'show_map_on_qr' => '1',
         ])->assertRedirect();
-        $this->assertSame('manual', $asset->fresh()->coordinate_source);
+        $this->assertSame('opd', $asset->fresh()->coordinate_source);
         $this->actingAs($admin)->post(route('admin.opd'), ['id' => $opd->id, 'name' => 'Unit A', 'address' => 'Alamat',
             'latitude' => '-6.8', 'longitude' => '107.8'])->assertRedirect();
-        $this->assertEquals(-6.7, (float) $asset->fresh()->latitude);
-        $this->assertSame('manual', $asset->fresh()->coordinate_source);
+        $this->assertSame('-6.800000,107.800000', AssetCoordinates::maps($asset->fresh())['point']);
+        $this->assertSame('-6.570000', $asset->fresh()->latitude);
+        $this->assertSame('opd', $asset->fresh()->coordinate_source);
     }
 
     public function test_unit_coordinates_create_edit_reload_and_preserve_on_partial_update(): void
@@ -117,7 +118,7 @@ class OpdCoordinatesTest extends TestCase
         Http::assertSentCount(1);
     }
 
-    public function test_new_assets_persist_manual_or_inherited_coordinates(): void
+    public function test_new_assets_ignore_manual_coordinates_and_read_opd(): void
     {
         $opd = Opd::create(['name' => 'Unit A', 'address' => 'Alamat', 'latitude' => -6.57, 'longitude' => 107.76]);
         $admin = $this->actor($opd, 'Admin', [], 'admin');
@@ -130,14 +131,16 @@ class OpdCoordinatesTest extends TestCase
             ...$payload, 'coordinate_source' => 'manual', 'latitude' => '−6,2750000', 'longitude' => '107.6720000',
         ])->assertSessionHasNoErrors();
         $manual = Asset::where('inventory_id', 'A01')->firstOrFail();
-        $this->assertSame('-6.275000', $manual->latitude);
-        $this->assertSame('107.672000', $manual->longitude);
+        $this->assertNull($manual->latitude);
+        $this->assertNull($manual->longitude);
+        $this->assertSame('-6.570000,107.760000', AssetCoordinates::maps($manual)['point']);
         $this->post(route('assets.store'), [
             ...$payload, 'inventory_id' => 'A02', 'coordinate_source' => 'opd',
         ])->assertSessionHasNoErrors();
         $inherited = Asset::where('inventory_id', 'A02')->firstOrFail();
-        $this->assertSame('-6.570000', $inherited->latitude);
-        $this->assertSame('107.760000', $inherited->longitude);
+        $this->assertNull($inherited->latitude);
+        $this->assertNull($inherited->longitude);
+        $this->assertSame('-6.570000,107.760000', AssetCoordinates::maps($inherited)['point']);
     }
 
     public function test_handover_and_return_follow_target_opd_coordinates(): void
@@ -150,20 +153,28 @@ class OpdCoordinatesTest extends TestCase
         $asset = Asset::create(['uuid' => (string) Str::uuid(), 'inventory_id' => 'X01', 'code' => 'C', 'name' => 'Printer',
             'category' => 'Elektronik', 'brand' => 'B', 'condition' => 'Baik', 'location' => 'Ruang', 'unit' => 'Unit',
             'acquired_at' => '2025-01-01', 'price' => 1, 'opd_id' => $owner->id, 'coordinate_source' => 'manual',
-            'latitude' => -6.5, 'longitude' => 107.5]);
+            'latitude' => -6.5, 'longitude' => 107.5, 'show_map_on_qr' => true]);
         $work = app(BastWorkflow::class);
         $payload = ['asset_id' => $asset->id, 'manager_id' => $manager->id, 'user_id' => $holder->id,
             'responsible_id' => $responsible->id, 'holder_opd_id' => $target->id, 'type' => 'handover',
             'number' => 'BAST/01', 'occurred_at' => '2025-02-01'];
+        $track = route('track', $asset->uuid);
         $b = $work->create($manager, $payload);
+        $this->get($track)->assertOk()->assertSee('-6.570000,107.760000')->assertDontSee('-6.500000');
         $work->approve($manager, $b);
-        $this->assertEquals(-6.72, (float) $asset->fresh()->latitude);
-        $this->assertSame('opd', $asset->fresh()->coordinate_source);
+        $this->get($track)->assertOk()->assertSee('-6.720000,107.920000')->assertSee('Penerima');
+        $target->update(['latitude' => -6.73, 'longitude' => 107.93]);
+        $this->get($track)->assertOk()->assertSee('-6.730000,107.930000')->assertDontSee('-6.720000');
+        $target->update(['latitude' => null, 'longitude' => null]);
+        $this->get($track)->assertOk()->assertDontSee('maps.google.com');
+        $target->update(['latitude' => -6.73, 'longitude' => 107.93]);
         $payload['type'] = 'return';
         $payload['number'] = 'BAST/02';
         $return = $work->create($manager, $payload);
+        $this->get($track)->assertOk()->assertSee('-6.730000,107.930000');
         $work->approve($manager, $return);
-        $this->assertEquals(-6.57, (float) $asset->fresh()->latitude);
+        $this->get($track)->assertOk()->assertSee('-6.570000,107.760000')->assertDontSee('-6.730000');
+        $this->assertSame('-6.500000', $asset->fresh()->latitude);
         $this->assertNull($asset->fresh()->holder_id);
     }
 

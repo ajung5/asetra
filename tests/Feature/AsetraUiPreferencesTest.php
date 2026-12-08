@@ -41,18 +41,17 @@ class AsetraUiPreferencesTest extends TestCase
 
     public function test_coordinates_are_clickable_from_authorized_asset_detail(): void
     {
-        $opd = Opd::create(['name' => 'Unit Kerja UI', 'address' => 'Kantor']);
+        $opd = Opd::create(['name' => 'Unit Kerja UI', 'address' => 'Kantor', 'latitude' => '-6.571800', 'longitude' => '107.764400']);
         $admin = User::create(['name' => 'Admin UI', 'email' => 'admin-ui@example.test',
             'password' => 'TestingPassword123!', 'role' => 'admin', 'active' => true, 'opd_id' => $opd->id]);
         $asset = Asset::create(['uuid' => (string) Str::uuid(), 'inventory_id' => 'UI-001',
             'code' => '1.1', 'name' => 'Laptop kantor', 'category' => 'TIK', 'brand' => 'Test',
             'condition' => 'Baik', 'location' => 'Ruang', 'unit' => 'Unit',
-            'acquired_at' => '2025-01-01', 'price' => '1000', 'opd_id' => $opd->id,
-            'latitude' => '-6.571800', 'longitude' => '107.764400']);
+            'acquired_at' => '2025-01-01', 'price' => '1000', 'opd_id' => $opd->id]);
 
         $this->actingAs($admin)->get(route('assets.show', $asset))
             ->assertOk()
-            ->assertSee('Koordinat lokasi aset')
+            ->assertSee('Lokasi Unit Kerja saat ini')
             ->assertSee('Buka peta lokasi aset')
             ->assertDontSee('asetra-coordinate-link', false)
             ->assertDontSee('>Buka Google Maps<', false);

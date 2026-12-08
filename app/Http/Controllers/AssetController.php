@@ -133,7 +133,6 @@ class AssetController extends Controller {
         return view('assets.form', [
             'asset' => $asset,
             'opds' => Opd::whereKey($asset->opd_id)->get(),
-            'coordinateOpd' => AssetCoordinates::currentOpd($asset),
         ]);
     }
 
@@ -159,14 +158,8 @@ class AssetController extends Controller {
         if (!$r->user()->admin()) {
             abort_unless($r->user()->hasFunctionInOpd('manager', (int) $d['opd_id']), 403);
         }
-        $r->validate(['coordinate_source' => 'sometimes|in:opd,manual']);
-        $coordinates = $r->only(AssetCoordinates::FIELDS);
-        $mode = $r->input('coordinate_source');
-        if ($mode === null) {
-            $mode = $r->filled('latitude') || $r->filled('longitude')
-                ? 'manual' : ($asset?->coordinate_source ?? 'opd');
-        }
-        $a = DB::transaction(function () use ($asset, $d, $r, $coordinates, $mode) {
+        $map = $r->validate(['show_map_on_qr' => 'sometimes|boolean']);
+        $a = DB::transaction(function () use ($asset, $d, $r, $map) {
             if ($asset) {
                 $a = Asset::lockForUpdate()->findOrFail($asset->id);
                 abort_unless($a->isOperational(), 422, 'Aset nonaktif tidak dapat diedit.');
@@ -177,26 +170,10 @@ class AssetController extends Controller {
                 );
                 abort_unless($a->opd_id === (int) $d['opd_id'], 422, 'Unit Kerja pemilik tidak dapat diubah melalui edit.');
                 $old = $a->toArray();
-                // Pada mode manual, koordinat yang tidak dikirim tidak boleh menghapus
-                // nilai yang sudah tersimpan. Field yang dikirim (termasuk string kosong)
-                // tetap menggantikan nilai sebelumnya dan divalidasi oleh forSave().
-                $position = $mode === 'opd'
-                    ? AssetCoordinates::fromOpd(AssetCoordinates::currentOpd($a))
-                    : array_replace(
-                        ['latitude' => $a->latitude, 'longitude' => $a->longitude],
-                        $coordinates
-                    );
-                $a->update([...$d, ...AssetCoordinates::forSave(
-                    [...$position, 'show_map_on_qr' => $coordinates['show_map_on_qr'] ?? ($asset?->show_map_on_qr ?? 0)]
-                ), 'coordinate_source' => $mode]);
+                $a->update([...$d, ...$map]);
             } else {
                 $old = null;
-                $position = $mode === 'opd'
-                    ? AssetCoordinates::fromOpd(Opd::findOrFail((int) $d['opd_id']))
-                    : $coordinates;
-                $a = Asset::create([...$d, ...AssetCoordinates::forSave(
-                    [...$position, 'show_map_on_qr' => $coordinates['show_map_on_qr'] ?? ($asset?->show_map_on_qr ?? 0)]
-                ), 'coordinate_source' => $mode, 'uuid' => (string) Str::uuid()]);
+                $a = Asset::create([...$d, ...$map, 'uuid' => (string) Str::uuid()]);
             }
             AssetHistory::create([
                 'asset_id' => $a->id,
@@ -241,13 +218,13 @@ class AssetController extends Controller {
             ->header('Cache-Control', 'private, no-store');
     }
 
-    /** Public verification only. Never serialize the Asset model or join the holder/BAST. */
+    /** Public verification only. Only expose allowlisted fields; resolve location from completed handover. */
     public function track(Request $r, string $uuid) {
         $verification = null;
         if (Str::isUuid($uuid)) {
             $asset = Asset::query()->with('opd:id,name')->where('uuid', strtolower($uuid))->first([
                 'inventory_id', 'code', 'name', 'brand', 'model', 'acquired_at', 'opd_id', 'archived', 'lifecycle_state',
-                'latitude', 'longitude', 'show_map_on_qr',
+                'id', 'holder_id', 'show_map_on_qr',
             ]);
             if ($asset !== null) {
                 $verification = [

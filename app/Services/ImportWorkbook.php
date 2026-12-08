@@ -45,7 +45,7 @@ class ImportWorkbook {
                 ->getStyle($col . '2:' . $col . ($limit + 1))
                 ->getNumberFormat()
                 ->setFormatCode($format);
-            if (in_array($header, ImportSchema::ASSET_COORDINATE_HEADERS, true)) {
+            if (in_array($header, ['latitude', 'longitude', 'tampilkan_peta_qr'], true)) {
                 $this->coordinateValidation($data, $col . '2:' . $col . ($limit + 1), $header);
             }
         }
@@ -65,7 +65,7 @@ class ImportWorkbook {
                 match ($kind) {
                     'users' => 'Role selalu user. Password disimpan sebagai hash; jaga kerahasiaan file Excel.',
                     'opds' => 'Nama Unit Kerja harus unik. Telepon TEXT; koordinat opsional dan berpasangan.',
-                    default => 'Aset masuk sebagai tersedia. Tetapkan pengguna melalui BAST.'
+                    default => 'Aset masuk sebagai tersedia. Lokasi peta mengikuti Unit Kerja pemilik atau penerima BAST.'
                 }
             ],
             ['Gunakan nilai biasa, bukan formula. NIP, kode, serial, IMEI, dan ID inventaris harus berupa TEXT.']
@@ -186,7 +186,7 @@ class ImportWorkbook {
             }
             $expected = $headers;
             if ($kind === 'assets' && count($actual) !== count($headers)) {
-                $expected = array_values(array_diff($headers, ImportSchema::ASSET_COORDINATE_HEADERS));
+                $expected = array_values(array_diff($headers, ['tampilkan_peta_qr']));
             } elseif ($kind === 'opds' && count($actual) !== count($headers)) {
                 $expected = array_values(array_diff($headers, ['latitude', 'longitude']));
             }

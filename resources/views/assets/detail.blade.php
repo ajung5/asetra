@@ -53,7 +53,8 @@
 </div>
 @if ($assetMap = App\Services\AssetCoordinates::maps($asset))
     <section class="panel mt-6" aria-labelledby="asset-map-title">
-        <h2 id="asset-map-title" class="font-semibold text-xl">Koordinat lokasi aset</h2>
+        <h2 id="asset-map-title" class="font-semibold text-xl">Lokasi Unit Kerja saat ini</h2>
+        <p class="text-sm text-slate-500 mt-2">{{ $assetMap['unit'] }}</p>
         <a class="btn mt-3" href="{{ $assetMap['url'] }}" target="_blank" rel="noopener noreferrer"
             aria-label="Buka peta lokasi aset di Google Maps">Buka peta lokasi aset</a>
     </section>

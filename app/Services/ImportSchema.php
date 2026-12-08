@@ -7,8 +7,6 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 
 class ImportSchema {
-    public const ASSET_COORDINATE_HEADERS = ['latitude', 'longitude', 'tampilkan_peta_qr'];
-
     public const FUNCTIONS = ['pengelola' => 'manager', 'pengguna' => 'holder', 'penanggung_jawab' => 'responsible'];
 
     public static function authorize(User $actor, string $kind): void {
@@ -126,14 +124,8 @@ class ImportSchema {
             'kelengkapan' => ['accessories', false, 'Kelengkapan aset, maksimal 1500 karakter.', 'Charger dan tas'],
             'kondisi' => ['condition', true, 'Baik / Rusak ringan / Rusak berat.', 'Baik'],
             'lokasi' => ['location', true, 'Lokasi penempatan.', 'Ruang administrasi'],
-            'latitude' => [
-                'latitude', false, 'Derajat desimal −90 sampai 90. Isi bersama longitude.', '-6.571800'
-            ],
-            'longitude' => [
-                'longitude', false, 'Derajat desimal −180 sampai 180. Isi bersama latitude.', '107.764400'
-            ],
             'tampilkan_peta_qr' => [
-                'show_map_on_qr', false, 'Ya untuk QR publik (kedua koordinat wajib). Tidak atau kosong untuk internal.', 'Tidak'
+                'show_map_on_qr', false, 'Ya untuk menampilkan peta Unit Kerja saat tersedia di QR publik. Tidak atau kosong untuk internal.', 'Tidak'
             ],
             'satuan' => ['unit', true, 'Satuan aset.', 'Unit'],
             'catatan' => ['note', false, 'Catatan tambahan, maksimal 1500 karakter.', ''],

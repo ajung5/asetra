@@ -50,15 +50,12 @@ class PublicAssetTrackingTest extends TestCase
         [$asset, $manager] = $this->specimen();
         $payload = $asset->only(['inventory_id', 'code', 'name', 'category', 'brand', 'condition', 'location', 'unit', 'price', 'opd_id']);
         $payload['acquired_at'] = $asset->acquired_at->toDateString();
-        $coordinateInput = ['latitude' => '-6,5718', 'longitude' => '107.7644'];
         $track = route('track', $asset->uuid);
 
-        $this->actingAs($manager)->put(route('assets.update', $asset), [...$payload, 'latitude' => '-6.5718'])
-            ->assertSessionHasErrors('longitude');
-        $this->assertNull($asset->fresh()->latitude);
-
-        $this->put(route('assets.update', $asset), [...$payload, ...$coordinateInput, 'show_map_on_qr' => '0'])
+        $asset->opd->update(['latitude' => '-6.571800', 'longitude' => '107.764400']);
+        $this->actingAs($manager)->put(route('assets.update', $asset), [...$payload, 'latitude' => '-5', 'longitude' => '100', 'show_map_on_qr' => '0'])
             ->assertSessionHasNoErrors()->assertRedirect(route('assets.show', $asset));
+        $this->assertNull($asset->fresh()->latitude);
         $this->get($track)->assertOk()->assertDontSee('maps.google.com')->assertDontSee('-6.571800');
 
         $this->put(route('assets.update', $asset), [...$payload, 'show_map_on_qr' => '1'])

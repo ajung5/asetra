@@ -16,8 +16,7 @@
     <div class="asetra-osm-head">
         <div>
             <h3 class="font-semibold">Pilih titik langsung di OpenStreetMap</h3>
-            <p class="text-sm text-slate-500">Klik peta untuk mengisi latitude dan longitude atau geser pin untuk menyesuaikannya.
-                Bila aset mengikuti Unit Kerja, pilihan titik baru akan otomatis mengaktifkan koordinat khusus aset.</p>
+            <p class="text-sm text-slate-500">Klik peta untuk mengisi latitude dan longitude atau geser pin untuk menyesuaikannya.</p>
         </div>
         <button class="btn" type="button" data-osm-recenter>Pusatkan ke koordinat</button>
     </div>

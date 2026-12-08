@@ -89,14 +89,6 @@ class ExcelImport {
                 $data['opd_id'] = array_map('trim', explode(',', (string) ($data['opd_id'] ?? '')));
             } elseif ($kind === 'assets') {
                 $data = AssetCoordinates::normalize($data);
-                $provided = $data['latitude'] !== null || $data['longitude'] !== null;
-                $data['coordinate_source'] = $provided ? 'manual' : 'opd';
-                if (!$provided && is_numeric($data['opd_id'] ?? null)) {
-                    $opd = Opd::find((int) $data['opd_id']);
-                    if ($opd) {
-                        $data = array_replace($data, AssetCoordinates::fromOpd($opd));
-                    }
-                }
             } elseif ($kind === 'opds') {
                 $data = array_replace($data, \Illuminate\Support\Arr::only(
                     AssetCoordinates::normalize($data), ['latitude', 'longitude']
@@ -134,7 +126,7 @@ class ExcelImport {
                 }
             }
             if (!isset($invalidRows[$row['row']])) {
-                $prepared[] = $kind === 'assets' ? AssetCoordinates::rounded($data) : $data;
+                $prepared[] = $data;
             }
         }
         $report = [
@@ -292,7 +284,7 @@ class ExcelImport {
         $rules['condition'] = 'required|in:Baik,Rusak ringan,Rusak berat';
         $rules['opd_id'] = ['required', 'integer', Rule::in($opds)];
 
-        return [...$rules, ...AssetCoordinates::rules()];
+        return [...$rules, 'show_map_on_qr' => 'boolean'];
     }
 
     private function messages(): array {

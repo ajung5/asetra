@@ -9,8 +9,6 @@ use Illuminate\Support\Facades\Validator;
 
 final class AssetCoordinates
 {
-    public const FIELDS = ['latitude', 'longitude', 'show_map_on_qr'];
-
     public const MAP_FRAME_SOURCES = 'https://maps.google.com https://www.google.com';
 
     public static function normalize(array $data): array
@@ -38,8 +36,8 @@ final class AssetCoordinates
     public static function rules(): array
     {
         return [
-            'latitude' => ['bail', 'nullable', 'required_with:longitude', 'required_if:show_map_on_qr,1', 'numeric', 'between:-90,90'],
-            'longitude' => ['bail', 'nullable', 'required_with:latitude', 'required_if:show_map_on_qr,1', 'numeric', 'between:-180,180'],
+            'latitude' => ['bail', 'nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
+            'longitude' => ['bail', 'nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
             'show_map_on_qr' => ['boolean'],
         ];
     }
@@ -49,8 +47,6 @@ final class AssetCoordinates
         return [
             'latitude.required_with' => 'Isi latitude bersama longitude.',
             'longitude.required_with' => 'Isi longitude bersama latitude.',
-            'latitude.required_if' => 'Isi latitude untuk menampilkan peta di QR publik.',
-            'longitude.required_if' => 'Isi longitude untuk menampilkan peta di QR publik.',
             'latitude.numeric' => 'Latitude harus berupa angka desimal.',
             'longitude.numeric' => 'Longitude harus berupa angka desimal.',
             'latitude.between' => 'Latitude harus antara −90 dan 90.',
@@ -70,19 +66,6 @@ final class AssetCoordinates
         return $validated;
     }
 
-    public static function forSave(array $submitted, ?Asset $asset = null): array
-    {
-        if ($submitted === []) {
-            return [];
-        }
-
-        $current = $asset === null ? [] : Arr::only($asset->getAttributes(), self::FIELDS);
-        $data = self::normalize(array_replace($current, $submitted));
-        $validated = Validator::make($data, self::rules(), self::messages())->validate();
-
-        return self::rounded($validated);
-    }
-
     /** Validasi koordinat Unit Kerja, tanpa field kontrol publik aset. */
     public static function forOpd(array $submitted): array
     {
@@ -97,54 +80,24 @@ final class AssetCoordinates
         return Arr::only(self::rounded($validated), ['latitude', 'longitude']);
     }
 
-    public static function fromOpd(Opd $opd): array
+    public static function currentOpd(Asset $asset): ?Opd
     {
-        // Normalisasi agar koordinat tidak pernah terisi sebelah saja.
-        if ($opd->latitude === null || $opd->longitude === null) {
-            return ['latitude' => null, 'longitude' => null];
-        }
-
-        return ['latitude' => $opd->latitude, 'longitude' => $opd->longitude];
+        return Opd::find($asset->holderOpdId() ?? (int) $asset->opd_id);
     }
 
-    public static function currentOpd(Asset $asset): Opd
-    {
-        $id = $asset->holderOpdId() ?? (int) $asset->opd_id;
-
-        return Opd::findOrFail($id);
-    }
-
-    /** Unit Kerja berubah koordinat: hanya aset yang masih mengikuti Unit Kerja ikut berubah. */
-    public static function syncOpd(Opd $opd): void
-    {
-        Asset::query()->where('coordinate_source', 'opd')
-            ->where(function ($q) use ($opd) {
-                $q->where('opd_id', $opd->id)->orWhereNotNull('holder_id');
-            })->chunkById(150, function ($assets) use ($opd) {
-                foreach ($assets as $asset) {
-                    $currentId = $asset->holderOpdId() ?? (int) $asset->opd_id;
-                    if ($currentId !== (int) $opd->id) {
-                        continue;
-                    }
-                    $asset->fill(self::fromOpd($opd));
-                    if ($asset->isDirty(['latitude', 'longitude'])) {
-                        $asset->save();
-                    }
-                }
-            });
-    }
-
-    /** @return array{point: string, embed: string, url: string}|null */
+    /** @return array{point: string, unit: string, embed: string, url: string}|null */
     public static function maps(Asset $asset): ?array
     {
-        if ($asset->latitude === null || $asset->longitude === null) {
+        $opd = self::currentOpd($asset);
+        if (!$opd || $opd->latitude === null || $opd->longitude === null) {
             return null;
         }
 
-        $point = $asset->latitude.','.$asset->longitude;
+        $point = $opd->latitude.','.$opd->longitude;
 
         return [
             'point' => $point,
+            'unit' => $opd->name,
             'embed' => 'https://maps.google.com/maps?'.http_build_query(['q' => $point, 'z' => 16, 'output' => 'embed']),
             'url' => 'https://www.google.com/maps/search/?'.http_build_query(['api' => 1, 'query' => $point]),
         ];

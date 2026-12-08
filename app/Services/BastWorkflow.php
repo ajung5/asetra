@@ -167,9 +167,6 @@ class BastWorkflow {
                 'Status pengguna aset berubah.'
             );
             $a->holder_id = $b->type === 'handover' ? $b->user_id : null;
-            $targetOpd = $b->type === 'handover'
-                ? Opd::findOrFail($b->holderOpdId()) : Opd::findOrFail((int) $a->opd_id);
-            $a->fill([...AssetCoordinates::fromOpd($targetOpd), 'coordinate_source' => 'opd']);
             $a->save();
             $b->status = 'completed';
             $b->pending_asset_id = null;

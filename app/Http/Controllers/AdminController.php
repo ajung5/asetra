@@ -380,13 +380,7 @@ class AdminController extends Controller {
             )));
         }
         $o->fill($d);
-        $coordinatesChanged = $o->isDirty(['latitude', 'longitude']);
-        \Illuminate\Support\Facades\DB::transaction(function () use ($o, $coordinatesChanged) {
-            $o->save();
-            if ($coordinatesChanged) {
-                \App\Services\AssetCoordinates::syncOpd($o);
-            }
-        });
+        $o->save();
         Audit::create(['actor_id' => $r->user()->id, 'action' => 'opd.saved', 'data' => ['opd' => $o->id]]);
 
         return redirect()->route('admin.opds.index')->with('success', 'Unit Kerja disimpan.');

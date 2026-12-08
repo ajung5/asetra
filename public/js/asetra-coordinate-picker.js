@@ -51,17 +51,6 @@
     const mapNode = root.querySelector('[data-osm-map]');
     if (!form || !lat || !lng || !entry || !googleFeedback || !osmFeedback || !openGoogle || !mapNode) return;
 
-    const modes = form.querySelectorAll('[name="coordinate_source"]');
-    const selectOpd = form.querySelector('select[name="opd_id"]');
-    const opdCoordinates = new Map([...root.querySelectorAll('[data-opd-id]')].map((node) => [
-      node.dataset.opdId, [node.dataset.latitude, node.dataset.longitude]
-    ]));
-    const inherited = () => modes.length > 0 &&
-      form.querySelector('[name="coordinate_source"]:checked')?.value === 'opd';
-    const chooseManual = () => {
-      const radio = form.querySelector('[name="coordinate_source"][value="manual"]');
-      if (radio) radio.checked = true;
-    };
     let map = null;
     let marker = null;
 
@@ -90,9 +79,6 @@
 
     function setPoint(y, x, message) {
       if (!validPair(y, x)) return;
-      chooseManual(); // Pemilihan manual tidak dapat tertimpa sinkronisasi OPD.
-      lat.readOnly = false;
-      lng.readOnly = false;
       lat.value = format(y);
       lng.value = format(x);
       render();
@@ -100,19 +86,8 @@
     }
 
     function refresh() {
-      if (inherited()) {
-        const pair = opdCoordinates.get(selectOpd?.value) || ['', ''];
-        lat.value = pair[0] || '';
-        lng.value = pair[1] || '';
-      }
-      lat.readOnly = inherited();
-      lng.readOnly = inherited();
       render();
-      if (inherited()) {
-        osmFeedback.textContent = 'Koordinat sedang mengikuti Unit Kerja. Klik peta atau geser pin untuk menggunakan lokasi khusus aset.';
-      } else {
-        osmFeedback.textContent = 'Klik peta atau geser pin untuk memilih lokasi. Hanya disimpan ketika formulir dikirim.';
-      }
+      osmFeedback.textContent = 'Klik peta atau geser pin untuk memilih lokasi. Hanya disimpan ketika formulir dikirim.';
     }
 
     let appliedEntry = '';
@@ -196,10 +171,8 @@
         map.setView([y, x], 17);
       }
     });
-    if (selectOpd) selectOpd.addEventListener('change', refresh);
-    for (const mode of modes) mode.addEventListener('change', refresh);
-    lat.addEventListener('input', () => { if (!inherited()) render(); });
-    lng.addEventListener('input', () => { if (!inherited()) render(); });
+    lat.addEventListener('input', () => { render(); });
+    lng.addEventListener('input', () => { render(); });
 
     if (typeof window.L === 'undefined') {
       mapNode.textContent = 'OpenStreetMap belum berhasil dimuat. Anda tetap bisa mengisi koordinat manual atau menempel tautan Google Maps.';

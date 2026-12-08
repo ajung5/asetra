@@ -6,8 +6,8 @@ Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, d
 
 ## Pembaruan v1.11.0
 
-- Lokasi aset dapat dilengkapi latitude dan longitude opsional. Pada QR publik, peta Google Maps hanya tampil untuk aset aktif dengan kedua koordinat dan opsi publik yang diaktifkan. Koordinat lama tetap kosong setelah migrasi.
-- Template Excel aset menambah `latitude`, `longitude`, dan `tampilkan_peta_qr`. Importer juga menerima template aset lama dengan 19 kolom. Pilih `Ya` bila koordinat memang boleh terlihat melalui QR. Untuk nilai koordinat, gunakan angka desimal sesuai pengaturan Excel.
+- Koordinat hanya dikelola pada Unit Kerja. Peta aset dibaca langsung dari Unit Kerja pengguna setelah serah terima disetujui, atau Unit Kerja pemilik jika aset tersedia. Peta QR publik tetap opt-in untuk aset aktif.
+- Template Excel aset tidak lagi memiliki kolom `latitude` dan `longitude`; pilihan `tampilkan_peta_qr` tetap opsional. Unduh template terbaru. Template Unit Kerja tetap memiliki kedua kolom koordinat.
 - BAST dapat menggunakan PDF bawaan atau draf PDF unggahan (maksimal 2 MB). PDF unggahan menjadi dokumen yang dilihat dan diunduh dari Preview BAST. Akses mengikuti izin BAST. Arsip PDF bertanda tangan tetap dapat diunggah setelah persetujuan. BAST dengan draf unggahan dilindungi oleh retensi dokumen aplikasi.
 - Setelah memperbarui kode, jalankan `php artisan config:clear`, `php artisan view:clear`, dan `php artisan migrate` sebelum membuka aplikasi.
 

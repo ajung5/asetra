@@ -113,48 +113,42 @@ class ExcelImportTest extends TestCase
         $this->assertDatabaseCount('basts', 0);
     }
 
-    public function test_asset_import_accepts_old_template_and_public_coordinates(): void
+    public function test_asset_import_accepts_previous_19_column_template_and_reads_opd_map(): void
     {
+        $this->opd->update(['latitude' => '-6.571800', 'longitude' => '107.764400']);
         $legacy = $this->workbook('assets', [$this->assetRow()], function ($book) {
             $sheet = $book->getSheetByName('Data');
-            foreach (['Q', 'R', 'S'] as $col) {
-                $sheet->setDataValidation($col . '2:' . $col . '501');
-            }
-            $sheet->removeColumn('Q', 3);
+            $sheet->setDataValidation('Q2:Q501');
+            $sheet->removeColumn('Q', 1);
             $sheet->setAutoFilter('A1:S501');
         });
         $this->upload('assets', $legacy)->assertSessionHas('import_report.imported', 1);
-
-        $row = $this->assetRow([
-            'id_inventaris' => '0002', 'serial' => '', 'latitude' => '-6,5718',
-            'longitude' => '107.7644', 'tampilkan_peta_qr' => 'Ya',
-        ]);
+        $headers = array_keys(ImportSchema::columns('assets'));
+        $this->assertCount(20, $headers);
+        $this->assertNotContains('latitude', $headers);
+        $this->assertNotContains('longitude', $headers);
+        $row = $this->assetRow(['id_inventaris' => '0002', 'serial' => '', 'tampilkan_peta_qr' => 'Ya']);
         $this->upload('assets', $this->workbook('assets', [$row]))->assertSessionHas('import_report.imported', 1);
-
         $oldAsset = Asset::where('inventory_id', '0001')->sole();
         $newAsset = Asset::where('inventory_id', '0002')->sole();
-        $this->assertNull($oldAsset->latitude);
         $this->assertFalse($oldAsset->show_map_on_qr);
-        $this->assertSame('-6.571800', $newAsset->latitude);
-        $this->assertSame('107.764400', $newAsset->longitude);
+        $this->assertNull($newAsset->latitude);
+        $this->assertNull($newAsset->longitude);
         $this->assertTrue($newAsset->show_map_on_qr);
+        $this->assertSame('-6.571800,107.764400', \App\Services\AssetCoordinates::maps($newAsset)['point']);
     }
 
-    public function test_asset_import_rejects_incomplete_or_out_of_range_coordinates(): void
+    public function test_asset_import_rejects_old_coordinate_headers_and_invalid_public_map_choice(): void
     {
-        $rows = [
-            $this->assetRow(['latitude' => '-6.5718']),
-            $this->assetRow(['id_inventaris' => '0002', 'serial' => '', 'latitude' => '91', 'longitude' => '181']),
-            $this->assetRow(['id_inventaris' => '0003', 'serial' => '', 'tampilkan_peta_qr' => 'Ya']),
-        ];
-        $this->upload('assets', $this->workbook('assets', $rows))
-            ->assertSessionHas('import_report.invalid_rows', 3)
+        $legacy = $this->workbook('assets', [$this->assetRow()], function ($book) {
+            $sheet = $book->getSheetByName('Data');
+            $sheet->setCellValue('U1', 'latitude');
+            $sheet->setCellValue('V1', 'longitude');
+        });
+        $this->upload('assets', $legacy)->assertSessionHasErrors('file');
+        $this->upload('assets', $this->workbook('assets', [$this->assetRow(['tampilkan_peta_qr' => 'invalid'])]))
+            ->assertSessionHas('import_report.invalid_rows', 1)
             ->assertSessionHas('import_report.imported', 0);
-
-        $messages = array_column(session('import_report.errors'), 'message');
-        $this->assertContains('Isi longitude bersama latitude.', $messages);
-        $this->assertContains('Longitude harus antara −180 dan 180.', $messages);
-        $this->assertContains('Isi latitude untuk menampilkan peta di QR publik.', $messages);
         $this->assertDatabaseCount('assets', 0);
     }
 

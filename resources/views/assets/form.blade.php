@@ -53,30 +53,9 @@
                     @endforeach
                 </select></label>
         </div>
-        <fieldset class="mt-6 border-t pt-4" data-coordinate-picker>
-            <legend class="font-semibold">Koordinat lokasi aset</legend>
-            <div class="flex flex-wrap gap-4 mb-3 text-sm">
-                <label class="flex items-center gap-2"><input type="radio" name="coordinate_source" value="opd" class="!w-auto" @checked(old('coordinate_source', $asset->coordinate_source ?? 'opd') === 'opd')> Ikuti koordinat Unit Kerja tujuan</label>
-                <label class="flex items-center gap-2"><input type="radio" name="coordinate_source" value="manual" class="!w-auto" @checked(old('coordinate_source', $asset->coordinate_source ?? 'opd') === 'manual')> Koordinat khusus aset</label>
-            </div>
-            <div data-opd-options hidden>
-                @foreach ($opds as $opd)
-                    @php($pointOpd = $coordinateOpd ?? $opd)
-                    <span data-opd-id="{{ $opd->id }}" data-latitude="{{ $pointOpd->latitude }}" data-longitude="{{ $pointOpd->longitude }}"></span>
-                @endforeach
-            </div>
-            <p id="asset-coordinate-help" class="text-sm text-slate-500 mb-3">
-                Masukkan dua angka desimal, misalnya −6.571800 dan 107.764400, atau kosongkan keduanya.
-            </p>
-            <div class="grid md:grid-cols-2 gap-5">
-                <label>Latitude<input type="text" name="latitude" inputmode="decimal" maxlength="24"
-                        aria-describedby="asset-coordinate-help" value="{{ old('latitude', $asset->latitude) }}"
-                        placeholder="-6.571800"></label>
-                <label>Longitude<input type="text" name="longitude" inputmode="decimal" maxlength="24"
-                        aria-describedby="asset-coordinate-help" value="{{ old('longitude', $asset->longitude) }}"
-                        placeholder="107.764400"></label>
-            </div>
-            @include('shared.coordinate-picker')
+        <fieldset class="mt-6 border-t pt-4">
+            <legend class="font-semibold">Peta QR publik</legend>
+            <p class="text-sm text-slate-500">Lokasi peta otomatis mengikuti Unit Kerja pemilik atau pengguna setelah BAST disetujui.</p>
             <input type="hidden" name="show_map_on_qr" value="0">
             <label class="flex items-center gap-3 mt-4">
                 <input type="checkbox" name="show_map_on_qr" value="1" class="!w-auto"
@@ -85,12 +64,11 @@
                 Tampilkan peta di halaman QR publik
             </label>
             <p id="asset-coordinate-public-help" class="text-sm text-slate-500 mt-2">
-                Siapa pun yang membuka tautan QR dapat melihat koordinat saat opsi ini aktif.
+                Siapa pun yang membuka tautan QR dapat melihat peta Unit Kerja aktual jika koordinat tersedia dan opsi ini aktif.
             </p>
         </fieldset>
         <div class="mt-6 flex gap-3"><button class="btn primary">Simpan aset</button><a class="btn"
                 href="{{ route('assets.index') }}">Batal</a></div>
     </form>
     <script src="{{ asset('js/accessory-chips.js') }}?v={{ config('asetra.version') }}" defer></script>
-    <script src="{{ asset('js/asetra-coordinate-picker.js') }}?v={{ config('asetra.version') }}-bastmaps1" defer></script>
 @endsection
