@@ -1,16 +1,28 @@
 <div class="mt-4 space-y-3" data-map-picker-controls>
-    <label class="block">Tautan atau koordinat dari Google Maps
+    <label class="block">Tautan atau koordinat dari Google Maps (opsional)
         <input type="text" data-google-url maxlength="2048" autocomplete="off"
-            placeholder="Tempel tautan Google Maps atau -6.571800, 107.764400">
+            placeholder="Tempel URL Google Maps atau -6.571800, 107.764400">
     </label>
     <div class="flex flex-wrap gap-2">
-        <button class="btn" type="button" data-google-apply>Ambil koordinat Google Maps</button>
-        <a class="btn" data-google-open href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Buka Google Maps</a>
+        <button class="btn" type="button" data-google-apply>Ambil koordinat dari tautan</button>
+        <a class="btn" data-google-open href="https://www.google.com/maps" target="_blank"
+            rel="noopener noreferrer">Buka Google Maps</a>
     </div>
-    <p class="text-sm text-slate-500">Tautan langsung atau angka koordinat bisa dibaca tanpa API key. Tautan singkat maps.app.goo.gl perlu dibuka di Google Maps lalu salin URL lengkap atau koordinatnya.</p>
+    <p class="text-sm text-slate-500">Tautan Google Maps lengkap yang memuat koordinat dapat dibaca tanpa API key.
+        Tautan pendek maps.app.goo.gl perlu dibuka dahulu dan disalin URL lengkapnya.</p>
+    <div class="asetra-osm-head">
+        <div>
+            <h3 class="font-semibold">Pilih titik langsung di OpenStreetMap</h3>
+            <p class="text-sm text-slate-500">Klik peta untuk mengisi latitude dan longitude atau geser pin untuk menyesuaikannya.
+                Bila aset mengikuti Unit Kerja, pilihan titik baru akan otomatis mengaktifkan koordinat khusus aset.</p>
+        </div>
+        <button class="btn" type="button" data-osm-recenter>Pusatkan ke koordinat</button>
+    </div>
+    <div class="asetra-osm-map" data-osm-map role="region" aria-label="Peta interaktif pemilihan koordinat OpenStreetMap"></div>
+    <p class="text-sm text-slate-500" data-osm-feedback role="status" aria-live="polite">
+        Memuat peta. Tidak diperlukan Google Maps API Key.
+    </p>
     <p class="text-sm text-slate-500" data-google-feedback role="status" aria-live="polite"></p>
-    @if (config('asetra.google_maps_browser_key'))
-        <p class="text-sm text-slate-500">Klik lokasi pada peta Google di bawah untuk mengambil koordinat secara langsung.</p>
-        <div data-google-map style="height:300px; min-height:300px; border:1px solid #cbd5e1; border-radius:10px" aria-label="Pilih titik lokasi pada Google Maps"></div>
-    @endif
+    <p class="text-xs text-slate-500">Peta memerlukan internet. Data peta &copy; kontributor OpenStreetMap.
+        Titik yang dipilih baru disimpan setelah Anda menekan tombol Simpan pada formulir.</p>
 </div>

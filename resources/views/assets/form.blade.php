@@ -53,7 +53,7 @@
                     @endforeach
                 </select></label>
         </div>
-        <fieldset class="mt-6 border-t pt-4" data-coordinate-picker data-google-key="{{ config('asetra.google_maps_browser_key') }}">
+        <fieldset class="mt-6 border-t pt-4" data-coordinate-picker>
             <legend class="font-semibold">Koordinat lokasi aset</legend>
             <div class="flex flex-wrap gap-4 mb-3 text-sm">
                 <label class="flex items-center gap-2"><input type="radio" name="coordinate_source" value="opd" class="!w-auto" @checked(old('coordinate_source', $asset->coordinate_source ?? 'opd') === 'opd')> Ikuti koordinat Unit Kerja tujuan</label>

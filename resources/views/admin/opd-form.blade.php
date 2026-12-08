@@ -2,9 +2,9 @@
         value="{{ $opd->id }}"><label>Nama Unit Kerja<input name="name" required
             value="{{ old('name', $opd->name) }}"></label><label>Alamat kop
         <textarea name="address" required>{{ old('address', $opd->address) }}</textarea>
-    </label><label>Telepon / faks<input name="phone" value="{{ old('phone', $opd->phone) }}"></label><div class="mt-4" data-coordinate-picker data-google-key="{{ config('asetra.google_maps_browser_key') }}">
+    </label><label>Telepon / faks<input name="phone" value="{{ old('phone', $opd->phone) }}"></label><div class="mt-4" data-coordinate-picker>
         <h2 class="font-semibold mb-2">Koordinat Unit Kerja</h2>
-        <p class="text-sm text-slate-500 mb-3">Isi latitude dan longitude, tempel tautan Google Maps, atau klik titik di peta Google bila API key tersedia. Koordinat opsional tetapi harus berpasangan.</p>
+        <p class="text-sm text-slate-500 mb-3">Isi latitude dan longitude, tempel tautan Google Maps, atau pilih titik langsung pada OpenStreetMap tanpa API key. Koordinat opsional tetapi harus berpasangan.</p>
         <div class="grid md:grid-cols-2 gap-4">
             <label>Latitude<input name="latitude" type="text" inputmode="decimal" value="{{ old('latitude', $opd->latitude) }}" placeholder="-6.571800"></label>
             <label>Longitude<input name="longitude" type="text" inputmode="decimal" value="{{ old('longitude', $opd->longitude) }}" placeholder="107.764400"></label>

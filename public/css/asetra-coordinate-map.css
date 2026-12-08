@@ -1,0 +1,27 @@
+/* Asetra 1.12.1 - peta editor aset dan Unit Kerja. */
+.asetra-osm-head {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.asetra-osm-head > div { flex: 1 1 320px; }
+.asetra-osm-map {
+    position: relative;
+    z-index: 0;
+    height: 330px;
+    min-height: 270px;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 10px;
+    border: 1px solid #94a3b8;
+    background: #e8eef2;
+}
+.asetra-osm-map.leaflet-container { font-family: inherit; }
+.asetra-osm-map .leaflet-control-attribution { font-size: 11px; }
+.asetra-osm-map .leaflet-control-attribution a { text-decoration: underline; }
+@media (max-width: 640px) {
+    .asetra-osm-map { height: 285px; }
+    .asetra-osm-head button { width: 100%; }
+}

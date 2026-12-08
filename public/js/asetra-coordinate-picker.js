@@ -1,15 +1,19 @@
-/* Asetra: Google Maps coordinate capture; no external dependency if no browser API key. */
+/* Asetra 1.12.1: OSM/Leaflet picker. Google Maps URL parser only; no Google API key. */
 (() => {
   'use strict';
-  const decimal = (input) => {
-    const value = String(input || '').trim().replace(',', '.');
-    if (!/^-?\d{1,3}(?:\.\d{1,12})?$/.test(value)) return null;
-    const n = Number(value);
-    return Number.isFinite(n) ? n : null;
+  const INITIAL_CENTER = [-6.5718, 107.7644]; // Tampilan awal Subang; BUKAN koordinat yang disimpan.
+
+  const decimal = (value) => {
+    const text = String(value ?? '').trim().replace(',', '.');
+    if (!/^-?\d{1,3}(?:\.\d{1,12})?$/.test(text)) return null;
+    const number = Number(text);
+    return Number.isFinite(number) ? number : null;
   };
   const validPair = (lat, lng) => lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  const format = (number) => number.toFixed(6);
+
   function parseGoogleCoordinates(value) {
-    const raw = value.trim();
+    const raw = String(value ?? '').trim();
     const pair = /^\s*(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)\s*$/.exec(raw);
     if (pair) {
       const lat = decimal(pair[1]), lng = decimal(pair[2]);
@@ -17,15 +21,16 @@
     }
     let url;
     try { url = new URL(raw); } catch (_) { return null; }
-    const hostname = url.hostname.toLowerCase();
-    if (hostname !== 'google.com' && hostname !== 'www.google.com' && hostname !== 'maps.google.com' && hostname !== 'maps.app.goo.gl' && hostname !== 'goo.gl') return null;
-    // Prefer the actual place coordinate; @lat,lng can merely be the viewport center.
-    const decoded = decodeURIComponent(url.pathname + url.search + url.hash);
+    const host = url.hostname.toLowerCase();
+    if (!['google.com', 'www.google.com', 'maps.google.com', 'maps.app.goo.gl', 'goo.gl'].includes(host)) return null;
+    let decoded;
+    try { decoded = decodeURIComponent(url.pathname + url.search + url.hash); }
+    catch (_) { return null; }
+    // Pilih koordinat lokasi (!3d.. !4d..) lebih dahulu; @.. dapat hanya pusat tampilan.
     let match = /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/.exec(decoded);
     if (!match) {
       for (const name of ['query', 'q', 'll', 'center', 'destination']) {
-        const query = url.searchParams.get(name) || '';
-        match = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/.exec(query);
+        match = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/.exec(url.searchParams.get(name) || '');
         if (match) break;
       }
     }
@@ -34,78 +39,131 @@
     const lat = decimal(match[1]), lng = decimal(match[2]);
     return validPair(lat, lng) ? [lat, lng] : null;
   }
-  const widgets = [];
-  for (const root of document.querySelectorAll('[data-coordinate-picker]')) {
+
+  function initialize(root) {
+    const form = root.closest('form');
     const lat = root.querySelector('[name="latitude"]');
     const lng = root.querySelector('[name="longitude"]');
     const entry = root.querySelector('[data-google-url]');
-    const feedback = root.querySelector('[data-google-feedback]');
-    const open = root.querySelector('[data-google-open]');
-    if (!lat || !lng || !entry || !feedback || !open) continue;
-    const form = root.closest('form');
+    const googleFeedback = root.querySelector('[data-google-feedback]');
+    const osmFeedback = root.querySelector('[data-osm-feedback]');
+    const openGoogle = root.querySelector('[data-google-open]');
+    const mapNode = root.querySelector('[data-osm-map]');
+    if (!form || !lat || !lng || !entry || !googleFeedback || !osmFeedback || !openGoogle || !mapNode) return;
+
     const modes = form.querySelectorAll('[name="coordinate_source"]');
-    const opd = form.querySelector('select[name="opd_id"]');
-    const coords = new Map([...root.querySelectorAll('[data-opd-id]')].map(node => [node.dataset.opdId, [node.dataset.latitude, node.dataset.longitude]]));
-    const inherited = () => modes.length && form.querySelector('[name="coordinate_source"]:checked')?.value === 'opd';
-    const manualMode = () => { const control = form.querySelector('[name="coordinate_source"][value="manual"]'); if (control) control.checked = true; refresh(); };
-    const set = (y, x) => {
-      lat.value = y.toFixed(6); lng.value = x.toFixed(6);
-      manualMode(); feedback.textContent = 'Koordinat berhasil diambil. Periksa titik sebelum menyimpan.';
-      widget.render();
+    const selectOpd = form.querySelector('select[name="opd_id"]');
+    const opdCoordinates = new Map([...root.querySelectorAll('[data-opd-id]')].map((node) => [
+      node.dataset.opdId, [node.dataset.latitude, node.dataset.longitude]
+    ]));
+    const inherited = () => modes.length > 0 &&
+      form.querySelector('[name="coordinate_source"]:checked')?.value === 'opd';
+    const chooseManual = () => {
+      const radio = form.querySelector('[name="coordinate_source"][value="manual"]');
+      if (radio) radio.checked = true;
     };
-    const refresh = () => {
-      if (inherited()) {
-        const pair = coords.get(opd?.value) || ['', ''];
-        lat.value = pair[0] || ''; lng.value = pair[1] || '';
-      }
-      lat.readOnly = !!inherited(); lng.readOnly = !!inherited();
-      widget.render();
-    };
-    const widget = { root, lat, lng, render() {
+    let map = null;
+    let marker = null;
+
+    function render(recenter = true) {
       const y = decimal(lat.value), x = decimal(lng.value);
-      open.href = validPair(y, x) ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(y + ',' + x) : 'https://www.google.com/maps';
-      if (widget.map && validPair(y, x)) {
-        const point = { lat: y, lng: x };
-        widget.map.setCenter(point);
-        if (widget.marker) widget.marker.setPosition(point);
-      }
-    }, set };
-    widgets.push(widget);
-    root.querySelector('[data-google-apply]')?.addEventListener('click', () => {
-      const point = parseGoogleCoordinates(entry.value);
-      if (!point) {
-        feedback.textContent = 'Koordinat tidak ditemukan. Gunakan URL lengkap Google Maps atau pasangan latitude, longitude; tautan pendek tidak didukung.';
+      const valid = validPair(y, x);
+      openGoogle.href = valid
+        ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(y + ',' + x)
+        : 'https://www.google.com/maps';
+      if (!map) return;
+      if (!valid) {
+        if (marker) { map.removeLayer(marker); marker = null; }
         return;
       }
-      set(...point);
-    });
-    if (opd) opd.addEventListener('change', refresh);
-    for (const radio of modes) radio.addEventListener('change', refresh);
-    lat.addEventListener('input', () => { if (!inherited()) widget.render(); });
-    lng.addEventListener('input', () => { if (!inherited()) widget.render(); });
-    refresh();
-  }
-  window.asetraInitGooglePicker = () => {
-    for (const widget of widgets) {
-      const container = widget.root.querySelector('[data-google-map]');
-      if (!container || !window.google?.maps) continue;
-      const y = decimal(widget.lat.value), x = decimal(widget.lng.value);
-      const point = validPair(y, x) ? { lat: y, lng: x } : { lat: -6.57, lng: 107.76 };
-      widget.map = new google.maps.Map(container, { center: point, zoom: 16, mapTypeControl: false });
-      widget.marker = new google.maps.Marker({ map: widget.map, position: point });
-      widget.map.addListener('click', event => {
-        if (event.latLng) widget.set(event.latLng.lat(), event.latLng.lng());
-      });
+      if (!marker) {
+        marker = window.L.marker([y, x], { draggable: true, autoPan: true }).addTo(map);
+        marker.on('dragend', () => {
+          const point = marker.getLatLng();
+          setPoint(point.lat, point.lng, 'Pin dipindahkan.');
+        });
+      } else {
+        marker.setLatLng([y, x]);
+      }
+      if (recenter) map.setView([y, x], Math.max(map.getZoom(), 15));
     }
-  };
-  // Google JS map click requires an authorized browser key. The external script is
-  // loaded only when ASETRA_GOOGLE_MAPS_BROWSER_KEY is configured by administrator.
-  const key = widgets.map(w => w.root.dataset.googleKey).find(Boolean);
-  if (key && widgets.some(w => w.root.querySelector('[data-google-map]'))) {
-    const script = document.createElement('script');
-    script.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&callback=asetraInitGooglePicker&v=weekly';
-    script.async = true;
-    script.onerror = () => { for (const w of widgets) { const feedback = w.root.querySelector('[data-google-feedback]'); if (feedback) feedback.textContent = 'Google Maps interaktif gagal dimuat. Anda tetap dapat menempel URL koordinat.'; } };
-    document.head.appendChild(script);
+
+    function setPoint(y, x, message) {
+      if (!validPair(y, x)) return;
+      chooseManual(); // Pemilihan manual tidak dapat tertimpa sinkronisasi OPD.
+      lat.readOnly = false;
+      lng.readOnly = false;
+      lat.value = format(y);
+      lng.value = format(x);
+      render();
+      osmFeedback.textContent = message + ' Koordinat: ' + lat.value + ', ' + lng.value + '. Simpan formulir untuk menerapkan.';
+    }
+
+    function refresh() {
+      if (inherited()) {
+        const pair = opdCoordinates.get(selectOpd?.value) || ['', ''];
+        lat.value = pair[0] || '';
+        lng.value = pair[1] || '';
+      }
+      lat.readOnly = inherited();
+      lng.readOnly = inherited();
+      render();
+      if (inherited()) {
+        osmFeedback.textContent = 'Koordinat sedang mengikuti Unit Kerja. Klik peta atau geser pin untuk menggunakan lokasi khusus aset.';
+      } else {
+        osmFeedback.textContent = 'Klik peta atau geser pin untuk memilih lokasi. Hanya disimpan ketika formulir dikirim.';
+      }
+    }
+
+    root.querySelector('[data-google-apply]')?.addEventListener('click', () => {
+      const coordinates = parseGoogleCoordinates(entry.value);
+      if (!coordinates) {
+        googleFeedback.textContent = 'Koordinat tidak ditemukan. Gunakan URL lengkap Google Maps atau pasangan latitude, longitude; URL pendek tidak didukung.';
+        return;
+      }
+      googleFeedback.textContent = 'Koordinat berhasil dibaca dari tautan.';
+      setPoint(coordinates[0], coordinates[1], 'Titik dari tautan berhasil dipilih.');
+    });
+    root.querySelector('[data-osm-recenter]')?.addEventListener('click', () => {
+      const y = decimal(lat.value), x = decimal(lng.value);
+      if (!map) {
+        osmFeedback.textContent = 'Peta belum tersedia. Periksa koneksi internet atau pemblokiran CDN.';
+      } else if (!validPair(y, x)) {
+        map.setView(INITIAL_CENTER, 12);
+        osmFeedback.textContent = 'Belum ada koordinat. Pilih titik pada peta.';
+      } else {
+        map.setView([y, x], 17);
+      }
+    });
+    if (selectOpd) selectOpd.addEventListener('change', refresh);
+    for (const mode of modes) mode.addEventListener('change', refresh);
+    lat.addEventListener('input', () => { if (!inherited()) render(); });
+    lng.addEventListener('input', () => { if (!inherited()) render(); });
+
+    if (typeof window.L === 'undefined') {
+      mapNode.textContent = 'OpenStreetMap belum berhasil dimuat. Anda tetap bisa mengisi koordinat manual atau menempel tautan Google Maps.';
+      osmFeedback.textContent = 'Peta interaktif tidak tersedia. Periksa koneksi internet atau kebijakan pemblokiran CDN.';
+      refresh();
+      return;
+    }
+    const currentLat = decimal(lat.value), currentLng = decimal(lng.value);
+    const hasCurrent = validPair(currentLat, currentLng);
+    map = window.L.map(mapNode, {
+      scrollWheelZoom: false,
+      zoomControl: true,
+      attributionControl: true,
+    }).setView(hasCurrent ? [currentLat, currentLng] : INITIAL_CENTER, hasCurrent ? 16 : 12);
+    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>',
+    }).addTo(map);
+    map.on('click', (event) => {
+      if (event.latlng) setPoint(event.latlng.lat, event.latlng.lng, 'Titik dipilih dari peta.');
+    });
+    refresh();
+    // Leaflet membutuhkan ukuran kontainer final (khususnya tampilan mobile).
+    window.requestAnimationFrame?.(() => map.invalidateSize());
   }
+
+  for (const root of document.querySelectorAll('[data-coordinate-picker]')) initialize(root);
 })();
