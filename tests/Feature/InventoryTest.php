@@ -120,9 +120,18 @@ class InventoryTest extends TestCase
     public function test_math_captcha_is_one_use_and_account_login_works(): void
     {
         [$a,$m] = $this->fixture();
-        $this->get('/login')->assertOk();
-        $this->withSession(['captcha_answer' => '5'])->post('/login', ['email' => $m->email, 'password' => 'TestingPassword123', 'captcha' => '6'])->assertSessionHasErrors('captcha');
-        $this->withSession(['captcha_answer' => '5'])->post('/login', ['email' => $m->email, 'password' => 'TestingPassword123', 'captcha' => '5'])->assertRedirect('/');
+        config(['asetra.captcha' => ' Math ']);
+        $first = $this->get('/login')->assertOk();
+        $second = $this->get('/login')->assertOk();
+        $firstId = $first->viewData('challenge');
+        $secondId = $second->viewData('challenge');
+        $this->assertNotSame($firstId, $secondId);
+        $firstAnswer = (string) ($first->viewData('a') + $first->viewData('b'));
+        $secondAnswer = (string) ($second->viewData('a') + $second->viewData('b'));
+        $credentials = ['email' => $m->email, 'password' => 'TestingPassword123'];
+        $this->post('/login', [...$credentials, 'captcha_challenge' => $secondId, 'captcha' => '0'])->assertSessionHasErrors('captcha');
+        $this->post('/login', [...$credentials, 'captcha_challenge' => $secondId, 'captcha' => $secondAnswer])->assertSessionHasErrors('captcha');
+        $this->post('/login', [...$credentials, 'captcha_challenge' => $firstId, 'captcha' => $firstAnswer])->assertRedirect('/');
         $this->assertAuthenticatedAs($m);
         $this->post('/logout')->assertRedirect('/login');
         $this->assertGuest();
@@ -174,9 +183,9 @@ class InventoryTest extends TestCase
         $data['acquired_at'] = '2025-01-12';
         $data['inventory_id'] = 'INV-002';
         $data['serial'] = 'DEMO-SN-002';
-        $this->actingAs($m)->post(route('assets.store'),$data)->assertRedirect();
-        $this->assertDatabaseHas('assets',['inventory_id' => 'INV-002', 'holder_id' => null]);
-        $this->assertSame(1,AssetHistory::count());
-        $this->post(route('assets.store'),$data)->assertSessionHasErrors(['inventory_id', 'serial']);
+        $this->actingAs($m)->post(route('assets.store'), $data)->assertRedirect();
+        $this->assertDatabaseHas('assets', ['inventory_id' => 'INV-002', 'holder_id' => null]);
+        $this->assertSame(1, AssetHistory::count());
+        $this->post(route('assets.store'), $data)->assertSessionHasErrors(['inventory_id', 'serial']);
     }
 }

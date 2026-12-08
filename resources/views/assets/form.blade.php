@@ -61,7 +61,8 @@
             </div>
             <div data-opd-options hidden>
                 @foreach ($opds as $opd)
-                    <span data-opd-id="{{ $opd->id }}" data-latitude="{{ $opd->latitude }}" data-longitude="{{ $opd->longitude }}"></span>
+                    @php($pointOpd = $coordinateOpd ?? $opd)
+                    <span data-opd-id="{{ $opd->id }}" data-latitude="{{ $pointOpd->latitude }}" data-longitude="{{ $pointOpd->longitude }}"></span>
                 @endforeach
             </div>
             <p id="asset-coordinate-help" class="text-sm text-slate-500 mb-3">

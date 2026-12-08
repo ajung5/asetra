@@ -6,7 +6,7 @@
     <title>Masuk Asetra</title>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ config('asetra.version') }}">
     <link rel="stylesheet" href="{{ asset('css/asetra-dark.css') }}?v={{ config('asetra.version') }}">
-    @if (config('asetra.captcha') === 'turnstile')
+    @if ($driver === 'turnstile')
         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     @endif
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
@@ -42,16 +42,19 @@
                 @if($errors->any())
                     <div class="dark-alert dark-alert-error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
                 @endif
-                <form method="post" action="/login" class="login-fields">
+                <form method="post" action="{{ route('login', [], false) }}" class="login-fields">
                     @csrf
                     <label for="login-email">Email<input id="login-email" name="email" type="email" required autocomplete="username" placeholder="nama@subang.go.id" value="{{ old('email') }}"></label>
                     <label for="login-password">Kata sandi<input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="Masukkan kata sandi"></label>
-                    @if (config('asetra.captcha') === 'turnstile')
+                    @if ($driver === 'turnstile')
                         <div class="login-captcha"><div class="cf-turnstile" data-sitekey="{{ config('asetra.turnstile_site') }}" data-theme="dark" data-size="flexible"></div></div>
-                    @else
+                    @elseif ($driver === 'math')
+                        <input type="hidden" name="captcha_challenge" value="{{ $challenge }}">
                         <label for="login-captcha" class="login-math">Verifikasi keamanan <span class="login-equation">{{ $a }} + {{ $b }} =</span><input id="login-captcha" name="captcha" inputmode="numeric" required autocomplete="off" placeholder="Hasil penjumlahan"></label>
+                    @else
+                        <p role="alert">Konfigurasi verifikasi keamanan tidak valid. Hubungi pengelola aplikasi.</p>
                     @endif
-                    <button class="btn primary login-submit w-full" type="submit">Masuk <x-icon name="external" /></button>
+                    <button @disabled(!in_array($driver, ['math', 'turnstile'], true)) class="btn primary login-submit w-full" type="submit">Masuk <x-icon name="external" /></button>
                 </form>
                 <p class="text-sm mt-4 text-right"><a class="text-indigo-300 underline" href="{{ route('password.request', [], false) }}">Lupa kata sandi?</a></p>
                 <p class="login-help"><x-icon name="shield" /> Akses terbatas untuk akun yang terdaftar. Hubungi pengelola aplikasi apabila mengalami kendala.</p>

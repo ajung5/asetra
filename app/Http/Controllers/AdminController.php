@@ -284,11 +284,8 @@ class AdminController extends Controller {
             'id' => 'nullable|exists:opds,id',
             'name' => 'required|string|max:150',
             'address' => 'required|string|max:400',
-            'phone' => 'nullable|string|max:100',
-            'latitude' => 'nullable',
-            'longitude' => 'nullable'
+            'phone' => 'nullable|string|max:100'
         ]);
-        $d = array_replace($d, \App\Services\AssetCoordinates::forOpd($r->only(['latitude', 'longitude'])));
         $d['name'] = trim($d['name']);
         if (
             Opd::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($d['name'])])
@@ -299,6 +296,13 @@ class AdminController extends Controller {
         }
         $o = isset($d['id']) ? Opd::findOrFail($d['id']) : new Opd();
         unset($d['id']);
+        $submitted = $r->only(['latitude', 'longitude']);
+        if ($submitted !== []) {
+            $d = array_replace($d, \App\Services\AssetCoordinates::forOpd(array_replace(
+                ['latitude' => $o->latitude, 'longitude' => $o->longitude],
+                $submitted
+            )));
+        }
         $o->fill($d);
         $coordinatesChanged = $o->isDirty(['latitude', 'longitude']);
         \Illuminate\Support\Facades\DB::transaction(function () use ($o, $coordinatesChanged) {

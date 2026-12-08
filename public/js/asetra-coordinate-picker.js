@@ -4,7 +4,7 @@
   const INITIAL_CENTER = [-6.5718, 107.7644]; // Tampilan awal Subang; BUKAN koordinat yang disimpan.
 
   const decimal = (value) => {
-    const text = String(value ?? '').trim().replace(',', '.');
+    const text = String(value ?? '').trim().replace(',', '.').replace('−', '-');
     if (!/^-?\d{1,3}(?:\.\d{1,12})?$/.test(text)) return null;
     const number = Number(text);
     return Number.isFinite(number) ? number : null;
@@ -13,7 +13,7 @@
   const format = (number) => number.toFixed(6);
 
   function parseGoogleCoordinates(value) {
-    const raw = String(value ?? '').trim();
+    const raw = String(value ?? '').trim().replace(/−/g, '-');
     const pair = /^\s*(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)\s*$/.exec(raw);
     if (pair) {
       const lat = decimal(pair[1]), lng = decimal(pair[2]);
@@ -115,14 +115,31 @@
       }
     }
 
-    root.querySelector('[data-google-apply]')?.addEventListener('click', () => {
+    let appliedEntry = '';
+    function applyEntry() {
       const coordinates = parseGoogleCoordinates(entry.value);
       if (!coordinates) {
         googleFeedback.textContent = 'Koordinat tidak ditemukan. Gunakan URL lengkap Google Maps atau pasangan latitude, longitude; URL pendek tidak didukung.';
-        return;
+        return false;
       }
+      appliedEntry = entry.value.trim();
       googleFeedback.textContent = 'Koordinat berhasil dibaca dari tautan.';
       setPoint(coordinates[0], coordinates[1], 'Titik dari tautan berhasil dipilih.');
+      return true;
+    }
+    root.querySelector('[data-google-apply]')?.addEventListener('click', applyEntry);
+    entry.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        applyEntry();
+      }
+    });
+    form.addEventListener('submit', (event) => {
+      // Pasting a link and directly pressing Save must not silently save old/empty coordinates.
+      if (entry.value.trim() && entry.value.trim() !== appliedEntry && !applyEntry()) {
+        event.preventDefault();
+        entry.focus();
+      }
     });
     root.querySelector('[data-osm-recenter]')?.addEventListener('click', () => {
       const y = decimal(lat.value), x = decimal(lng.value);

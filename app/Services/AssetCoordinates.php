@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Asset;
+use App\Models\Opd;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 
@@ -17,7 +18,7 @@ final class AssetCoordinates
         foreach (['latitude', 'longitude'] as $field) {
             if (is_string($data[$field] ?? null)) {
                 $value = trim($data[$field]);
-                $data[$field] = $value === '' ? null : str_replace(',', '.', $value);
+                $data[$field] = $value === '' ? null : str_replace([',', '−'], ['.', '-'], $value);
             }
         }
 
@@ -87,13 +88,16 @@ final class AssetCoordinates
     {
         $normalized = self::normalize($submitted);
         $coordinates = Arr::only($normalized, ['latitude', 'longitude']);
-        $rules = Arr::only(self::rules(), ['latitude', 'longitude']);
+        $rules = [
+            'latitude' => ['bail', 'nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
+            'longitude' => ['bail', 'nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
+        ];
         $validated = Validator::make($coordinates, $rules, self::messages())->validate();
 
         return Arr::only(self::rounded($validated), ['latitude', 'longitude']);
     }
 
-    public static function fromOpd(\App\Models\Opd $opd): array
+    public static function fromOpd(Opd $opd): array
     {
         // Normalisasi agar koordinat tidak pernah terisi sebelah saja.
         if ($opd->latitude === null || $opd->longitude === null) {
@@ -103,14 +107,15 @@ final class AssetCoordinates
         return ['latitude' => $opd->latitude, 'longitude' => $opd->longitude];
     }
 
-    public static function currentOpd(Asset $asset): \App\Models\Opd
+    public static function currentOpd(Asset $asset): Opd
     {
         $id = $asset->holderOpdId() ?? (int) $asset->opd_id;
-        return \App\Models\Opd::findOrFail($id);
+
+        return Opd::findOrFail($id);
     }
 
     /** Unit Kerja berubah koordinat: hanya aset yang masih mengikuti Unit Kerja ikut berubah. */
-    public static function syncOpd(\App\Models\Opd $opd): void
+    public static function syncOpd(Opd $opd): void
     {
         Asset::query()->where('coordinate_source', 'opd')
             ->where(function ($q) use ($opd) {

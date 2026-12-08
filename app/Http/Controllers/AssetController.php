@@ -130,7 +130,11 @@ class AssetController extends Controller {
         Access::manage($r->user(), $asset);
         abort_unless($asset->isOperational(), 422, 'Aset nonaktif tidak dapat diedit.');
 
-        return view('assets.form', ['asset' => $asset, 'opds' => Opd::whereKey($asset->opd_id)->get()]);
+        return view('assets.form', [
+            'asset' => $asset,
+            'opds' => Opd::whereKey($asset->opd_id)->get(),
+            'coordinateOpd' => AssetCoordinates::currentOpd($asset),
+        ]);
     }
 
     public function save(Request $r, ?Asset $asset = null) {

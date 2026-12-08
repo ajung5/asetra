@@ -23,6 +23,7 @@ class PasswordResetTest extends TestCase
     private function person(string $name, string $role = 'user', bool $active = true): User
     {
         $opd = Opd::first() ?? Opd::create(['name' => 'Unit Uji', 'address' => 'Alamat']);
+
         return User::create(['name' => $name, 'email' => strtolower($name).'@example.test', 'password' => 'LegacyPassword123', 'role' => $role, 'active' => $active, 'opd_id' => $opd->id]);
     }
 
@@ -33,8 +34,12 @@ class PasswordResetTest extends TestCase
         }
         $this->assertFalse(Validator::make(['password' => 'GoodPassword1!'], ['password' => PasswordPolicy::rules()])->fails());
         $user = $this->person('Legacy');
-        $this->get('/login')->assertOk()->assertSee('Lupa kata sandi?');
-        $this->withSession(['captcha_answer' => '5'])->post('/login', ['email' => $user->email, 'password' => 'LegacyPassword123', 'captcha' => '5'])->assertRedirect('/');
+        $form = $this->get('/login')->assertOk()->assertSee('Lupa kata sandi?');
+        $this->post('/login', [
+            'email' => $user->email, 'password' => 'LegacyPassword123',
+            'captcha_challenge' => $form->viewData('challenge'),
+            'captcha' => (string) ($form->viewData('a') + $form->viewData('b')),
+        ])->assertRedirect('/');
         $this->assertAuthenticatedAs($user);
     }
 
@@ -50,6 +55,7 @@ class PasswordResetTest extends TestCase
         $url = null;
         Notification::assertSentOnDemand(ResetPasswordLink::class, function ($notification, $channels, $notifiable) use ($user, &$url) {
             $url = $notification->url;
+
             return $notifiable->routes['mail'] === $user->email && str_starts_with($url, 'https://asetra.example.test/reset-password/') && $notification->minutes === 30;
         });
         $token = basename(parse_url($url, PHP_URL_PATH));
@@ -129,6 +135,7 @@ class PasswordResetTest extends TestCase
         $token = null;
         Notification::assertSentOnDemand(ResetPasswordLink::class, function ($notification, $channels, $notifiable) use (&$token) {
             $token = basename(parse_url($notification->url, PHP_URL_PATH));
+
             return true;
         });
         $other = $this->person('Other');
@@ -142,5 +149,4 @@ class PasswordResetTest extends TestCase
         $this->assertDatabaseMissing('sessions', ['id' => 'target-session']);
         $this->assertDatabaseHas('sessions', ['id' => 'other-session']);
     }
-
 }
