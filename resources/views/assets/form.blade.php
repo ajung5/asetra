@@ -92,5 +92,5 @@
                 href="{{ route('assets.index') }}">Batal</a></div>
     </form>
     <script src="{{ asset('js/accessory-chips.js') }}?v={{ config('asetra.version') }}" defer></script>
-    <script src="{{ asset('js/asetra-coordinate-picker.js') }}?v={{ config('asetra.version') }}" defer></script>
+    <script src="{{ asset('js/asetra-coordinate-picker.js') }}?v={{ config('asetra.version') }}-bastmaps1" defer></script>
 @endsection

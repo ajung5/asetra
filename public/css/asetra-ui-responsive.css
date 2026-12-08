@@ -118,9 +118,10 @@ html[data-asetra-theme='dark'] .asetra-coordinate-link{color:#a5b4fc!important}
 .asetra-asset-table th:nth-child(4){width:22%}
 .asetra-asset-table th:nth-child(5){width:90px}
 .asetra-bast-table th:first-child.asetra-choice-col{width:38px}
-.asetra-bast-table th:nth-last-child(5){width:24%}
-.asetra-bast-table th:nth-last-child(4){width:29%}
-.asetra-bast-table th:nth-last-child(3){width:16%}
+.asetra-bast-table th:nth-last-child(6){width:19%}
+.asetra-bast-table th:nth-last-child(5){width:22%}
+.asetra-bast-table th:nth-last-child(4){width:15%}
+.asetra-bast-table th:nth-last-child(3){width:13%}
 .asetra-bast-table th:nth-last-child(2){width:16%}
 .asetra-bast-table th:last-child{width:15%}
 .asetra-master-table th:first-child{width:35%}
@@ -130,6 +131,17 @@ html[data-asetra-theme='dark'] .asetra-coordinate-link{color:#a5b4fc!important}
 .asetra-cell-primary{display:flex;align-items:flex-start;gap:8px;min-width:0}
 .asetra-cell-primary .app-icon{flex-shrink:0;width:21px;height:21px}
 .asetra-cell-text{display:block;min-width:0}
+.bast-detail-panel{width:100%;max-width:none;min-width:0}
+.bast-asset-summary{width:100%;padding:20px;border:1px solid var(--dark-border);border-radius:14px;background:var(--dark-bg)}
+.bast-asset-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;min-width:0}
+.bast-asset-heading h2{font-size:22px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.bast-detail-label,.bast-asset-facts dt{font-size:11px;font-weight:600;color:var(--dark-muted);text-transform:uppercase;letter-spacing:.04em}
+.bast-asset-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.6fr);gap:16px;margin-top:18px}
+.bast-asset-facts>div{min-width:0}
+.bast-asset-facts dd{margin-top:4px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.bast-signer-card{height:100%;min-width:0;padding:18px;border:1px solid var(--dark-border);border-radius:12px;background:var(--dark-bg);overflow-wrap:anywhere}
+@media(max-width:760px){.bast-asset-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.bast-asset-summary{padding:16px}}
+@media(max-width:420px){.bast-asset-facts{grid-template-columns:minmax(0,1fr)}}
 .asetra-cell-text strong{font-size:12.5px}
 .asetra-cell-note,.asetra-cell-text small{display:block;color:var(--dark-muted);font-size:11px;font-weight:400;line-height:1.5;margin-top:4px;overflow-wrap:anywhere}
 .asetra-clip-two{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;max-width:100%}

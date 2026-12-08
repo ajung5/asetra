@@ -49,6 +49,7 @@ class IconsAndBastPreviewTest extends TestCase
             'category' => 'Elektronik',
             'brand' => 'Fixture',
             'serial' => 'TEST-PREVIEW-SN-001',
+            'imei' => 'TEST-IMEI-001',
             'acquired_at' => '2025-01-01',
             'price' => 1000000,
             'condition' => 'Baik',
@@ -117,6 +118,25 @@ class IconsAndBastPreviewTest extends TestCase
         $download = $this->get(route('basts.pdf', ['bast' => $bast, 'download' => 1]))->assertOk();
         $this->assertStringStartsWith('attachment;', $download->headers->get('Content-Disposition'));
         $this->assertStringStartsWith('%PDF', $download->getContent());
+    }
+
+    public function test_bast_list_and_detail_show_asset_identifiers_and_snapshot_units(): void
+    {
+        [$asset, $manager, $bast] = $this->previewFixture();
+
+        $this->actingAs($manager)->get(route('basts.index'))->assertOk()
+            ->assertSee('ID Aset / IMEI')
+            ->assertSee('TEST-PREVIEW-001')
+            ->assertSee('TEST-IMEI-001');
+
+        $this->get(route('basts.show', $bast))->assertOk()
+            ->assertSee($asset->name)
+            ->assertSee('ID aset')
+            ->assertSee('TEST-PREVIEW-001')
+            ->assertSee('TEST-IMEI-001')
+            ->assertSee('Unit Kerja pemilik')
+            ->assertSee('OPD Pengujian')
+            ->assertSee('Unit Kerja pengguna');
     }
 
     public function test_preview_inline_and_download_keep_authentication_and_opd_scope(): void

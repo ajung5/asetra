@@ -116,18 +116,57 @@
     }
 
     let appliedEntry = '';
-    function applyEntry() {
-      const coordinates = parseGoogleCoordinates(entry.value);
-      if (!coordinates) {
-        googleFeedback.textContent = 'Koordinat tidak ditemukan. Gunakan URL lengkap Google Maps atau pasangan latitude, longitude; URL pendek tidak didukung.';
+    let resolving = false;
+    async function applyEntry() {
+      if (resolving) return false;
+      resolving = true;
+      const applyButton = root.querySelector('[data-google-apply]');
+      if (applyButton) applyButton.disabled = true;
+      try {
+        const value = entry.value.trim();
+        let coordinates = parseGoogleCoordinates(value);
+        if (!coordinates) {
+          let host = '';
+          try { host = new URL(value).hostname.toLowerCase(); } catch (_) { /* Invalid or plain text. */ }
+          if (['maps.app.goo.gl', 'goo.gl'].includes(host) && root.dataset.resolveUrl) {
+            googleFeedback.textContent = 'Membaca tautan berbagi Google Maps…';
+            const response = await fetch(root.dataset.resolveUrl, {
+              method: 'POST',
+              headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': form.querySelector('[name="_token"]')?.value || '',
+              },
+              body: JSON.stringify({ url: value }),
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.message || 'Tautan berbagi tidak dapat dibaca.');
+            const latitude = typeof result.latitude === 'number' ? result.latitude : null;
+            const longitude = typeof result.longitude === 'number' ? result.longitude : null;
+            coordinates = validPair(latitude, longitude) ? [latitude, longitude] : null;
+          }
+        }
+        if (!coordinates) {
+          googleFeedback.textContent = 'Koordinat tidak ditemukan dari tautan. Coba link berbagi Google Maps atau masukkan pasangan latitude, longitude.';
+          return false;
+        }
+        if (entry.value.trim() !== value) {
+          googleFeedback.textContent = 'Tautan berubah. Silakan ambil koordinat lagi.';
+          return false;
+        }
+        appliedEntry = value;
+        googleFeedback.textContent = 'Koordinat berhasil dibaca dari tautan.';
+        setPoint(coordinates[0], coordinates[1], 'Titik dari tautan berhasil dipilih.');
+        return true;
+      } catch (error) {
+        googleFeedback.textContent = error instanceof Error ? error.message : 'Tautan Google Maps tidak dapat dibaca.';
         return false;
+      } finally {
+        resolving = false;
+        if (applyButton) applyButton.disabled = false;
       }
-      appliedEntry = entry.value.trim();
-      googleFeedback.textContent = 'Koordinat berhasil dibaca dari tautan.';
-      setPoint(coordinates[0], coordinates[1], 'Titik dari tautan berhasil dipilih.');
-      return true;
     }
-    root.querySelector('[data-google-apply]')?.addEventListener('click', applyEntry);
+    root.querySelector('[data-google-apply]')?.addEventListener('click', () => { applyEntry(); });
     entry.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') {
         event.preventDefault();
@@ -136,9 +175,14 @@
     });
     form.addEventListener('submit', (event) => {
       // Pasting a link and directly pressing Save must not silently save old/empty coordinates.
-      if (entry.value.trim() && entry.value.trim() !== appliedEntry && !applyEntry()) {
+      if (entry.value.trim() && entry.value.trim() !== appliedEntry) {
         event.preventDefault();
         entry.focus();
+        if (!resolving) {
+          applyEntry().then((success) => {
+            if (success) form.requestSubmit();
+          });
+        }
       }
     });
     root.querySelector('[data-osm-recenter]')?.addEventListener('click', () => {

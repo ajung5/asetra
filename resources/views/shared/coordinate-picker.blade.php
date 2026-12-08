@@ -1,15 +1,18 @@
 <div class="mt-4 space-y-3" data-map-picker-controls>
-    <label class="block">Tautan atau koordinat dari Google Maps (opsional)
+    <label class="block">Tautan berbagi atau koordinat Google Maps (opsional)
         <input type="text" data-google-url maxlength="2048" autocomplete="off"
-            placeholder="Tempel URL Google Maps atau -6.571800, 107.764400">
+            placeholder="Tempel link Google Maps atau -6.571800, 107.764400">
     </label>
     <div class="flex flex-wrap gap-2">
         <button class="btn" type="button" data-google-apply>Ambil koordinat dari tautan</button>
         <a class="btn" data-google-open href="https://www.google.com/maps" target="_blank"
             rel="noopener noreferrer">Buka Google Maps</a>
     </div>
-    <p class="text-sm text-slate-500">Tautan Google Maps lengkap yang memuat koordinat dapat dibaca tanpa API key.
-        Tautan pendek maps.app.goo.gl perlu dibuka dahulu dan disalin URL lengkapnya.</p>
+    <p class="text-sm text-slate-500">@if(request()->routeIs('admin.opds.*'))
+            Tautan berbagi pendek seperti maps.app.goo.gl dapat dibaca langsung.
+        @else
+            Gunakan URL lengkap Google Maps yang memuat koordinat.
+        @endif</p>
     <div class="asetra-osm-head">
         <div>
             <h3 class="font-semibold">Pilih titik langsung di OpenStreetMap</h3>

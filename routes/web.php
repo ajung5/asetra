@@ -63,6 +63,7 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::post('/admin/users/{person}/password-reset', [PasswordResetController::class, 'adminSend'])->middleware('throttle:10,1,admin-reset')->name('admin.users.password-reset');
     Route::get('/admin/opds', [AdminController::class, 'opds'])->name('admin.opds.index');
     Route::get('/admin/opds/create', [AdminController::class, 'createOpd'])->name('admin.opds.create');
+    Route::post('/admin/opds/coordinates/resolve', [AdminController::class, 'resolveOpdCoordinates'])->middleware('throttle:10,1')->name('admin.opds.coordinates.resolve');
     Route::get('/admin/opds/{opd}/edit', [AdminController::class, 'editOpd'])->name('admin.opds.edit');
     Route::post('/admin/users', [AdminController::class, 'user'])->name('admin.user');
     Route::post('/admin/opds', [AdminController::class, 'opd'])->name('admin.opd');

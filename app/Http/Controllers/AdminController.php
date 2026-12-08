@@ -8,6 +8,7 @@ use App\Models\Bast;
 use App\Models\Opd;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rule;
 
 class AdminController extends Controller {
@@ -138,6 +139,83 @@ class AdminController extends Controller {
         abort_unless($r->user()->admin(), 403);
 
         return view('admin.opd-page', ['opd' => $opd]);
+    }
+
+    public function resolveOpdCoordinates(Request $r) {
+        abort_unless($r->user()->admin(), 403);
+        $data = $r->validate(['url' => 'required|url|max:2048']);
+        $url = trim($data['url']);
+        if (!$this->isAllowedGoogleMapsUrl($url, true)) {
+            return response()->json(['message' => 'Gunakan tautan berbagi maps.app.goo.gl atau goo.gl.'], 422);
+        }
+
+        $expandedUrl = $url;
+        try {
+            for ($redirect = 0; $redirect <= 5; $redirect++) {
+                $response = Http::timeout(8)->withOptions(['allow_redirects' => false])->get($expandedUrl);
+                if ($response->status() < 300 || $response->status() >= 400) {
+                    break;
+                }
+                $location = $response->header('Location');
+                if (!$location || $redirect === 5) {
+                    return response()->json(['message' => 'Tautan berbagi memiliki pengalihan yang tidak valid.'], 422);
+                }
+                $expandedUrl = (string) \GuzzleHttp\Psr7\UriResolver::resolve(
+                    new \GuzzleHttp\Psr7\Uri($expandedUrl),
+                    new \GuzzleHttp\Psr7\Uri($location)
+                );
+                if (!$this->isAllowedGoogleMapsUrl($expandedUrl)) {
+                    return response()->json(['message' => 'Tautan berbagi mengarah ke domain yang tidak diizinkan.'], 422);
+                }
+            }
+        } catch (\Throwable $exception) {
+            return response()->json(['message' => 'Tautan Google Maps tidak dapat dibuka. Pastikan link masih aktif dan coba lagi.'], 422);
+        }
+
+        if (!$response->successful() || !$this->isAllowedGoogleMapsUrl($expandedUrl)) {
+            return response()->json(['message' => 'Tautan tidak mengarah ke halaman Google Maps yang didukung.'], 422);
+        }
+
+        $coordinates = $this->googleMapsCoordinates($expandedUrl);
+        if (!$coordinates) {
+            return response()->json(['message' => 'Koordinat tidak ditemukan pada tautan Google Maps tersebut.'], 422);
+        }
+
+        return response()->json(['latitude' => $coordinates[0], 'longitude' => $coordinates[1]]);
+    }
+
+    private function googleMapsCoordinates(string $url): ?array {
+        $decoded = rawurldecode($url);
+        $match = null;
+        if (!preg_match('/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/', $decoded, $match)) {
+            if (!preg_match('/(?:[?&](?:query|q|ll|center|destination)=)(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/', $decoded, $match)) {
+                preg_match('/\/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/', $decoded, $match);
+            }
+        }
+        if (!$match) {
+            return null;
+        }
+        $latitude = (float) $match[1];
+        $longitude = (float) $match[2];
+
+        return abs($latitude) <= 90 && abs($longitude) <= 180 ? [$latitude, $longitude] : null;
+    }
+
+    private function isAllowedGoogleMapsUrl(string $url, bool $shortOnly = false): bool {
+        $parts = parse_url($url);
+        if (!is_array($parts) || strtolower($parts['scheme'] ?? '') !== 'https' || isset($parts['user']) || isset($parts['pass'])) {
+            return false;
+        }
+        if (isset($parts['port']) && (int) $parts['port'] !== 443) {
+            return false;
+        }
+        $host = strtolower($parts['host'] ?? '');
+        $shortHosts = ['maps.app.goo.gl', 'goo.gl'];
+        if ($shortOnly) {
+            return in_array($host, $shortHosts, true);
+        }
+
+        return in_array($host, [...$shortHosts, 'google.com', 'www.google.com', 'maps.google.com'], true);
     }
 
     public function user(Request $r) {

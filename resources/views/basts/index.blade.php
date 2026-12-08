@@ -63,7 +63,7 @@
                             aria-label="Pilih semua BAST pada halaman ini"
                             @disabled($basts->getCollection()->every(fn($b) => $b->signed_document_exists || $b->draft_document_exists))></th>
                     @endif
-                    <th>BAST / Tanggal</th><th>Aset dan Unit Kerja</th><th>Status</th><th>Arsip</th><th>Aksi</th>
+                    <th>BAST / Tanggal</th><th>Aset dan Unit Kerja</th><th>ID Aset / IMEI</th><th>Status</th><th>Arsip</th><th>Aksi</th>
                 </tr></thead>
                 <tbody>
                     @forelse($basts as $b)
@@ -80,6 +80,8 @@
                                 <small class="asetra-cell-note">{{ $b->type === 'return' ? 'Pengembalian' : 'Serah terima' }} · {{ $b->occurred_at->format('d-m-Y') }}</small></td>
                             <td data-label="Aset"><strong>{{ $b->snapshot['asset']['name'] ?? '—' }}</strong>
                                 <small class="asetra-cell-note asetra-clip-two">{{ $b->snapshot['holder_opd']['name'] ?? ($b->snapshot['opd']['name'] ?? '—') }}</small></td>
+                            <td data-label="ID Aset / IMEI"><div><strong>{{ $b->snapshot['asset']['inventory_id'] ?? '—' }}</strong>
+                                <small class="asetra-cell-note">IMEI {{ $b->snapshot['asset']['imei'] ?? '—' }}</small></div></td>
                             <td data-label="Status"><span class="dark-pill {{ $b->status === 'completed' ? 'green' : ($b->status === 'pending' ? 'amber' : ($b->status === 'cancelled' ? 'red' : 'grey')) }}">{{ App\Services\BastReport::STATUS[$b->status] ?? $b->status }}</span>
                                 <small class="asetra-cell-note">Persetujuan {{ $b->approvalCount() }}/{{ count($b->signerSlots()) }}</small></td>
                             <td data-label="Arsip">
@@ -97,7 +99,7 @@
                             </div></td>
                         </tr>
                     @empty
-                        <tr class="asetra-empty-row"><td colspan="{{ $admin ? 6 : 5 }}">Belum ada BAST.</td></tr>
+                        <tr class="asetra-empty-row"><td colspan="{{ $admin ? 7 : 6 }}">Belum ada BAST.</td></tr>
                     @endforelse
                 </tbody>
             </table>

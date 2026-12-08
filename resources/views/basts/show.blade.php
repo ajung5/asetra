@@ -5,16 +5,30 @@
             <p>{{ $bast->type === 'return' ? 'Pengembalian' : 'Serah terima' }} · {{ $bast->status }}</p>
         </div><a class="btn primary h-fit" href="{{ route('basts.preview', $bast) }}"><x-icon name="eye" />Preview BAST</a>
     </div>
-    <div class="panel">
-        <h2 class="font-semibold text-xl">{{ $bast->snapshot['asset']['name'] }}</h2>
-        <p class="text-sm mt-2">Sumber Berita Acara · {{ $draft ? 'Draf PDF unggahan' : 'Draf dari Asetra' }}</p>
-        <p>{{ $bast->snapshot['asset']['inventory_id'] }} · Unit Kerja pemilik: {{ $bast->snapshot['opd']['name'] }}</p>
-        @if (isset($bast->snapshot['holder_opd']))
-            <p>Unit Kerja pengguna: {{ $bast->snapshot['holder_opd']['name'] }}</p>
-        @endif
-        <div class="grid {{ $bast->twoParty() ? 'md:grid-cols-2' : 'md:grid-cols-3' }} gap-5 my-6">
+    <div class="panel bast-detail-panel">
+        @php($assetSnapshot = $bast->snapshot['asset'] ?? [])
+        <div class="bast-asset-summary">
+            <div class="bast-asset-heading">
+                <div class="min-w-0">
+                    <p class="bast-detail-label">Aset dalam transaksi</p>
+                    <h2>{{ $assetSnapshot['name'] ?? 'Aset' }}</h2>
+                </div>
+                <span class="dark-pill {{ $bast->status === 'completed' ? 'green' : ($bast->status === 'pending' ? 'amber' : ($bast->status === 'cancelled' ? 'red' : 'grey')) }}">
+                    {{ App\Services\BastReport::STATUS[$bast->status] ?? $bast->status }}
+                </span>
+            </div>
+            <dl class="bast-asset-facts">
+                <div><dt>ID aset</dt><dd>{{ $assetSnapshot['inventory_id'] ?? '—' }}</dd></div>
+                <div><dt>IMEI</dt><dd>{{ $assetSnapshot['imei'] ?? '—' }}</dd></div>
+                <div><dt>Unit Kerja pemilik</dt><dd>{{ $bast->snapshot['opd']['name'] ?? '—' }}</dd></div>
+                @if (isset($bast->snapshot['holder_opd']))
+                    <div><dt>Unit Kerja pengguna</dt><dd>{{ $bast->snapshot['holder_opd']['name'] }}</dd></div>
+                @endif
+            </dl>
+        </div>
+        <div class="grid {{ $bast->twoParty() ? 'md:grid-cols-2' : 'md:grid-cols-3' }} gap-4 my-6">
             @foreach (array_intersect_key(['manager' => 'Pengelola aset', 'user' => 'Pengguna aset', 'responsible' => 'Penanggung jawab'], $bast->signerSlots()) as $key => $title)
-                <div class="bg-slate-50 rounded-lg p-5">
+                <div class="bast-signer-card">
                     <p class="text-xs text-slate-400">{{ $title }}</p>
                     <p class="font-semibold my-2">{{ $bast->snapshot[$key]['name'] }}</p>
                     <p class="text-xs">NIP {{ $bast->snapshot[$key]['nip'] ?: '—' }}</p>
@@ -23,7 +37,7 @@
                 </div>
             @endforeach
         </div>
-        <p class="text-sm text-slate-500">Persetujuan akun adalah catatan workflow. Dokumen dapat diunduh untuk penandatanganan oleh para pihak.</p>
+        <p class="text-sm text-slate-500">Tanggal transaksi: {{ $bast->occurred_at->format('d-m-Y') }}. Persetujuan akun adalah catatan workflow; dokumen dapat diunduh untuk penandatanganan para pihak.</p>
         @if ($bast->status === 'pending' && $bast->signerSlot((int) auth()->id()) !== null && !isset($bast->approvals[$bast->signerSlot((int) auth()->id())]))
             <form method="post" action="{{ route('basts.approve', $bast) }}" class="border-t mt-5 pt-5">@csrf<label
                     class="flex items-center gap-3"><input class="!w-auto" type="checkbox" required name="confirmation"

@@ -9,6 +9,7 @@ use App\Services\BastWorkflow;
 use App\Services\ImportWorkbook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -76,6 +77,44 @@ class OpdCoordinatesTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertNull($unit->fresh()->latitude);
         $this->assertNull($unit->fresh()->longitude);
+    }
+
+    public function test_google_maps_short_link_is_resolved_to_validated_coordinates(): void
+    {
+        $opd = Opd::create(['name' => 'Unit A', 'address' => 'Alamat']);
+        $admin = $this->actor($opd, 'Admin', [], 'admin');
+        Http::fakeSequence()
+            ->push('', 302, ['Location' => 'https://www.google.com/maps/@-6.570000,107.760000,17z'])
+            ->push('Google Maps', 200);
+
+        $resolved = $this->actingAs($admin)->postJson(route('admin.opds.coordinates.resolve'), [
+            'url' => 'https://maps.app.goo.gl/A3AeEES8u2zsNR8T6',
+        ])->assertOk()->assertExactJson(['latitude' => -6.57, 'longitude' => 107.76]);
+
+        $this->post(route('admin.opd'), [
+            'id' => $opd->id,
+            'name' => 'Unit A',
+            'address' => 'Alamat',
+            'latitude' => (string) $resolved->json('latitude'),
+            'longitude' => (string) $resolved->json('longitude'),
+        ])->assertRedirect(route('admin.opds.index'));
+        $this->assertSame('-6.570000', $opd->fresh()->latitude);
+        $this->assertSame('107.760000', $opd->fresh()->longitude);
+
+        Http::assertSentCount(2);
+    }
+
+    public function test_google_maps_short_link_cannot_redirect_outside_google_domains(): void
+    {
+        $opd = Opd::create(['name' => 'Unit A', 'address' => 'Alamat']);
+        $admin = $this->actor($opd, 'Admin', [], 'admin');
+        Http::fakeSequence()->push('', 302, ['Location' => 'http://127.0.0.1/admin']);
+
+        $this->actingAs($admin)->postJson(route('admin.opds.coordinates.resolve'), [
+            'url' => 'https://maps.app.goo.gl/short-link',
+        ])->assertUnprocessable()->assertJsonPath('message', 'Tautan berbagi mengarah ke domain yang tidak diizinkan.');
+
+        Http::assertSentCount(1);
     }
 
     public function test_new_assets_persist_manual_or_inherited_coordinates(): void

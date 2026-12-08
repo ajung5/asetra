@@ -8,7 +8,7 @@
     <script src="{{ asset('js/asetra-theme-init.js') }}?v={{ config('asetra.version') }}"></script>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ config('asetra.version') }}">
     <link rel="stylesheet" href="{{ asset('css/asetra-dark.css') }}?v={{ config('asetra.version') }}">
-    <link rel="stylesheet" href="{{ asset('css/asetra-ui-responsive.css') }}?v={{ config('asetra.version') }}">
+    <link rel="stylesheet" href="{{ asset('css/asetra-ui-responsive.css') }}?v={{ config('asetra.version') }}-bastmaps1">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     {{-- Leaflet hanya dimuat pada dua formulir koordinat, bukan halaman publik QR. --}}
     @if (request()->routeIs('admin.opds.create', 'admin.opds.edit', 'assets.create', 'assets.edit'))
