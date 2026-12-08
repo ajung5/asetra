@@ -173,9 +173,15 @@ class AssetController extends Controller {
                 );
                 abort_unless($a->opd_id === (int) $d['opd_id'], 422, 'Unit Kerja pemilik tidak dapat diubah melalui edit.');
                 $old = $a->toArray();
+                // Pada mode manual, koordinat yang tidak dikirim tidak boleh menghapus
+                // nilai yang sudah tersimpan. Field yang dikirim (termasuk string kosong)
+                // tetap menggantikan nilai sebelumnya dan divalidasi oleh forSave().
                 $position = $mode === 'opd'
                     ? AssetCoordinates::fromOpd(AssetCoordinates::currentOpd($a))
-                    : $coordinates;
+                    : array_replace(
+                        ['latitude' => $a->latitude, 'longitude' => $a->longitude],
+                        $coordinates
+                    );
                 $a->update([...$d, ...AssetCoordinates::forSave(
                     [...$position, 'show_map_on_qr' => $coordinates['show_map_on_qr'] ?? ($asset?->show_map_on_qr ?? 0)]
                 ), 'coordinate_source' => $mode]);
