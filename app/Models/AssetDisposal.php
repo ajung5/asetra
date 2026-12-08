@@ -12,6 +12,9 @@ class AssetDisposal extends Model {
     public function asset() {
         return $this->belongsTo(Asset::class);
     }
+    public function proposer() {
+        return $this->belongsTo(User::class, 'proposed_by');
+    }
     public function evidence() {
         return $this->hasMany(AssetDisposalEvidence::class);
     }

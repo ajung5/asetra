@@ -2,7 +2,10 @@
 @section('content')
     <div class="flex flex-wrap justify-between gap-3 mb-6">
         <div><p class="text-emerald-700">{{ $asset->inventory_id }}</p><h1>Lifecycle aset</h1><p>{{ $asset->name }} · {{ $asset->opd->name }}</p></div>
-        <a class="btn h-fit" href="{{ route('assets.show', $asset) }}">Kembali ke detail</a>
+        <div class="flex flex-wrap gap-2 items-center">
+            <a class="btn h-fit" href="{{ route('assets.disposals.index') }}">Daftar usulan BMD</a>
+            <a class="btn h-fit" href="{{ route('assets.show', $asset) }}">Kembali ke detail</a>
+        </div>
     </div>
     <section class="panel mb-6">
         <h2 class="text-xl font-semibold mb-3">Status saat ini</h2>
@@ -14,7 +17,7 @@
     </section>
     <div class="grid md:grid-cols-2 gap-4 mb-6">
         @forelse($actions as $action => $label)
-            <section class="panel">
+            <section class="panel" id="lifecycle-{{ $action }}">
                 <h2 class="text-lg font-semibold mb-3">{{ $label }}</h2>
                 @if($action === 'delete')<p class="text-sm mb-3">Hanya untuk kesalahan pencatatan tanpa riwayat BAST atau usulan BMD. Data masih dapat dipulihkan.</p>@endif
                 @if($action === 'restore')<p class="text-sm mb-3">Data dipulihkan ke arsip. Aktifkan kembali secara terpisah.</p>@endif
@@ -53,8 +56,13 @@
     </div>
     <section class="panel">
         <h2 class="text-xl font-semibold mb-4">Riwayat proses BMD</h2>
+        @if($selectedProposal > 0)
+            <p class="text-sm mb-3">Menampilkan usulan #{{ $selectedProposal }}.
+                <a class="underline" href="{{ route('assets.lifecycle', $asset) }}">Lihat seluruh riwayat</a>
+            </p>
+        @endif
         @forelse($disposals as $d)
-            <article class="border-b py-4 space-y-2">
+            <article class="border-b py-4 space-y-2" id="disposal-{{ $d->id }}">
                 <strong>#{{ $d->id }} · {{ $d->kind === 'destruction' ? 'Pemusnahan fisik' : 'Penghapusan administratif' }}</strong>
                 <p>Status: {{ ['pending'=>'Menunggu verifikasi','verified'=>'Terverifikasi','rejected'=>'Ditolak / dibatalkan','finalized'=>'Pelaksanaan tercatat'][$d->status] ?? $d->status }}</p>
                 <p>{{ $d->created_at->format('d-m-Y H:i') }} · Pengusul ID {{ $d->proposed_by }} · {{ $d->reason }}</p>

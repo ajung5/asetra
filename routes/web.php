@@ -38,6 +38,7 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::get('/assets/{asset}', [AssetController::class, 'show'])->name('assets.show');
     Route::get('/assets/{asset}/edit', [AssetController::class, 'edit'])->name('assets.edit');
     Route::put('/assets/{asset}', [AssetController::class, 'save'])->name('assets.update');
+    Route::get('/disposals', [AssetLifecycleController::class, 'index'])->name('assets.disposals.index');
     Route::get('/assets/{asset}/lifecycle', [AssetLifecycleController::class, 'show'])->name('assets.lifecycle');
     Route::post('/assets/{asset}/lifecycle/{action}', [AssetLifecycleController::class, 'update'])->middleware('throttle:30,1')->name('assets.lifecycle.update');
     Route::get('/assets/{asset}/lifecycle/evidence/{evidence}', [AssetLifecycleController::class, 'evidence'])->whereNumber('evidence')->name('assets.lifecycle.evidence');

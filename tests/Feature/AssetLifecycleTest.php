@@ -141,6 +141,52 @@ class AssetLifecycleTest extends TestCase
         $this->get(route('basts.create',$asset))->assertStatus(422);
     }
 
+    public function test_disposal_queue_scopes_rows_metrics_filters_and_actions(): void
+    {
+        extract($this->fixture());
+        $second = $asset->replicate();
+        $second->fill(['uuid'=>(string)Str::uuid(), 'inventory_id'=>'LC-OTHER',
+            'name'=>'Router unit lain', 'opd_id'=>$outsider->opd_id])->save();
+
+        $this->action($manager,$asset,'propose',['kind'=>'destruction'])->assertRedirect();
+        $first = AssetDisposal::where('asset_id', $asset->id)->sole();
+        $this->action($outsider,$second,'propose',['kind'=>'disposal'])->assertRedirect();
+        $other = AssetDisposal::where('asset_id', $second->id)->sole();
+
+        $url = route('assets.disposals.index');
+        $this->actingAs($holder)->get($url)->assertForbidden();
+        $this->get(route('assets.index'))->assertOk()->assertDontSee($url, false);
+        $this->actingAs($manager)->get($url)->assertOk()->assertSee('LC-1')->assertDontSee('LC-OTHER')
+            ->assertViewHas('summary', fn($summary) => $summary['pending'] === 1)
+            ->assertViewHas('actions', []);
+        $this->get(route('assets.disposals.index',['q'=>'LC-OTHER']))->assertOk()
+            ->assertViewHas('records', fn($records) => $records->total() === 0);
+        $this->get(route('assets.disposals.index',['opd_id'=>$outsider->opd_id]))->assertOk()
+            ->assertViewHas('records', fn($records) => $records->total() === 0);
+        $this->actingAs($reviewer)->get($url)->assertOk()->assertSee('#lifecycle-verify', false)
+            ->assertViewHas('actions', fn($actions) => ($actions[$first->id] ?? null) === 'verify');
+        $this->actingAs($admin)->get($url)->assertOk()->assertSee('LC-OTHER')
+            ->assertViewHas('summary', fn($summary) => $summary['pending'] === 2);
+        $this->get(route('assets.disposals.index',['kind'=>'destruction']))->assertOk()
+            ->assertViewHas('records', fn($records) => $records->total() === 1);
+        $this->get(route('assets.lifecycle', ['asset'=>$asset,'proposal'=>$other->id]))->assertNotFound();
+
+        $this->action($reviewer,$asset,'verify')->assertRedirect();
+        $this->actingAs($admin)->get(route('assets.disposals.index',['status'=>'verified']))->assertOk()
+            ->assertSee('#lifecycle-finalize', false)->assertViewHas('records', fn($records) => $records->total() === 1);
+        $this->action($admin,$asset,'finalize',$this->finalData())->assertRedirect();
+        $this->action($admin,$second,'reject')->assertRedirect();
+        $this->actingAs($admin)->get($url)->assertOk()
+            ->assertViewHas('summary', fn($s) => $s['pending'] === 0 && $s['verified'] === 0 && $s['finalized'] === 1 && $s['rejected'] === 1)
+            ->assertViewHas('finalized', ['destruction'=>1,'disposal'=>0])
+            ->assertViewHas('actions', []);
+        $this->get(route('assets.lifecycle', ['asset'=>$asset,'proposal'=>$first->id]))
+            ->assertOk()->assertSee('id="disposal-'.$first->id.'"', false)->assertSee('BA/01');
+        $reviewer->additionalAssignments()->create(['opd_id'=>$outsider->opd_id,'position'=>'Penanggung Jawab','functions'=>['responsible']]);
+        $this->actingAs($reviewer)->get($url)->assertOk()->assertSee('LC-OTHER')
+            ->assertViewHas('records', fn($records) => $records->total() === 2);
+    }
+
     public function test_rejection_restores_previous_state_and_self_verification_is_blocked(): void
     {
         extract($this->fixture());

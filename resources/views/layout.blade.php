@@ -42,6 +42,9 @@
     ) {
         $menu = 'opds';
     }
+    if (request()->routeIs('assets.disposals.*', 'assets.lifecycle', 'assets.lifecycle.*')) {
+        $menu = 'disposals';
+    }
     if (request()->routeIs('admin.categories.*')) {
         $menu = 'categories';
     }
@@ -55,6 +58,7 @@
         'inventory' => 'Inventaris & Dashboard',
         'handover' => 'Serah Terima',
         'returns' => 'Pengembalian',
+        'disposals' => 'Pemusnahan & Penghapusan',
         'users' => 'Pengguna',
         'opds' => 'Unit Kerja',
         'categories' => 'Kategori Aset',
@@ -96,6 +100,11 @@
                     <a class="nav {{ $menu === 'returns' ? 'active' : '' }}"
                         @if ($menu === 'returns') aria-current="page" @endif
                         href="{{ route('basts.returns') }}"><x-icon name="arrow-left" /><span>Pengembalian</span></a>
+                    @if (App\Services\AssetLifecycle::canList($actor))
+                        <a class="nav {{ $menu === 'disposals' ? 'active' : '' }}"
+                            @if ($menu === 'disposals') aria-current="page" @endif
+                            href="{{ route('assets.disposals.index') }}"><x-icon name="history" /><span>Pemusnahan &amp; Penghapusan</span></a>
+                    @endif
                     @if ($actor->admin())
                         <p class="dark-nav-title">Master data</p>
                         <a class="nav {{ $menu === 'users' ? 'active' : '' }}"

@@ -32,6 +32,9 @@ final class AssetLifecycle {
         'reject' => 'Tolak / batalkan usulan',
         'finalize' => 'Catat pelaksanaan'
     ];
+    public static function canList(User $u): bool {
+        return $u->active && ($u->admin() || count($u->opdIdsForFunctions(['manager', 'responsible'])) > 0);
+    }
     public static function canManage(User $u, Asset $a): bool {
         return $u->active && ($u->admin() || $u->hasFunctionInOpd('manager', (int) $a->opd_id));
     }
