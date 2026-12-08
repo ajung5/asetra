@@ -44,7 +44,7 @@
                     <thead><tr>
                         <th class="asetra-choice-col"><input id="select-all-assets" class="!w-auto" type="checkbox"
                             aria-label="Pilih semua aset pada halaman ini" @disabled($assets->isEmpty())></th>
-                        <th><a href="{{ request()->fullUrlWithQuery(['sort' => 'name', 'dir' => request('sort') === 'name' && request('dir') === 'asc' ? 'desc' : 'asc', 'page' => 1]) }}">Aset {{ request('sort') === 'name' ? (request('dir') === 'asc' ? '↑' : '↓') : '↕' }}</a></th>
+                        <th><a href="{{ request()->fullUrlWithQuery(['sort' => 'name', 'dir' => request('sort') === 'name' && request('dir') === 'asc' ? 'desc' : 'asc', 'page' => 1]) }}">Nama Aset {{ request('sort') === 'name' ? (request('dir') === 'asc' ? '↑' : '↓') : '↕' }}</a></th>
                         <th><a href="{{ request()->fullUrlWithQuery(['sort' => 'opd_id', 'dir' => request('sort') === 'opd_id' && request('dir') === 'asc' ? 'desc' : 'asc', 'page' => 1]) }}">Unit Kerja {{ request('sort') === 'opd_id' ? (request('dir') === 'asc' ? '↑' : '↓') : '↕' }}</a></th>
                         <th>Status</th>
                         <th class="asetra-action-col">Detail</th>
@@ -54,7 +54,7 @@
                             <tr>
                                 <td class="asetra-choice-col" data-label="Pilih"><input class="!w-auto" type="checkbox" name="ids[]"
                                     value="{{ $a->id }}" aria-label="Pilih {{ $a->inventory_id }}"></td>
-                                <td data-label="Aset"><div class="asetra-cell-primary"><x-asset-icon :asset="$a" /><span class="asetra-cell-text"><strong>{{ $a->name }}</strong>
+                                <td data-label="Nama Aset"><div class="asetra-cell-primary"><x-asset-icon :asset="$a" /><span class="asetra-cell-text"><strong>{{ $a->name }}</strong>
                                     <small>ID {{ $a->inventory_id }} · {{ $a->brand }} {{ $a->model }}</small></span></div></td>
                                 <td data-label="Unit Kerja"><span class="asetra-clip-two" title="{{ $a->opd->name }}">{{ $a->opd->name }}</span></td>
                                 <td data-label="Status">@include('assets.status', ['asset' => $a])
