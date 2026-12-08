@@ -68,6 +68,17 @@ class AssetLabelTest extends TestCase
             ->assertDontSee($manager->name)
             ->assertDontSee('asetra-dark.css');
 
+        $this->get(route('assets.index'))->assertOk()->assertSee('QR ringkas · 2,5 × 2,5 cm');
+        $this->get(route('assets.show', $asset))->assertOk()->assertSee('QR ringkas · 2,5 × 2,5 cm');
+        $this->post(route('assets.labels'), ['ids' => [$asset->id], 'format' => 'compact'])->assertOk()
+            ->assertSee('data-print-size="25mm"', false)
+            ->assertSee('BMD Kab Subang')->assertSee('25 × 25 mm')
+            ->assertSee('data:image/svg+xml;base64,'.base64_encode(Qr::svg('https://qr.example.com/track/'.$asset->uuid)), false)
+            ->assertDontSee($asset->inventory_id)->assertDontSee($asset->serial)
+            ->assertDontSee('images/subang.png');
+        $this->post(route('assets.labels'), ['ids' => [$asset->id], 'format' => 'invalid'])
+            ->assertSessionHasErrors('format');
+
         // Verify actual field labels, colon nodes and values, including the year-only field.
         $dom = new \DOMDocument();
         $this->assertTrue($dom->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING));
@@ -100,6 +111,7 @@ class AssetLabelTest extends TestCase
 
         $manager->update(['opd_id' => Opd::create(['name' => 'OPD Lain', 'address' => 'Alamat'])->id]);
         $this->actingAs($manager->fresh())->post(route('assets.labels'), ['ids' => [$asset->id]])->assertForbidden();
+        $this->post(route('assets.labels'), ['ids' => [$asset->id], 'format' => 'compact'])->assertForbidden();
         $this->get(route('track', $asset->uuid))->assertOk()->assertSee($asset->inventory_id)->assertDontSee($asset->serial ?? 'SN-LABEL-001');
         $this->get(route('assets.show', $asset))->assertForbidden();
     }

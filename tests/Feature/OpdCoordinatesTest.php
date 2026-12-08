@@ -162,11 +162,11 @@ class OpdCoordinatesTest extends TestCase
         $b = $work->create($manager, $payload);
         $this->get($track)->assertOk()->assertSee('-6.570000,107.760000')->assertDontSee('-6.500000');
         $work->approve($manager, $b);
-        $this->get($track)->assertOk()->assertSee('-6.720000,107.920000')->assertSee('Penerima');
+        $this->get($track)->assertOk()->assertSee('-6.720000,107.920000')->assertSeeInOrder(['Unit Kerja pemilik', 'Pemilik', 'Lokasi aset saat ini', 'Penerima', 'Peta lokasi aset']);
         $target->update(['latitude' => -6.73, 'longitude' => 107.93]);
         $this->get($track)->assertOk()->assertSee('-6.730000,107.930000')->assertDontSee('-6.720000');
         $target->update(['latitude' => null, 'longitude' => null]);
-        $this->get($track)->assertOk()->assertDontSee('maps.google.com');
+        $this->get($track)->assertOk()->assertSeeInOrder(['Lokasi aset saat ini', 'Penerima'])->assertDontSee('maps.google.com');
         $target->update(['latitude' => -6.73, 'longitude' => 107.93]);
         $payload['type'] = 'return';
         $payload['number'] = 'BAST/02';

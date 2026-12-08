@@ -186,6 +186,39 @@ body {
     border: .2mm dashed #b91c1c;
 }
 .asset-label[data-checked="no"] { outline: 1px dashed #b91c1c; }
+/* The complete cut area is 25 × 25 mm, including the caption. */
+.label-sheet[data-size="compact"] {
+    --w: 25mm;
+    --h: 25mm;
+    --cols: 6;
+    --pad: 0.35mm;
+}
+.label-sheet[data-size="compact"] .asset-label {
+    border: .15mm solid #111;
+    border-radius: 0;
+}
+.compact-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .25mm;
+}
+.compact-caption {
+    color: #000;
+    font-size: 6.5pt;
+    line-height: 1.1;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.compact-qr {
+    display: block;
+    flex: 0 0 auto;
+    width: 21mm;
+    height: 21mm;
+    object-fit: contain;
+    background: #fff;
+}
 @media screen and (max-width: 700px) {
     .label-toolbar { margin: 12px; }
     .label-page { grid-template-columns: repeat(1, var(--w)); margin: 0 auto 4mm; }

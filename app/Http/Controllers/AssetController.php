@@ -227,10 +227,12 @@ class AssetController extends Controller {
                 'id', 'holder_id', 'show_map_on_qr',
             ]);
             if ($asset !== null) {
+                $showLocation = $asset->isOperational() && $asset->show_map_on_qr;
+                $location = $showLocation ? AssetCoordinates::currentOpd($asset) : null;
                 $verification = [
                     'name' => $asset->name,
                     'active' => $asset->isOperational(),
-                    'map' => $asset->isOperational() && $asset->show_map_on_qr ? AssetCoordinates::maps($asset) : null,
+                    'map' => $showLocation ? AssetCoordinates::maps($asset) : null,
                     'fields' => [
                         'ID inventaris' => $asset->inventory_id,
                         'Kode barang' => $asset->code,
@@ -238,6 +240,7 @@ class AssetController extends Controller {
                         'Type' => $asset->model ?: '—',
                         'Tahun perolehan' => $asset->acquired_at?->year ?? '—',
                         'Unit Kerja pemilik' => $asset->opd?->name ?? '—',
+                        ...($location ? ['Lokasi aset saat ini' => $location->name] : []),
                     ],
                 ];
             }
@@ -257,7 +260,11 @@ class AssetController extends Controller {
     }
 
     public function labels(Request $r) {
-        $ids = $r->validate(['ids' => 'required|array|min:1|max:100', 'ids.*' => 'integer|distinct'])['ids'];
+        $data = $r->validate([
+            'ids' => 'required|array|min:1|max:100', 'ids.*' => 'integer|distinct',
+            'format' => 'sometimes|in:official,compact',
+        ]);
+        $ids = $data['ids'];
         $assets = Access::assets($r->user())->whereIn('id', $ids)->get();
         abort_unless($assets->count() === count($ids), 403);
 
@@ -266,7 +273,7 @@ class AssetController extends Controller {
                 ->header('Content-Type', 'text/plain; charset=UTF-8');
         }
 
-        return view('assets.labels', compact('assets'));
+        return view(($data['format'] ?? 'official') === 'compact' ? 'assets.labels-compact' : 'assets.labels', compact('assets'));
     }
 
     public function export(Request $r) {

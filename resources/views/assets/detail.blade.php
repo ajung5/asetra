@@ -48,7 +48,10 @@
         @else
             <p class="text-sm text-slate-500">{{ 'QR belum tersedia. Administrator harus mengatur ASETRA_TRACKING_URL ke alamat HTTPS permanen sebelum mencetak.' }}</p>
         @endif
-        <form method="post" action="{{ route('assets.labels') }}" target="_blank" class="mt-4">@csrf<input type="hidden" name="ids[]" value="{{ $asset->id }}"><button class="btn w-full"><x-icon name="qr" />{{ 'Cetak stiker · 7 × 4 cm' }}</button></form>
+        <form method="post" action="{{ route('assets.labels') }}" target="_blank" class="mt-4">@csrf<input type="hidden" name="ids[]" value="{{ $asset->id }}"><label class="text-sm">Format stiker<select name="format" aria-label="Format stiker">
+                <option value="official">Kartu inventaris · 7 × 4 cm</option>
+                <option value="compact">QR ringkas · 2,5 × 2,5 cm</option>
+            </select></label><button class="btn w-full mt-3"><x-icon name="qr" />{{ 'Cetak stiker' }}</button></form>
     </div>
 </div>
 @if ($assetMap = App\Services\AssetCoordinates::maps($asset))

@@ -62,10 +62,9 @@
             </dl>
             @if ($verification['map'])
                 <section class="location-map" aria-labelledby="location-map-title">
-                    <h2 id="location-map-title">Lokasi Unit Kerja saat ini</h2>
+                    <h2 id="location-map-title">Peta lokasi aset</h2>
                     <iframe title="Google Maps · Lokasi aset" src="{{ $verification['map']['embed'] }}"
                         loading="lazy" referrerpolicy="no-referrer"></iframe>
-                    <p>{{ $verification['map']['unit'] }}</p>
                     <p class="note">{{ $verification['map']['point'] }}</p>
                     <a href="{{ $verification['map']['url'] }}" target="_blank" rel="noopener noreferrer">Buka Google Maps</a>
                 </section>

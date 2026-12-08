@@ -67,8 +67,12 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-4 flex flex-wrap items-center gap-3"><button class="btn" type="submit"
-                    id="print-selected-assets"><x-icon name="qr" />{{ 'Cetak stiker terpilih · 7 × 4 cm' }}</button><span
+            <div class="p-4 flex flex-wrap items-center gap-3">
+                <label class="text-sm">Format stiker<select name="format" aria-label="Format stiker">
+                    <option value="official">Kartu inventaris · 7 × 4 cm</option>
+                    <option value="compact">QR ringkas · 2,5 × 2,5 cm</option>
+                </select></label><button class="btn" type="submit"
+                    id="print-selected-assets"><x-icon name="qr" />{{ 'Cetak stiker terpilih' }}</button><span
                     id="selected-asset-count" class="text-sm text-slate-500" aria-live="polite">0 aset dipilih</span><span
                     class="text-xs text-slate-500">Pilihan berlaku pada halaman ini (maks. 100 aset).</span></div>
         </form>

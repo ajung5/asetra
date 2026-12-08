@@ -4,6 +4,7 @@
     const printButton = document.getElementById('label-print');
     const feedback = document.getElementById('label-feedback');
     if (!sheet || !printButton || !feedback) return;
+    const compact = sheet.dataset.size === 'compact';
     const labels = Array.from(sheet.querySelectorAll('.asset-label'));
     const within = (inner, outer) => {
         const a = inner.getBoundingClientRect();
@@ -17,6 +18,16 @@
         let invalid = 0;
         for (const label of labels) {
             const card = label.querySelector('.label-card');
+            if (compact) {
+                const caption = label.querySelector('.compact-caption');
+                const qr = label.querySelector('.compact-qr');
+                const valid = !!(card && caption && qr && qr.complete && qr.naturalWidth > 0 &&
+                    within(card, label) && within(caption, card) && within(qr, card) &&
+                    caption.getBoundingClientRect().bottom <= qr.getBoundingClientRect().top + 0.6);
+                label.dataset.checked = valid ? 'yes' : 'no';
+                if (!valid) invalid++;
+                continue;
+            }
             const head = label.querySelector('.label-head');
             const title = label.querySelector('.label-title-block');
             const headCopy = label.querySelector('.label-head-copy');
@@ -37,7 +48,7 @@
         feedback.dataset.error = invalid ? 'yes' : 'no';
         feedback.textContent = invalid
             ? `${invalid} dari ${labels.length} kartu tidak muat atau gambar belum tersedia. Periksa data aset. Pencetakan diblokir.`
-            : `${labels.length} kartu inventaris siap dicetak pada ukuran 70 × 40 mm.`;
+            : `${labels.length} kartu inventaris siap dicetak pada ukuran ${compact ? '25 × 25 mm' : '70 × 40 mm'}.`;
         printButton.disabled = invalid > 0 || labels.length === 0;
         return !printButton.disabled;
     };

@@ -56,7 +56,7 @@ class PublicAssetTrackingTest extends TestCase
         $this->actingAs($manager)->put(route('assets.update', $asset), [...$payload, 'latitude' => '-5', 'longitude' => '100', 'show_map_on_qr' => '0'])
             ->assertSessionHasNoErrors()->assertRedirect(route('assets.show', $asset));
         $this->assertNull($asset->fresh()->latitude);
-        $this->get($track)->assertOk()->assertDontSee('maps.google.com')->assertDontSee('-6.571800');
+        $this->get($track)->assertOk()->assertDontSee('maps.google.com')->assertDontSee('-6.571800')->assertDontSee('Lokasi aset saat ini');
 
         $this->put(route('assets.update', $asset), [...$payload, 'show_map_on_qr' => '1'])
             ->assertSessionHasNoErrors()->assertRedirect(route('assets.show', $asset));
