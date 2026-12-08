@@ -71,8 +71,13 @@ class AssetController extends Controller {
                     ->where('name', 'like', $term)
                     ->orWhere('inventory_id', 'like', $term)
                     ->orWhere('serial', 'like', $term)
+                    ->orWhere('category', 'like', $term)
                     ->orWhereHas('holder', fn($u) => $u->where('name', 'like', $term))
             );
+        }
+        $category = $r->input('category');
+        if (is_string($category) && $category !== '') {
+            $q->where('category', $category);
         }
         if ($r->filled('condition')) {
             $q->where('condition', $r->input('condition'));
@@ -105,6 +110,7 @@ class AssetController extends Controller {
         $dashboard = InventoryDashboard::metrics($r->user());
         return view('assets.index', [
             'dashboard' => $dashboard,
+            'categories' => $this->categories($r),
             'assets' => $this->query($r)->paginate($per)->withQueryString(),
             'fields' => ['inventory_id', 'name', 'opd_id', 'holder_id', 'condition'],
             'total' => $dashboard['total'],
@@ -115,11 +121,19 @@ class AssetController extends Controller {
         ]);
     }
 
+    private function categories(Request $r) {
+        return collect(Asset::CATEGORY_SUGGESTIONS)
+            ->merge(Access::assets($r->user())->whereNotNull('category')->distinct()->pluck('category'))
+            ->filter(fn($category) => $category !== '')
+            ->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE)->values();
+    }
+
     public function create(Request $r) {
         Access::manage($r->user());
 
         return view('assets.form', [
             'asset' => new Asset(),
+            'categories' => $this->categories($r),
             'opds' => $r->user()->admin()
                 ? Opd::all()
                 : Opd::whereIn('id', $r->user()->opdIdsForFunctions(['manager']))->get()
@@ -132,6 +146,7 @@ class AssetController extends Controller {
 
         return view('assets.form', [
             'asset' => $asset,
+            'categories' => $this->categories($r),
             'opds' => Opd::whereKey($asset->opd_id)->get(),
         ]);
     }

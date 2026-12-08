@@ -13,8 +13,16 @@
                     required></label><label>Kode barang<input type="text" name="code"
                     value="{{ old('code', $asset->code) }}" required></label><label>Nama aset<input type="text"
                     name="name" value="{{ old('name', $asset->name) }}" required></label><label>Kategori<input
-                    type="text" name="category" value="{{ old('category', $asset->category) }}"
-                    required></label><label>Merek<input type="text" name="brand"
+                    type="text" name="category" list="asset-categories" maxlength="150"
+                    value="{{ old('category', $asset->category) }}" placeholder="Mis. Jaringan atau Persandian"
+                    aria-describedby="category-help" required>
+                    <datalist id="asset-categories">
+                        @foreach ($categories as $category)
+                            <option value="{{ $category }}"></option>
+                        @endforeach
+                    </datalist>
+                    <span id="category-help" class="text-xs text-slate-500">Pilih saran atau ketik kategori baru.</span>
+                </label><label>Merek<input type="text" name="brand"
                     value="{{ old('brand', $asset->brand) }}" required></label><label>Tipe<input type="text"
                     name="model" value="{{ old('model', $asset->model) }}"></label><label>Serial number<input
                     type="text" name="serial" value="{{ old('serial', $asset->serial) }}"></label><label>IMEI<input

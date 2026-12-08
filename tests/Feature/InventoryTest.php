@@ -171,6 +171,46 @@ class InventoryTest extends TestCase
         $this->assertDatabaseHas('assets', ['inventory_id' => 'CHIPS-NEW', 'accessories' => $data['accessories']]);
     }
 
+    public function test_inventory_categories_are_editable_filterable_and_scoped(): void
+    {
+        [$a,$m] = $this->fixture();
+        $other = $a->replicate();
+        $other->fill([
+            'uuid' => (string) Str::uuid(), 'inventory_id' => 'INV-CATEGORY-2',
+            'serial' => 'CATEGORY-SN-2', 'imei' => null,
+            'name' => 'Router kategori', 'category' => 'Jaringan',
+        ])->save();
+        $private = $a->replicate();
+        $private->fill([
+            'uuid' => (string) Str::uuid(), 'inventory_id' => 'INV-CATEGORY-3',
+            'serial' => 'CATEGORY-SN-3', 'imei' => null,
+            'opd_id' => Opd::create(['name' => 'Unit lain', 'address' => 'Alamat'])->id,
+            'category' => 'Kategori khusus unit lain',
+        ])->save();
+
+        $this->actingAs($m)->get(route('assets.index', ['category' => 'Jaringan']))
+            ->assertOk()->assertSee('Router kategori')->assertDontSee('Handy Talky')
+            ->assertSee('asset-category-badge', false)
+            ->assertSee('asset-label-toolbar', false)->assertSee('asset-label-summary', false)
+            ->assertViewHas('categories', fn($categories) => $categories->contains('Persandian')
+                && !$categories->contains('Kategori khusus unit lain'))
+            ->assertViewHas('assets', fn($assets) => $assets->total() === 1);
+        $this->get(route('assets.index', ['q' => 'Jaringan']))
+            ->assertOk()->assertViewHas('assets', fn($assets) => $assets->total() === 1);
+        $this->get(route('assets.create'))->assertOk()
+            ->assertSee('list="asset-categories"', false)->assertSee('Persandian');
+        $data = $a->only(AssetController::FIELDS);
+        unset($data['holder_id'], $data['archived']);
+        $data['acquired_at'] = '2025-01-12';
+        $data['category'] = 'Radio Khusus';
+        $this->put(route('assets.update', $a), $data)->assertRedirect();
+        $this->assertSame('Radio Khusus', $a->fresh()->category);
+        $this->get(route('assets.edit', $a))->assertOk()->assertSee('Radio Khusus');
+        $this->get(route('assets.index', ['category' => 'Radio Khusus']))
+            ->assertOk()->assertViewHas('assets', fn($assets) => $assets->total() === 1)
+            ->assertSee('Radio Khusus');
+    }
+
     public function test_asset_write_validation_and_history(): void
     {
         [$a,$m] = $this->fixture();

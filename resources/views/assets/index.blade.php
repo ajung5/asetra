@@ -13,9 +13,14 @@
     </div>
     @include('assets.dashboard')
     <div class="panel dark-list-panel">
-        <div class="dark-table-head"><div><h2>Daftar inventaris</h2><p>Telusuri aset berdasarkan status dan lifecycle.</p></div><a class="btn" href="{{ route('assets.export', request()->query()) }}"><x-icon name="download" />CSV</a></div>
+        <div class="dark-table-head"><div><h2>Daftar inventaris</h2><p>Telusuri aset berdasarkan kategori, status, dan lifecycle.</p></div><a class="btn" href="{{ route('assets.export', request()->query()) }}"><x-icon name="download" />CSV</a></div>
         <form class="dark-filter flex flex-wrap items-end gap-3"><label class="flex-1 min-w-48">Pencarian<input name="q"
-                    placeholder="Nama, ID, serial, pengguna" value="{{ request('q') }}"></label><label>Status<select
+                    placeholder="Nama, ID, serial, kategori, pengguna" value="{{ request('q') }}"></label><label>Kategori<select name="category">
+                    <option value="">Semua kategori</option>
+                    @foreach ($categories as $category)
+                        <option value="{{ $category }}" @selected(request('category') === $category)>{{ $category }}</option>
+                    @endforeach
+                </select></label><label>Status<select
                     name="status">
                     <option value="">Semua</option>
                     <option value="available" @selected(request('status') === 'available')>Tersedia</option>
@@ -55,7 +60,8 @@
                                 <td class="asetra-choice-col" data-label="Pilih"><input class="!w-auto" type="checkbox" name="ids[]"
                                     value="{{ $a->id }}" aria-label="Pilih {{ $a->inventory_id }}"></td>
                                 <td data-label="Nama Aset"><div class="asetra-cell-primary"><x-asset-icon :asset="$a" /><span class="asetra-cell-text"><strong>{{ $a->name }}</strong>
-                                    <small>ID {{ $a->inventory_id }} · {{ $a->brand }} {{ $a->model }}</small></span></div></td>
+                                    <small>ID {{ $a->inventory_id }} · {{ $a->brand }} {{ $a->model }}</small>
+                                    @if($a->category)<span class="asset-category-badge">{{ $a->category }}</span>@endif</span></div></td>
                                 <td data-label="Unit Kerja"><span class="asetra-clip-two" title="{{ $a->opd->name }}">{{ $a->opd->name }}</span></td>
                                 <td data-label="Status">@include('assets.status', ['asset' => $a])
                                     @if($a->holder)<small class="asetra-cell-note">{{ $a->holder->name }}</small>@endif</td>
@@ -67,14 +73,24 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-4 flex flex-wrap items-center gap-3">
-                <label class="text-sm">Format stiker<select name="format" aria-label="Format stiker">
-                    <option value="official">Kartu inventaris · 7 × 4 cm</option>
-                    <option value="compact">QR ringkas · 2,5 × 2,5 cm</option>
-                </select></label><button class="btn" type="submit"
-                    id="print-selected-assets"><x-icon name="qr" />{{ 'Cetak stiker terpilih' }}</button><span
-                    id="selected-asset-count" class="text-sm text-slate-500" aria-live="polite">0 aset dipilih</span><span
-                    class="text-xs text-slate-500">Pilihan berlaku pada halaman ini (maks. 100 aset).</span></div>
+            <div class="asset-label-toolbar">
+                <div class="asset-label-controls">
+                    <label class="asset-label-format" for="asset-label-format">
+                        <span>Format stiker</span>
+                        <select id="asset-label-format" name="format" aria-label="Format stiker">
+                            <option value="official">Kartu inventaris · 7 × 4 cm</option>
+                            <option value="compact">QR ringkas · 2,5 × 2,5 cm</option>
+                        </select>
+                    </label>
+                    <button class="btn" type="submit" id="print-selected-assets">
+                        <x-icon name="qr" />Cetak stiker terpilih
+                    </button>
+                </div>
+                <div class="asset-label-summary">
+                    <span id="selected-asset-count" aria-live="polite">0 aset dipilih</span>
+                    <span class="asset-label-hint">Pilihan berlaku pada halaman ini (maks. 100 aset).</span>
+                </div>
+            </div>
         </form>
         <div class="dark-pagination">@include('admin.pagination', ['records'=>$assets])</div>
     </div>
@@ -82,7 +98,7 @@
         <div class="asset-dialog-header"><strong id="asset-detail-heading">Detail aset</strong><button type="button" class="btn" data-close-detail aria-label="Tutup detail aset">Tutup</button></div>
         <iframe id="asset-detail-frame" title="Detail aset dan riwayat pengguna"></iframe>
     </dialog>
-    <link rel="stylesheet" href="{{ asset('css/asset-inventory.css') }}?v={{ config('asetra.version') }}">
+    <link rel="stylesheet" href="{{ asset('css/asset-inventory.css') }}?v={{ config('asetra.version') }}-category1">
     <script src="{{ asset('js/asset-detail.js') }}?v={{ config('asetra.version') }}" defer></script>
     <script src="{{ asset('js/asset-selection.js') }}?v={{ config('asetra.version') }}" defer></script>
 @endsection
