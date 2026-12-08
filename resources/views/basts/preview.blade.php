@@ -10,10 +10,17 @@
             </div>
             <div class="preview-actions">
                 <a class="btn" href="{{ route('basts.show', $bast) }}"><x-icon name="arrow-left" />Kembali</a>
+                @if ($hasUploadedDraft)
+                    <a class="btn" href="{{ route('basts.pdf', ['bast' => $bast, 'download' => 1, 'original' => 1]) }}">
+                        <x-icon name="download" />PDF asli</a>
+                @endif
                 <a class="btn primary" href="{{ route('basts.pdf', ['bast' => $bast, 'download' => 1]) }}"><x-icon
                         name="download" />Download PDF</a>
             </div>
         </div>
+        @if ($hasUploadedDraft)
+            <p class="text-sm text-slate-500 mb-3">Footer Asetra ditambahkan pada salinan preview/unduhan. PDF asli tersimpan tanpa perubahan untuk keperluan audit.</p>
+        @endif
         <div class="panel !p-0 overflow-hidden">
             <iframe class="bast-pdf-frame" title="Preview PDF BAST {{ $bast->number }}"
                 src="{{ route('basts.pdf', $bast) }}#view=FitH"></iframe>

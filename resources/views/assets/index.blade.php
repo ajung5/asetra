@@ -38,40 +38,31 @@
                 </select>
             </label><button class="btn primary">Terapkan</button><a class="btn"
                 href="{{ route('assets.index') }}">Reset</a></form>
-        <form id="asset-label-form" method="post" action="{{ route('assets.labels') }}" target="_blank">@csrf<div
-                class="overflow-auto">
-                <table class="w-full asset-compact">
-                    <thead>
-                        <tr>
-                            <th><label class="flex items-center gap-2"><input id="select-all-assets" class="!w-auto"
-                                        type="checkbox" aria-label="Pilih semua aset pada halaman ini"
-                                        @disabled($assets->isEmpty())></label></th>
-                            @foreach ($fields as $field)
-                                <th><a
-                                        href="{{ request()->fullUrlWithQuery(['sort' => $field, 'dir' => request('sort') === $field && request('dir') === 'asc' ? 'desc' : 'asc', 'page' => 1]) }}">{{ $field === 'holder_id' ? 'Pengguna / Status' : config('asset_fields.' . $field) }}
-                                        {{ request('sort') === $field ? (request('dir') === 'asc' ? '↑' : '↓') : '↕' }}</a>
-                                </th>
-                            @endforeach
-                            <th>
-                                Aksi</th>
-                        </tr>
-                    </thead>
+        <form id="asset-label-form" method="post" action="{{ route('assets.labels') }}" target="_blank">@csrf
+            <div class="asetra-table-wrap">
+                <table class="w-full asset-compact asetra-fit-table asetra-asset-table">
+                    <thead><tr>
+                        <th class="asetra-choice-col"><input id="select-all-assets" class="!w-auto" type="checkbox"
+                            aria-label="Pilih semua aset pada halaman ini" @disabled($assets->isEmpty())></th>
+                        <th><a href="{{ request()->fullUrlWithQuery(['sort' => 'name', 'dir' => request('sort') === 'name' && request('dir') === 'asc' ? 'desc' : 'asc', 'page' => 1]) }}">Aset {{ request('sort') === 'name' ? (request('dir') === 'asc' ? '↑' : '↓') : '↕' }}</a></th>
+                        <th><a href="{{ request()->fullUrlWithQuery(['sort' => 'opd_id', 'dir' => request('sort') === 'opd_id' && request('dir') === 'asc' ? 'desc' : 'asc', 'page' => 1]) }}">Unit Kerja {{ request('sort') === 'opd_id' ? (request('dir') === 'asc' ? '↑' : '↓') : '↕' }}</a></th>
+                        <th>Status</th>
+                        <th class="asetra-action-col">Detail</th>
+                    </tr></thead>
                     <tbody>
-                        @forelse($assets as $a)
+                        @forelse ($assets as $a)
                             <tr>
-                                <td><input class="!w-auto" type="checkbox" name="ids[]" value="{{ $a->id }}"
-                                        aria-label="Pilih {{ $a->inventory_id }}"></td>
-                                <td>{{ $a->inventory_id }}<div class="text-xs text-slate-500">{{ $a->serial ?: '' }}</div></td>
-                                <td><span class="asset-name"><x-asset-icon :asset="$a" /><span>{{ $a->name }}<small class="block text-slate-500">{{ $a->brand }} {{ $a->model }}</small></span></span></td>
-                                <td>{{ $a->opd->name }}</td>
-                                <td>@include('assets.status', ['asset' => $a])
-                                    @if($a->holder)<div class="mt-1 text-xs">{{ $a->holder->name }}</div>@endif
-                                </td>
-                                <td>{{ $a->condition }}</td>
-                                <td><a class="btn" data-asset-detail href="{{ route('assets.show', $a) }}">Detail</a></td>
-                            </tr>@empty<tr>
-                                <td colspan="7" class="text-center">Tidak ada aset sesuai filter.</td>
+                                <td class="asetra-choice-col" data-label="Pilih"><input class="!w-auto" type="checkbox" name="ids[]"
+                                    value="{{ $a->id }}" aria-label="Pilih {{ $a->inventory_id }}"></td>
+                                <td data-label="Aset"><div class="asetra-cell-primary"><x-asset-icon :asset="$a" /><span class="asetra-cell-text"><strong>{{ $a->name }}</strong>
+                                    <small>ID {{ $a->inventory_id }} · {{ $a->brand }} {{ $a->model }}</small></span></div></td>
+                                <td data-label="Unit Kerja"><span class="asetra-clip-two" title="{{ $a->opd->name }}">{{ $a->opd->name }}</span></td>
+                                <td data-label="Status">@include('assets.status', ['asset' => $a])
+                                    @if($a->holder)<small class="asetra-cell-note">{{ $a->holder->name }}</small>@endif</td>
+                                <td data-label="Aksi" class="asetra-action-col"><a class="btn" data-asset-detail href="{{ route('assets.show', $a) }}">Detail</a></td>
                             </tr>
+                        @empty
+                            <tr class="asetra-empty-row"><td colspan="5" class="text-center">Tidak ada aset sesuai filter.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

@@ -38,7 +38,12 @@ class BastDocumentsReportTest extends TestCase
 
     private function pdf(): UploadedFile
     {
-        return UploadedFile::fake()->createWithContent('signed.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n");
+        // Use a structurally valid PDF so the preview can import/stamp its pages.
+        $pdf = new \FPDF('P', 'mm', 'A4');
+        $pdf->AddPage();
+        $pdf->SetFont('Arial', '', 12);
+        $pdf->Cell(0, 10, 'Draft BAST pengujian');
+        return UploadedFile::fake()->createWithContent('signed.pdf', $pdf->Output('S'));
     }
 
     private function photo(): UploadedFile
@@ -118,7 +123,11 @@ class BastDocumentsReportTest extends TestCase
         $this->actingAs($outsider)->get($pdfUrl)->assertForbidden();
         $this->actingAs($holder)->get(route('basts.preview', $uploaded))->assertOk()->assertSee('Draf PDF unggahan');
         $response = $this->get($pdfUrl)->assertOk()->assertHeader('Content-Type', 'application/pdf');
-        $this->assertSame($bytes, $response->getContent());
+        // The delivered preview contains the Asetra footer; archived bytes remain unchanged.
+        $this->assertNotSame($bytes, $response->getContent());
+        $this->assertStringStartsWith('%PDF-', $response->getContent());
+        $this->assertSame($bytes, $this->get(route('basts.pdf', ['bast' => $uploaded, 'original' => 1]))->getContent());
+        $this->assertSame(hash('sha256', $bytes), $draft->fresh()->sha256);
         $this->assertStringContainsString('inline;', $response->headers->get('Content-Disposition'));
         $this->get(route('basts.pdf', [$uploaded, 'download' => 1]))->assertHeader(
             'Content-Disposition', 'attachment; filename="BAST-' . $uploaded->id . '-draf.pdf"'

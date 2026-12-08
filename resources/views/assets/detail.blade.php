@@ -54,7 +54,9 @@
 @if ($assetMap = App\Services\AssetCoordinates::maps($asset))
     <section class="panel mt-6" aria-labelledby="asset-map-title">
         <h2 id="asset-map-title" class="font-semibold text-xl">Koordinat lokasi aset</h2>
-        <p class="my-2">{{ $assetMap['point'] }}</p>
+        <p class="my-2"><a href="{{ $assetMap['url'] }}" target="_blank" rel="noopener noreferrer"
+            class="asetra-coordinate-link" title="Lihat titik koordinat di Google Maps">
+            <span aria-hidden="true">⌖</span> {{ $assetMap['point'] }} <span aria-hidden="true">↗</span></a></p>
         <p class="text-sm text-slate-500 mb-3">{{ $asset->isOperational() && $asset->show_map_on_qr
             ? 'Peta ditampilkan di halaman QR publik.' : 'Koordinat tersedia di detail internal.' }}</p>
         <a class="btn" href="{{ $assetMap['url'] }}" target="_blank" rel="noopener noreferrer">Buka Google Maps</a>

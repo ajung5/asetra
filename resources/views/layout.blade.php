@@ -1,12 +1,14 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-asetra-user="{{ auth()->id() }}">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Asetra • Manajemen Aset</title>
+    <script src="{{ asset('js/asetra-theme-init.js') }}?v={{ config('asetra.version') }}"></script>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ config('asetra.version') }}">
     <link rel="stylesheet" href="{{ asset('css/asetra-dark.css') }}?v={{ config('asetra.version') }}">
+    <link rel="stylesheet" href="{{ asset('css/asetra-ui-responsive.css') }}?v={{ config('asetra.version') }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     {{-- Leaflet hanya dimuat pada dua formulir koordinat, bukan halaman publik QR. --}}
     @if (request()->routeIs('admin.opds.create', 'admin.opds.edit', 'assets.create', 'assets.edit'))
@@ -61,7 +63,7 @@
         ->implode('');
 @endphp
 
-<body class="asetra-dark" data-theme="dark">
+<body class="asetra-dark" data-theme="light">
     <a class="dark-skip" href="#workspace-main">Lewati ke konten</a>
     <div class="dark-shell">
         <aside class="dark-sidebar" id="asetra-sidebar">
@@ -69,6 +71,10 @@
                 <a href="{{ route('assets.index') }}" class="brand dark-brand"><span class="brand-mark"><x-icon
                             name="box" /></span><span><strong>asetra.</strong><small>MANAJEMEN ASET
                             UNIT KERJA</small></span></a>
+                <button type="button" id="asetra-sidebar-collapse" class="asetra-collapse-toggle"
+                    title="Perkecil sidebar" aria-label="Perkecil sidebar" aria-expanded="true">
+                    <span class="asetra-collapse-symbol" aria-hidden="true">«</span>
+                </button>
                 <button type="button" id="asetra-nav-toggle" class="btn dark-nav-toggle"
                     aria-controls="asetra-nav-content" aria-expanded="true" hidden>Menu <span
                         aria-hidden="true">☰</span></button>
@@ -103,6 +109,13 @@
                         @if ($menu === 'profile') aria-current="page" @endif
                         href="{{ route('profile') }}"><x-icon name="shield" /><span>Profil & kata sandi</span></a>
                 </nav>
+                <div class="asetra-sidebar-tools">
+                    <button type="button" id="asetra-theme-toggle" class="asetra-sidebar-tool"
+                        aria-pressed="false" aria-label="Aktifkan mode gelap" title="Ganti tema">
+                        <span class="asetra-theme-symbol" aria-hidden="true">☾</span>
+                        <span class="asetra-sidebar-tool-label">Mode gelap</span>
+                    </button>
+                </div>
                 <div class="dark-workspace">
                     <strong>{{ $actor->opd?->name ?? 'Seluruh Unit Kerja' }}</strong>
                     <span>Pemerintah Kabupaten Subang</span>

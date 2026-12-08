@@ -11,6 +11,7 @@ use App\Services\Access;
 use App\Services\BastDeletion;
 use App\Services\BastDocuments;
 use App\Services\BastPdf;
+use App\Services\BastUploadedFooter;
 use App\Services\BastReport;
 use App\Services\BastWorkflow;
 use Illuminate\Http\Request;
@@ -216,11 +217,18 @@ class BastController extends Controller {
         $draft = $bast->draftDocument()->first();
         if ($draft !== null) {
             $content = BastDocuments::verifiedContent($draft);
+            // Always retain the byte-exact original PDF in the archive.
+            // Stamp only the derived preview/download, never signed evidence.
+            $original = $r->boolean('original');
+            if (!$original) {
+                $content = BastUploadedFooter::render($bast, $content);
+            }
             $disposition = $r->boolean('download') ? 'attachment' : 'inline';
+            $filename = 'BAST-' . $bast->id . ($original ? '-asli.pdf' : '-draf.pdf');
 
             return response($content, 200, [
                 'Content-Type' => 'application/pdf',
-                'Content-Disposition' => $disposition . '; filename="BAST-' . $bast->id . '-draf.pdf"',
+                'Content-Disposition' => $disposition . '; filename="' . $filename . '"',
                 'Content-Length' => (string) strlen($content),
                 'Cache-Control' => 'private, no-store',
                 'X-Content-Type-Options' => 'nosniff',

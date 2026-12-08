@@ -55,69 +55,49 @@
                         class="btn bast-danger" id="bast-bulk-open" data-bast-open="bast-bulk-dialog" disabled>{{ 'Hapus terpilih' }}</button><span id="bast-selected-count" aria-live="polite">0 BAST dipilih</span><span
                         class="text-xs text-slate-500">Pilihan berlaku pada halaman ini.</span></div>
         @endif
-        <div class="overflow-auto">
-            <table class="w-full bast-list">
-                <thead>
-                    <tr>
-                        @if ($admin)
-                            <th><input id="bast-select-all" type="checkbox" class="!w-auto"
-                                    aria-label="Pilih semua BAST pada halaman ini" @disabled($basts->getCollection()->every(fn($b) => $b->signed_document_exists || $b->draft_document_exists))></th>
-                        @endif
-                        <th>Nomor</th>
-                        <th>Jenis</th>
-                        <th>Aset</th>
-                        <th>Unit Kerja pengguna</th>
-                        <th>Tanggal</th>
-                        <th>Status</th>
-                        <th>Persetujuan</th>
-                        <th>Arsip dokumen</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
+        <div class="asetra-table-wrap">
+            <table class="w-full bast-list asetra-fit-table asetra-bast-table">
+                <thead><tr>
+                    @if ($admin)
+                        <th class="asetra-choice-col"><input id="bast-select-all" type="checkbox" class="!w-auto"
+                            aria-label="Pilih semua BAST pada halaman ini"
+                            @disabled($basts->getCollection()->every(fn($b) => $b->signed_document_exists || $b->draft_document_exists))></th>
+                    @endif
+                    <th>BAST / Tanggal</th><th>Aset dan Unit Kerja</th><th>Status</th><th>Arsip</th><th>Aksi</th>
+                </tr></thead>
                 <tbody>
                     @forelse($basts as $b)
                         <tr>
                             @if ($admin)
-                                <td>
+                                <td data-label="Pilih" class="asetra-choice-col">
                                     @if (!$b->signed_document_exists && !$b->draft_document_exists)
                                         <input type="checkbox" class="!w-auto" name="ids[]" value="{{ $b->id }}"
-                                        aria-label="Pilih BAST {{ $b->number }}">@else<span
-                                            title="Arsip dilindungi">—</span>
-                                    @endif
+                                            aria-label="Pilih BAST {{ $b->number }}">
+                                    @else<span title="Arsip dilindungi">—</span>@endif
                                 </td>
                             @endif
-                            <td><a class="text-emerald-700" href="{{ route('basts.show', $b) }}">{{ $b->number }}</a>
-                            </td>
-                            <td>{{ $b->type === 'return' ? 'Pengembalian' : 'Serah terima' }}</td>
-                            <td>{{ $b->snapshot['asset']['name'] }}</td>
-                            <td>{{ $b->snapshot['holder_opd']['name'] ?? ($b->snapshot['opd']['name'] ?? '—') }}</td>
-                            <td class="bast-date">{{ $b->occurred_at->format('d-m-Y') }}</td>
-                            <td><span
-                                    class="dark-pill {{ $b->status === 'completed' ? 'green' : ($b->status === 'pending' ? 'amber' : ($b->status === 'cancelled' ? 'red' : 'grey')) }}">{{ App\Services\BastReport::STATUS[$b->status] ?? $b->status }}</span>
-                            </td>
-                            <td>{{ $b->approvalCount() }}/{{ count($b->signerSlots()) }}</td>
-                            <td>
+                            <td data-label="BAST"><a class="asetra-record-name" href="{{ route('basts.show', $b) }}">{{ $b->number }}</a>
+                                <small class="asetra-cell-note">{{ $b->type === 'return' ? 'Pengembalian' : 'Serah terima' }} · {{ $b->occurred_at->format('d-m-Y') }}</small></td>
+                            <td data-label="Aset"><strong>{{ $b->snapshot['asset']['name'] ?? '—' }}</strong>
+                                <small class="asetra-cell-note asetra-clip-two">{{ $b->snapshot['holder_opd']['name'] ?? ($b->snapshot['opd']['name'] ?? '—') }}</small></td>
+                            <td data-label="Status"><span class="dark-pill {{ $b->status === 'completed' ? 'green' : ($b->status === 'pending' ? 'amber' : ($b->status === 'cancelled' ? 'red' : 'grey')) }}">{{ App\Services\BastReport::STATUS[$b->status] ?? $b->status }}</span>
+                                <small class="asetra-cell-note">Persetujuan {{ $b->approvalCount() }}/{{ count($b->signerSlots()) }}</small></td>
+                            <td data-label="Arsip">
                                 @if ($b->signed_document_exists)
                                     <span class="dark-pill green">Dokumen sudah diunggah</span>
                                 @elseif($b->status === 'completed')
-                                <span class="dark-pill amber">Belum diunggah</span>@else<span
-                                        class="dark-pill grey">Belum selesai</span>
+                                    <span class="dark-pill amber">Belum diunggah</span>
+                                @else<span class="dark-pill grey">Belum selesai</span>@endif
+                            </td>
+                            <td data-label="Aksi"><div class="asetra-row-actions"><a class="btn" href="{{ route('basts.show', $b) }}">Detail</a>
+                                @if ($admin && !$b->signed_document_exists && !$b->draft_document_exists)
+                                    <button type="button" class="btn bast-danger" data-bast-single="{{ $b->id }}"
+                                        aria-label="Hapus BAST {{ $b->number }}">Hapus</button>
                                 @endif
-                            </td>
-                            <td>
-                                <div class="flex flex-wrap gap-2"><a class="btn"
-                                        href="{{ route('basts.show', $b) }}">Detail</a>
-                                    @if ($admin && !$b->signed_document_exists && !$b->draft_document_exists)
-                                        <button type="button" class="btn bast-danger"
-                                            data-bast-single="{{ $b->id }}"
-                                            aria-label="Hapus BAST {{ $b->number }}">Hapus</button>
-                                    @endif
-                                </div>
-                            </td>
+                            </div></td>
                         </tr>
-                    @empty<tr>
-                            <td colspan="{{ $admin ? 10 : 9 }}">Belum ada BAST.</td>
-                        </tr>
+                    @empty
+                        <tr class="asetra-empty-row"><td colspan="{{ $admin ? 6 : 5 }}">Belum ada BAST.</td></tr>
                     @endforelse
                 </tbody>
             </table>

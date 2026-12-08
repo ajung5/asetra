@@ -15,42 +15,27 @@
             'listRoute' => 'admin.users.index',
             'placeholder' => 'Nama, email, NIP, jabatan, Unit Kerja',
         ])
-        <div class="overflow-auto">
-            <table class="w-full">
-                <thead>
-                    <tr>
-                        @include('admin.table-head', ['listRoute' => 'admin.users.index'])<th>Aksi</th>
-                    </tr>
-                </thead>
+        <div class="asetra-table-wrap">
+            <table class="w-full asetra-fit-table asetra-master-table">
+                <thead><tr><th><a href="{{ route('admin.users.index', ['q'=>$q,'per_page'=>$perPage,'sort'=>'name','dir'=>$sort === 'name' && $dir === 'asc' ? 'desc' : 'asc']) }}">Pengguna ↕</a></th>
+                    <th><a href="{{ route('admin.users.index', ['q'=>$q,'per_page'=>$perPage,'sort'=>'opd','dir'=>$sort === 'opd' && $dir === 'asc' ? 'desc' : 'asc']) }}">Unit Kerja ↕</a></th>
+                    <th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
                     @forelse($records as $person)
                         <tr>
-                            <td>{{ $person->name }}</td>
-                            <td>{{ $person->email }}</td>
-                            <td>{{ $person->nip ?: '—' }}</td>
-                            <td>{{ $person->position ?: '—' }}</td>
-                            <td>{{ $person->opd?->name ?? '—' }} @foreach ($person->additionalAssignments as $assignment)
-                                    <div class="text-xs text-slate-500">+ {{ $assignment->opd->name }} ·
-                                        {{ $assignment->position }} · {{ implode(', ', $assignment->functions ?? []) }}
-                                    </div>
-                                @endforeach
-                            </td>
-                            <td>{{ ucfirst($person->role) }}</td>
-                            <td>{{ implode(', ', array_map(fn($f) => ['manager' => 'Pengelola', 'holder' => 'Pengguna', 'responsible' => 'Penanggung jawab'][$f] ?? $f, $person->functions ?? [])) ?: '—' }}
-                            </td>
-                            <td><span
-                                    class="{{ $person->active ? 'text-emerald-700' : 'text-slate-500' }}">{{ $person->active ? 'Aktif' : 'Nonaktif' }}</span>
-                            </td>
-                            <td><div class="flex flex-wrap gap-2"><a class="btn" href="{{ route('admin.users.edit', $person) }}">Edit</a>
+                            <td data-label="Pengguna"><strong>{{ $person->name }}</strong>
+                                <small class="asetra-cell-note">{{ $person->email }}</small></td>
+                            <td data-label="Unit Kerja"><span class="asetra-clip-two" title="{{ $person->opd?->name ?? '—' }}">{{ $person->opd?->name ?? '—' }}</span>
+                                @if($person->additionalAssignments->count())<small class="asetra-cell-note">+{{ $person->additionalAssignments->count() }} penugasan</small>@endif</td>
+                            <td data-label="Status"><span class="{{ $person->active ? 'text-emerald-700' : 'text-slate-500' }}">{{ $person->active ? 'Aktif' : 'Nonaktif' }}</span>
+                                <small class="asetra-cell-note">{{ ucfirst($person->role) }}</small></td>
+                            <td data-label="Aksi"><div class="asetra-row-actions"><a class="btn" href="{{ route('admin.users.edit', $person) }}">Detail / Edit</a>
                                 @if($person->active)
-                                    <form method="post" action="{{ route('admin.users.password-reset', $person) }}">@csrf<button class="btn" type="submit">Kirim link reset</button></form>
+                                    <form method="post" action="{{ route('admin.users.password-reset', $person) }}">@csrf<button class="btn" type="submit">Kirim reset</button></form>
                                 @endif
                             </div></td>
                         </tr>
-                    @empty<tr>
-                            <td colspan="9" class="text-center">Tidak ada pengguna sesuai filter.</td>
-                        </tr>
-                    @endforelse
+                    @empty<tr class="asetra-empty-row"><td colspan="4" class="text-center">Tidak ada pengguna sesuai filter.</td></tr>@endforelse
                 </tbody>
             </table>
         </div>
