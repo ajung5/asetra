@@ -143,7 +143,15 @@ class BastDeletionTest extends TestCase
             $this->assertSame($holder->id,$backup['asset_holders'][0]['holder_id']);
             $this->assertDatabaseCount('assets',1);
             $this->assertDatabaseCount('opds',2);
-            $this->assertDatabaseCount('users',3);
+            $this->assertDatabaseCount('users',4);
+            foreach ([$admin, $manager, $responsible, $holder] as $person) {
+                $this->assertDatabaseHas('users', [
+                    'id' => $person->id,
+                    'email' => $person->email,
+                    'role' => $person->role,
+                    'opd_id' => $person->opd_id,
+                ]);
+            }
             $this->assertDatabaseCount('basts',0);
             $this->assertDatabaseCount('asset_histories',1);
             $this->assertDatabaseHas('audits',['action'=>'bast.reset']);
