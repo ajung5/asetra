@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Asset;
+use App\Models\AssetCategory;
 use App\Models\AssetHistory;
 use App\Models\Audit;
 use App\Models\Opd;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 
@@ -22,6 +24,7 @@ class ExcelImport {
         $workbook = app(ImportWorkbook::class)->read($file, $kind);
         $allowedOpds = ImportSchema::opds($actor)->modelKeys();
         $columns = ImportSchema::columns($kind);
+        $categories = $kind === 'assets' ? AssetCategory::names()->keyBy(fn($name) => AssetCategory::key($name)) : collect();
         $errors = [];
         $errorCount = 0;
         $invalidRows = [];
@@ -89,6 +92,9 @@ class ExcelImport {
                 $data['opd_id'] = array_map('trim', explode(',', (string) ($data['opd_id'] ?? '')));
             } elseif ($kind === 'assets') {
                 $data = AssetCoordinates::normalize($data);
+                if (is_string($data['category'] ?? null)) {
+                    $data['category'] = $categories->get(AssetCategory::key($data['category']), $data['category']);
+                }
             } elseif ($kind === 'opds') {
                 $data = array_replace($data, \Illuminate\Support\Arr::only(
                     AssetCoordinates::normalize($data), ['latitude', 'longitude']
@@ -96,7 +102,7 @@ class ExcelImport {
             }
             $validator = Validator::make(
                 $data,
-                $this->rules($kind, $allowedOpds),
+                $this->rules($kind, $allowedOpds, $categories->values()->all()),
                 $kind === 'users' ? $this->messages() : [...$this->messages(), ...AssetCoordinates::messages()]
             );
             foreach ($validator->errors()->messages() as $field => $messages) {
@@ -171,6 +177,11 @@ class ExcelImport {
                             'data' => ['opd' => $opd->id]
                         ]);
                     } else {
+                        $category = AssetCategory::where('name_key', AssetCategory::key($data['category']))->lockForUpdate()->first();
+                        if (!$category) {
+                            throw ValidationException::withMessages(['category' => 'Kategori berubah saat impor. Gunakan master kategori terbaru.']);
+                        }
+                        $data['category'] = $category->name;
                         $asset = Asset::create([
                             ...$data,
                             'uuid' => (string) Str::uuid(),
@@ -195,6 +206,11 @@ class ExcelImport {
                     }
                 }
             });
+        } catch (ValidationException $e) {
+            return [...$report, 'error_count' => 1, 'errors' => [[
+                'row' => '—', 'column' => 'kategori',
+                'message' => 'Kategori berubah saat impor. Seluruh impor dibatalkan; periksa master kategori lalu unggah ulang.',
+            ]]];
         } catch (UniqueConstraintViolationException $e) {
             // A concurrent upload can create a duplicate after validation. Never expose SQL or cell values.
             return [
@@ -214,7 +230,7 @@ class ExcelImport {
         return [...$report, 'imported' => count($prepared)];
     }
 
-    private function rules(string $kind, array $opds): array {
+    private function rules(string $kind, array $opds, array $categories): array {
         if ($kind === 'opds') {
             return [
                 'name' => [
@@ -279,6 +295,7 @@ class ExcelImport {
                 }
             ];
         }
+        $rules['category'] = ['required', 'string', 'max:150', Rule::in($categories)];
         $rules['acquired_at'] = 'required|date_format:Y-m-d|before_or_equal:today';
         $rules['price'] = ['required', 'regex:/^\d{1,16}(\.\d{1,2})?$/'];
         $rules['condition'] = 'required|in:Baik,Rusak ringan,Rusak berat';
@@ -302,6 +319,7 @@ class ExcelImport {
             'date_format' => 'Gunakan tanggal Excel atau YYYY-MM-DD.',
             'before_or_equal' => 'Tanggal tidak boleh di masa depan.',
             'regex' => 'Gunakan angka rupiah tanpa pemisah ribuan, maksimal 16 digit dan 2 desimal.',
+            'category.in' => 'Kategori belum terdaftar pada master kategori aset.',
             'opd_id.in' => 'Unit Kerja tidak ditemukan atau berada di luar hak akses akun ini.',
             'password.mixed' => 'Password harus berisi huruf besar dan huruf kecil.',
             'password.numbers' => 'Password harus berisi angka.',

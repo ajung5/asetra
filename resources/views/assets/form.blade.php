@@ -12,16 +12,14 @@
             <label>ID aset<input type="text" name="inventory_id" value="{{ old('inventory_id', $asset->inventory_id) }}"
                     required></label><label>Kode barang<input type="text" name="code"
                     value="{{ old('code', $asset->code) }}" required></label><label>Nama aset<input type="text"
-                    name="name" value="{{ old('name', $asset->name) }}" required></label><label>Kategori<input
-                    type="text" name="category" list="asset-categories" maxlength="150"
-                    value="{{ old('category', $asset->category) }}" placeholder="Mis. Jaringan atau Persandian"
-                    aria-describedby="category-help" required>
-                    <datalist id="asset-categories">
+                    name="name" value="{{ old('name', $asset->name) }}" required></label><label>Kategori
+                    <select name="category" aria-describedby="category-help" required>
+                        <option value="">Pilih kategori aset</option>
                         @foreach ($categories as $category)
-                            <option value="{{ $category }}"></option>
+                            <option value="{{ $category }}" @selected(old('category', $asset->category) === $category)>{{ $category }}</option>
                         @endforeach
-                    </datalist>
-                    <span id="category-help" class="text-xs text-slate-500">Pilih saran atau ketik kategori baru.</span>
+                    </select>
+                    <span id="category-help" class="text-xs text-slate-500">Kategori dikelola administrator pada menu Master Data.</span>
                 </label><label>Merek<input type="text" name="brand"
                     value="{{ old('brand', $asset->brand) }}" required></label><label>Tipe<input type="text"
                     name="model" value="{{ old('model', $asset->model) }}"></label><label>Serial number<input

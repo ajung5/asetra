@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Models\AssetCategory;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -110,6 +111,16 @@ class ImportWorkbook {
         $opds->getColumnDimension('B')->setWidth(80);
         $opds->freezePane('A2');
         $this->header($opds, 'A1:B1');
+        if ($kind === 'assets') {
+            $categories = $book->createSheet()->setTitle('Referensi Kategori');
+            $categories->setCellValue('A1', 'kategori');
+            foreach (AssetCategory::names() as $i => $name) {
+                $categories->setCellValueExplicit('A'.($i + 2), $name, DataType::TYPE_STRING);
+            }
+            $categories->getColumnDimension('A')->setWidth(60);
+            $categories->freezePane('A2');
+            $this->header($categories, 'A1:A1');
+        }
         $book->setActiveSheetIndex(0);
 
         return $book;

@@ -343,9 +343,10 @@
     padding-left:20px!important;
 }
 #asset-label-form .asetra-asset-table > thead > tr > th:nth-child(2) { width:auto!important; }
-#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(3) { width:28%!important; }
-#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(4) { width:22%!important; }
-#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(5) { width:90px!important; }
+#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(3) { width:16%!important; }
+#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(4) { width:26%!important; }
+#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(5) { width:18%!important; }
+#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(6) { width:90px!important; }
 @media (max-width:760px) {
     #asset-label-form .asetra-asset-table > tbody > tr > td.asetra-choice-col {
         width:auto!important;
@@ -363,7 +364,7 @@
 .asset-category-badge {
     display:inline-block;
     max-width:100%;
-    margin-top:5px;
+    justify-self:start;
     padding:2px 7px;
     border:1px solid var(--dark-border);
     border-radius:5px;

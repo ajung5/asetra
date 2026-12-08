@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Asset;
+use App\Models\AssetCategory;
 use App\Models\AssetHistory;
 use App\Models\Audit;
 use App\Models\Bast;
@@ -122,7 +123,7 @@ class AssetController extends Controller {
     }
 
     private function categories(Request $r) {
-        return collect(Asset::CATEGORY_SUGGESTIONS)
+        return AssetCategory::names()
             ->merge(Access::assets($r->user())->whereNotNull('category')->distinct()->pluck('category'))
             ->filter(fn($category) => $category !== '')
             ->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE)->values();
@@ -133,7 +134,7 @@ class AssetController extends Controller {
 
         return view('assets.form', [
             'asset' => new Asset(),
-            'categories' => $this->categories($r),
+            'categories' => AssetCategory::names(),
             'opds' => $r->user()->admin()
                 ? Opd::all()
                 : Opd::whereIn('id', $r->user()->opdIdsForFunctions(['manager']))->get()
@@ -146,7 +147,7 @@ class AssetController extends Controller {
 
         return view('assets.form', [
             'asset' => $asset,
-            'categories' => $this->categories($r),
+            'categories' => AssetCategory::names()->push($asset->category)->unique()->sort()->values(),
             'opds' => Opd::whereKey($asset->opd_id)->get(),
         ]);
     }
@@ -163,6 +164,7 @@ class AssetController extends Controller {
         foreach (['accessories', 'note'] as $k) {
             $rules[$k] = 'nullable|string|max:1500';
         }
+        $rules['category'] = ['required', 'string', 'max:150', Rule::in(AssetCategory::names()->merge($asset ? [$asset->category] : [])->all())];
         $rules['serial'] = ['nullable', 'string', 'max:150', Rule::unique('assets')->ignore($asset?->id)];
         $rules['inventory_id'] = ['required', 'string', 'max:100', Rule::unique('assets')->ignore($asset?->id)];
         $rules['price'] = 'required|numeric|min:0|max:9999999999999999';
@@ -175,6 +177,12 @@ class AssetController extends Controller {
         }
         $map = $r->validate(['show_map_on_qr' => 'sometimes|boolean']);
         $a = DB::transaction(function () use ($asset, $d, $r, $map) {
+            $registered = AssetCategory::where('name_key', AssetCategory::key($d['category']))->lockForUpdate()->first();
+            if ($registered) {
+                $d['category'] = $registered->name;
+            } elseif (!$asset || $asset->fresh()?->category !== $d['category']) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['category' => 'Kategori tidak tersedia. Pilih kategori dari master data.']);
+            }
             if ($asset) {
                 $a = Asset::lockForUpdate()->findOrFail($asset->id);
                 abort_unless($a->isOperational(), 422, 'Aset nonaktif tidak dapat diedit.');

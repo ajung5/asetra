@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AssetController;
+use App\Http\Controllers\AssetCategoryController;
 use App\Http\Controllers\AssetLifecycleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BastController;
@@ -57,6 +58,11 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::post('/basts/{bast}/evidence/photo', [BastEvidenceController::class, 'photo'])->middleware('throttle:20,1')->name('basts.evidence.photo');
     Route::get('/basts/{bast}/evidence/{evidence}', [BastEvidenceController::class, 'download'])->whereNumber('evidence')->name('basts.evidence.download');
     Route::get('/admin', [AdminController::class, 'index'])->name('admin');
+    Route::get('/admin/categories', [AssetCategoryController::class, 'index'])->name('admin.categories.index');
+    Route::get('/admin/categories/create', [AssetCategoryController::class, 'create'])->name('admin.categories.create');
+    Route::post('/admin/categories', [AssetCategoryController::class, 'save'])->name('admin.categories.store');
+    Route::get('/admin/categories/{category}/edit', [AssetCategoryController::class, 'edit'])->name('admin.categories.edit');
+    Route::put('/admin/categories/{category}', [AssetCategoryController::class, 'save'])->name('admin.categories.update');
     Route::get('/admin/users', [AdminController::class, 'users'])->name('admin.users.index');
     Route::get('/admin/users/create', [AdminController::class, 'createUser'])->name('admin.users.create');
     Route::get('/admin/users/{person}/edit', [AdminController::class, 'editUser'])->name('admin.users.edit');

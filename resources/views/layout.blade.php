@@ -42,6 +42,9 @@
     ) {
         $menu = 'opds';
     }
+    if (request()->routeIs('admin.categories.*')) {
+        $menu = 'categories';
+    }
     if (request()->routeIs('admin')) {
         $menu = 'audit';
     }
@@ -54,6 +57,7 @@
         'returns' => 'Pengembalian',
         'users' => 'Pengguna',
         'opds' => 'Unit Kerja',
+        'categories' => 'Kategori Aset',
         'audit' => 'Audit log',
         'profile' => 'Profil & kata sandi',
     ];
@@ -100,6 +104,9 @@
                         <a class="nav {{ $menu === 'opds' ? 'active' : '' }}"
                             @if ($menu === 'opds') aria-current="page" @endif
                             href="{{ route('admin.opds.index') }}"><x-icon name="building" /><span>Unit Kerja</span></a>
+                        <a class="nav {{ $menu === 'categories' ? 'active' : '' }}"
+                            @if ($menu === 'categories') aria-current="page" @endif
+                            href="{{ route('admin.categories.index') }}"><x-icon name="grid" /><span>Kategori Aset</span></a>
                         <a class="nav {{ $menu === 'audit' ? 'active' : '' }}"
                             @if ($menu === 'audit') aria-current="page" @endif
                             href="{{ route('admin') }}"><x-icon name="history" /><span>Audit log</span></a>

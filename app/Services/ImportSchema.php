@@ -101,7 +101,7 @@ class ImportSchema {
             ],
             'kode_barang' => ['code', true, 'Format TEXT agar nol awal tetap utuh.', '1.3.2.10.01'],
             'nama_aset' => ['name', true, 'Nama aset.', 'Laptop operasional'],
-            'kategori' => ['category', true, 'Kategori aset.', 'Komputer'],
+            'kategori' => ['category', true, 'Kategori aset sesuai sheet Referensi Kategori.', 'Komputer'],
             'merek' => ['brand', true, 'Merek aset.', 'Lenovo'],
             'model' => ['model', false, 'Tipe atau model.', 'ThinkPad'],
             'serial' => ['serial', false, 'Unik jika diisi. Format TEXT.', 'SN-001'],

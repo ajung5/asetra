@@ -113,6 +113,17 @@ class ExcelImportTest extends TestCase
         $this->assertDatabaseCount('basts', 0);
     }
 
+    public function test_import_requires_master_category_and_normalizes_case(): void
+    {
+        $invalid = $this->workbook('assets', [$this->assetRow(['kategori' => 'Belum terdaftar'])]);
+        $this->upload('assets', $invalid)->assertSessionHas('import_report.imported', 0)
+            ->assertSessionHas('import_report.errors.0.column', 'kategori');
+        $this->assertDatabaseCount('assets', 0);
+        $valid = $this->workbook('assets', [$this->assetRow(['kategori' => ' komputer '])]);
+        $this->upload('assets', $valid)->assertSessionHas('import_report.imported', 1);
+        $this->assertDatabaseHas('assets', ['category' => 'Komputer']);
+    }
+
     public function test_asset_import_accepts_previous_19_column_template_and_reads_opd_map(): void
     {
         $this->opd->update(['latitude' => '-6.571800', 'longitude' => '107.764400']);
@@ -232,7 +243,7 @@ class ExcelImportTest extends TestCase
             $this->files[] = $path;
             file_put_contents($path, $bytes);
             $book = (new XlsxReader)->load($path);
-            $this->assertSame(['Data', 'Panduan', 'Referensi Unit Kerja'], $book->getSheetNames());
+            $this->assertSame($kind === 'assets' ? ['Data', 'Panduan', 'Referensi Unit Kerja', 'Referensi Kategori'] : ['Data', 'Panduan', 'Referensi Unit Kerja'], $book->getSheetNames());
             $sheet = $book->getSheetByName('Data');
             $this->assertNull($sheet->getCell('A2')->getValue());
             $this->assertSame('@', $sheet->getStyle($kind === 'users' ? 'C2' : 'A2')->getNumberFormat()->getFormatCode());

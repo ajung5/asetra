@@ -5,12 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 class Asset extends Model {
-    public const CATEGORY_SUGGESTIONS = [
-        'Jaringan', 'Persandian', 'Keamanan Informasi', 'Komputer',
-        'Komunikasi', 'CCTV dan Pengawasan', 'Server dan Penyimpanan',
-        'Perangkat Pendukung', 'Elektronik', 'Lainnya',
-    ];
-
     protected $guarded = ['id'];
 
     protected function casts(): array {

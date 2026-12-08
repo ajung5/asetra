@@ -190,19 +190,25 @@ class InventoryTest extends TestCase
 
         $this->actingAs($m)->get(route('assets.index', ['category' => 'Jaringan']))
             ->assertOk()->assertSee('Router kategori')->assertDontSee('Handy Talky')
-            ->assertSee('asset-category-badge', false)
+            ->assertSee('<td data-label="Kategori"><span class="asset-category-badge">Jaringan</span></td>', false)
             ->assertSee('asset-label-toolbar', false)->assertSee('asset-label-summary', false)
             ->assertViewHas('categories', fn($categories) => $categories->contains('Persandian')
                 && !$categories->contains('Kategori khusus unit lain'))
             ->assertViewHas('assets', fn($assets) => $assets->total() === 1);
+        $this->get(route('assets.index', ['sort' => 'category', 'dir' => 'asc']))
+            ->assertOk()->assertViewHas('assets', fn($assets) => $assets->first()->category === 'Jaringan');
+        $this->get(route('assets.index', ['category' => 'Kategori tidak ada']))
+            ->assertOk()->assertSee('colspan="6"', false)->assertSee('Tidak ada aset sesuai filter.');
         $this->get(route('assets.index', ['q' => 'Jaringan']))
             ->assertOk()->assertViewHas('assets', fn($assets) => $assets->total() === 1);
         $this->get(route('assets.create'))->assertOk()
-            ->assertSee('list="asset-categories"', false)->assertSee('Persandian');
+            ->assertSee('<select name="category"', false)->assertSee('Persandian');
         $data = $a->only(AssetController::FIELDS);
         unset($data['holder_id'], $data['archived']);
         $data['acquired_at'] = '2025-01-12';
         $data['category'] = 'Radio Khusus';
+        $this->put(route('assets.update', $a), $data)->assertSessionHasErrors('category');
+        \App\Models\AssetCategory::create(['name' => 'Radio Khusus', 'name_key' => 'radio khusus']);
         $this->put(route('assets.update', $a), $data)->assertRedirect();
         $this->assertSame('Radio Khusus', $a->fresh()->category);
         $this->get(route('assets.edit', $a))->assertOk()->assertSee('Radio Khusus');
