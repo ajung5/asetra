@@ -81,9 +81,7 @@ class IconsAndBastPreviewTest extends TestCase
             'user_id' => $holder->id,
             'responsible_id' => $responsible->id,
         ]);
-        foreach ([$holder, $responsible] as $signer) {
-            $workflow->approve($signer, $bast);
-        }
+        $workflow->approve($manager, $bast);
 
         return [$asset, $manager, $bast->fresh(), $outsider];
     }

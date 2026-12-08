@@ -113,6 +113,7 @@ class BastWorkflow {
                 'manager_id' => $actor->id,
                 'snapshot' => [
                     'approval_scheme' => 'two_party',
+                    'approval_mode' => 'manager_only',
                     'prepared_by' => $actor->only(['id', 'name']),
                     'asset' => $a->toArray(),
                     'opd' => $a->opd->toArray(),
@@ -145,42 +146,39 @@ class BastWorkflow {
             Access::bast($actor, $b);
             abort_unless($b->status === 'pending', 422, 'BAST sudah ditutup.');
             abort_unless($a->isOperational(), 422, 'Aset nonaktif tidak dapat disetujui.');
-            $slot = $b->signerSlot((int) $actor->id);
-            abort_unless($slot, 403);
-            abort_unless(
-                $actor->active &&
-                    $actor->hasFunctionInOpd(
-                        ['manager' => 'manager', 'user' => 'holder', 'responsible' => 'responsible'][$slot],
-                        $slot === 'user' ? $b->holderOpdId() : (int) $a->opd_id
-                    ),
-                403
-            );
-            $approvals = $b->approvals;
-            abort_if(isset($approvals[$slot]), 422, 'Persetujuan sudah dicatat.');
+            abort_unless(Access::canApproveBast($actor, $b), 403);
+            $slot = 'manager';
+            // Preserve historical partial approvals but require an explicit current manager approval.
+            $snapshot = $b->snapshot;
+            $snapshot['approval_mode'] = 'manager_only';
+            if (isset($b->approvals['manager'])) {
+                $snapshot['previous_manager_approval'] = $b->approvals['manager'];
+            }
+            $snapshot['approved_by'] = $actor->only(['id', 'name', 'nip']);
+            $b->snapshot = $snapshot;
+            $approvals = $b->approvals ?? [];
             $approvals[$slot] = ['user_id' => $actor->id, 'at' => now()->toIso8601String()];
             $b->approvals = $approvals;
-            if (count(array_intersect_key($approvals, $b->signerSlots())) === count($b->signerSlots())) {
-                abort_unless(
-                    $b->type === 'handover'
-                        ? $a->holder_id === null
-                        : $a->holder_id === $b->user_id && $a->holderOpdId() === $b->holderOpdId(),
-                    409,
-                    'Status pengguna aset berubah.'
-                );
-                $a->holder_id = $b->type === 'handover' ? $b->user_id : null;
-                $targetOpd = $b->type === 'handover'
-                    ? Opd::findOrFail($b->holderOpdId()) : Opd::findOrFail((int) $a->opd_id);
-                $a->fill([...AssetCoordinates::fromOpd($targetOpd), 'coordinate_source' => 'opd']);
-                $a->save();
-                $b->status = 'completed';
-                $b->pending_asset_id = null;
-                AssetHistory::create([
-                    'asset_id' => $a->id,
-                    'bast_id' => $b->id,
-                    'event' => $b->type,
-                    'snapshot' => $b->snapshot
-                ]);
-            }
+            abort_unless(
+                $b->type === 'handover'
+                    ? $a->holder_id === null
+                    : $a->holder_id === $b->user_id && $a->holderOpdId() === $b->holderOpdId(),
+                409,
+                'Status pengguna aset berubah.'
+            );
+            $a->holder_id = $b->type === 'handover' ? $b->user_id : null;
+            $targetOpd = $b->type === 'handover'
+                ? Opd::findOrFail($b->holderOpdId()) : Opd::findOrFail((int) $a->opd_id);
+            $a->fill([...AssetCoordinates::fromOpd($targetOpd), 'coordinate_source' => 'opd']);
+            $a->save();
+            $b->status = 'completed';
+            $b->pending_asset_id = null;
+            AssetHistory::create([
+                'asset_id' => $a->id,
+                'bast_id' => $b->id,
+                'event' => $b->type,
+                'snapshot' => $b->snapshot
+            ]);
             $b->save();
             Audit::create([
                 'actor_id' => $actor->id,

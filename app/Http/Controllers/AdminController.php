@@ -306,22 +306,20 @@ class AdminController extends Controller {
                     ->with('asset')
                     ->get();
                 foreach ($pending as $bast) {
-                    $slot = $bast->signerSlot((int) $u->id);
-                    // Preparer is not a signer for new two-party documents.
-                    if ($slot === null) {
-                        continue;
+                    $required = [];
+                    if ((int) $bast->user_id === (int) $u->id) {
+                        $required[] = ['holder', $bast->holderOpdId()];
                     }
-                    $function = $slot === 'user' ? 'holder' : $slot;
-                    abort_unless(
-                        $d['active'] &&
-                            in_array(
-                                $function,
-                                $scope[$function === 'holder' ? $bast->holderOpdId() : $bast->asset->opd_id] ?? [],
-                                true
-                            ),
-                        422,
-                        'Selesaikan atau batalkan BAST pending sebelum mencabut penugasan.'
-                    );
+                    if ((int) $bast->responsible_id === (int) $u->id) {
+                        $required[] = ['responsible', $bast->asset->opd_id];
+                    }
+                    foreach ($required as [$function, $opdId]) {
+                        abort_unless(
+                            $d['active'] && in_array($function, $scope[$opdId] ?? [], true),
+                            422,
+                            'Selesaikan atau batalkan BAST pending sebelum mencabut penugasan.'
+                        );
+                    }
                 }
             }
             unset($d['id'], $d['assignments'], $d['assignments_present']);

@@ -156,15 +156,13 @@ class OpdCoordinatesTest extends TestCase
             'responsible_id' => $responsible->id, 'holder_opd_id' => $target->id, 'type' => 'handover',
             'number' => 'BAST/01', 'occurred_at' => '2025-02-01'];
         $b = $work->create($manager, $payload);
-        $work->approve($holder, $b);
-        $work->approve($responsible, $b);
+        $work->approve($manager, $b);
         $this->assertEquals(-6.72, (float) $asset->fresh()->latitude);
         $this->assertSame('opd', $asset->fresh()->coordinate_source);
         $payload['type'] = 'return';
         $payload['number'] = 'BAST/02';
         $return = $work->create($manager, $payload);
-        $work->approve($holder, $return);
-        $work->approve($responsible, $return);
+        $work->approve($manager, $return);
         $this->assertEquals(-6.57, (float) $asset->fresh()->latitude);
         $this->assertNull($asset->fresh()->holder_id);
     }

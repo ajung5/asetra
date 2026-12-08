@@ -34,14 +34,13 @@ class InventoryTest extends TestCase
         return ['asset_id' => $a->id, 'manager_id' => $m->id, 'user_id' => $u->id, 'responsible_id' => $p->id, 'number' => $number, 'type' => $type, 'occurred_at' => '2026-06-02'];
     }
 
-    public function test_two_approvals_then_return_and_immutable_snapshot(): void
+    public function test_manager_approval_then_return_and_immutable_snapshot(): void
     {
         [$a,$m,$u,$p] = $this->fixture();
         $s = app(BastWorkflow::class);
         $b = $s->create($m, $this->data($a, $m, $u, $p));
-        $s->approve($u, $b);
         $this->assertNull($a->fresh()->holder_id);
-        $s->approve($p, $b);
+        $s->approve($m, $b);
         $this->assertEquals($u->id, $a->fresh()->holder_id);
         $u->update(['name' => 'Nama baru']);
         $this->assertEquals('Rizky Pratama', $b->fresh()->snapshot['user']['name']);
@@ -52,9 +51,8 @@ class InventoryTest extends TestCase
             file_put_contents('/tmp/asetra-handover.pdf', $pdf->getContent());
         }
         $ret = $s->create($m, $this->data($a->fresh(), $m, $u, $p, 'return', 'BAST/002/2026'));
-        foreach ([$u, $p] as $person) {
-            $s->approve($person, $ret);
-        }$this->assertNull($a->fresh()->holder_id);
+        $s->approve($m, $ret);
+        $this->assertNull($a->fresh()->holder_id);
         $this->assertSame(2, AssetHistory::count());
         $res = $this->actingAs($m)->get(route('basts.pdf', $ret))->assertOk();
         if (getenv('ASETRA_RENDER_SAMPLES')) {
@@ -108,9 +106,7 @@ class InventoryTest extends TestCase
         $admin = User::create(['name' => 'Admin', 'email' => 'admin@example.test', 'password' => 'TestingPassword123', 'role' => 'admin', 'active' => true]);
         $this->actingAs($admin)->post(route('basts.approve', $b), ['confirmation' => 1])->assertForbidden();
         $this->actingAs($u)->post(route('basts.cancel', $b), ['reason' => 'Salah dokumen'])->assertForbidden();
-        $this->actingAs($m)->post(route('basts.approve', $b), ['confirmation' => 1])->assertForbidden();
-        $this->actingAs($p)->post(route('basts.approve', $b), ['confirmation' => 1])->assertRedirect();
-        $this->post(route('basts.approve', $b), ['confirmation' => 1])->assertStatus(422);
+        $this->actingAs($p)->post(route('basts.approve', $b), ['confirmation' => 1])->assertForbidden();
         $this->post(route('basts.cancel', $b), ['reason' => 'Koreksi dokumen'])->assertRedirect();
         $this->assertEquals('cancelled', $b->fresh()->status);
         $this->assertNull($a->fresh()->holder_id);

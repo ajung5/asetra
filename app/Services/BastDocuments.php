@@ -19,6 +19,7 @@ final class BastDocuments {
             Access::canViewBast($actor, $bast) &&
             ($actor->admin() ||
                 $bast->signerSlot((int) $actor->id) !== null ||
+                in_array((int) $actor->id, [(int) $bast->user_id, (int) $bast->responsible_id], true) ||
                 $actor->hasFunctionInOpd('manager', (int) ($bast->snapshot['asset']['opd_id'] ?? 0)));
     }
 

@@ -37,10 +37,10 @@ class TwoPartyBastTest extends TestCase
         $this->post(route('basts.store'),$data)->assertRedirect();
         $b=Bast::sole();
         $this->assertTrue($b->twoParty());
-        $this->assertSame(['responsible'=>$responsible->id,'user'=>$holder->id],$b->signerSlots());
+        $this->assertSame(['manager'=>$manager->id],$b->signerSlots());
         $this->assertSame($manager->id,$b->snapshot['prepared_by']['id']);
         $html=view('basts.pdf',['bast'=>$b])->render();
-        $this->assertStringContainsString('DUA PIHAK',$html);
+        $this->assertStringContainsString('MENUNGGU PERSETUJUAN PENGELOLA',$html);
         $this->assertStringNotContainsString('Mengetahui/Menyetujui',$html);
         $this->assertStringNotContainsString('Preparer',$html);
         $this->assertStringNotContainsString('Penanggung Jawab Aset', $html);
@@ -74,10 +74,10 @@ class TwoPartyBastTest extends TestCase
             $this->assertStringContainsString('@font-face', $html);
             $this->assertStringContainsString('Arial-Bold.ttf', $html);
         }
-        $this->post(route('basts.approve',$b),['confirmation'=>1])->assertForbidden();
-        $this->actingAs($responsible)->post(route('basts.approve',$b),['confirmation'=>1])->assertRedirect();
+        $this->actingAs($responsible)->post(route('basts.approve',$b),['confirmation'=>1])->assertForbidden();
+        $this->actingAs($holder)->post(route('basts.approve',$b),['confirmation'=>1])->assertForbidden();
         $this->assertNull($asset->fresh()->holder_id);
-        $this->actingAs($holder)->post(route('basts.approve',$b),['confirmation'=>1])->assertRedirect();
+        $this->actingAs($manager)->post(route('basts.approve',$b),['confirmation'=>1])->assertRedirect();
         $this->assertSame('completed',$b->fresh()->status);
         $this->assertSame($owner->id,$asset->fresh()->opd_id);
         $this->assertSame($holder->id,$asset->fresh()->holder_id);
@@ -91,7 +91,7 @@ class TwoPartyBastTest extends TestCase
         $this->actingAs($other)->get(route('assets.show',['asset'=>$asset,'modal'=>1]))->assertForbidden();
         $workflow=app(BastWorkflow::class);
         $returned=$workflow->create($responsible,array_replace($data,['type'=>'return','number'=>'TWO/002','occurred_at'=>'2025-02-02']));
-        foreach ([$holder,$responsible] as $person) $workflow->approve($person,$returned);
+        $workflow->approve($manager,$returned);
         $returnHtml = view('basts.pdf', ['bast' => $returned->fresh()])->render();
         $this->assertStringContainsString('PENGEMBALIAN BARANG INVENTARIS', $returnHtml);
         $this->assertMatchesRegularExpression('~<td>Yang Menerima,</td>\s*<td>Yang Menyerahkan,</td>~', $returnHtml);
@@ -153,24 +153,22 @@ class TwoPartyBastTest extends TestCase
         }
     }
 
-    public function test_legacy_pending_requires_three_and_retains_three_signature_pdf(): void
+    public function test_legacy_pending_requires_manager_and_retains_three_signature_pdf(): void
     {
         extract($this->fixture());
         $workflow=app(BastWorkflow::class);
         $b=$workflow->create($manager,$data);
         // Simulate a row written by the pre-v1.5.1 workflow without converting existing rows.
         $snapshot=$b->snapshot;
-        unset($snapshot['approval_scheme'],$snapshot['prepared_by']);
+        unset($snapshot['approval_scheme'],$snapshot['approval_mode'],$snapshot['prepared_by']);
         $snapshot['manager']=$manager->only(['id','name','nip','position']);
         $b->update(['snapshot'=>$snapshot]);
         $this->assertFalse($b->fresh()->twoParty());
         $html=view('basts.pdf',['bast'=>$b->fresh()])->render();
-        $this->assertStringContainsString('TIGA PIHAK',$html);
+        $this->assertStringContainsString('MENUNGGU PERSETUJUAN PENGELOLA',$html);
         $this->assertStringContainsString('<td>Mengetahui/Menyetujui,</td>', $html);
         $this->assertStringNotContainsString('Penanggung Jawab Aset', $html);
         $this->assertStringNotContainsString('Pengguna Aset', $html);
-        $workflow->approve($responsible,$b);
-        $workflow->approve($holder,$b);
         $this->assertNull($asset->fresh()->holder_id);
         $workflow->approve($manager,$b);
         $this->assertSame('completed',$b->fresh()->status);

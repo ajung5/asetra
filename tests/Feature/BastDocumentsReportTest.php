@@ -61,9 +61,7 @@ class BastDocumentsReportTest extends TestCase
         extract($this->fixture());
         $this->actingAs($manager)->get(route('basts.show',$bast))->assertOk()->assertDontSee('name="signed_pdf"',false);
         $this->post(route('basts.evidence.store',$bast), $this->payload())->assertStatus(422);
-        $workflow->approve($responsible,$bast);
-        $this->post(route('basts.evidence.store',$bast), $this->payload())->assertStatus(422);
-        $workflow->approve($holder,$bast);
+        $workflow->approve($manager,$bast);
         $bast->refresh();
         $snapshot = $bast->snapshot;
         $approvals = $bast->approvals;
@@ -134,8 +132,7 @@ class BastDocumentsReportTest extends TestCase
         );
         $this->get(route('basts.evidence.download', [$uploaded, $draft->id]))->assertNotFound();
 
-        $workflow->approve($responsible, $uploaded);
-        $workflow->approve($holder, $uploaded);
+        $workflow->approve($manager, $uploaded);
         $this->actingAs($manager)->post(route('basts.evidence.store', $uploaded), $this->payload())->assertRedirect();
         $this->assertSame('completed', $uploaded->fresh()->status);
         $this->assertSame('signed', $uploaded->signedDocument()->sole()->kind);
@@ -146,9 +143,9 @@ class BastDocumentsReportTest extends TestCase
     public function test_returns_reports_and_document_permissions_are_separated(): void
     {
         extract($this->fixture());
-        foreach ([$holder,$responsible] as $actor) $workflow->approve($actor,$bast);
+        $workflow->approve($manager,$bast);
         $return = $workflow->create($manager,array_replace($data,['type'=>'return','number'=>'DOC-RETURN','occurred_at'=>'2025-02-02']));
-        foreach ([$holder,$responsible] as $actor) $workflow->approve($actor,$return);
+        $workflow->approve($manager,$return);
         $this->actingAs($manager)->post(route('basts.evidence.store',$return), array_replace($this->payload(), ['signature_type'=>'wet','photo'=>$this->photo()]))->assertRedirect();
         $this->assertNull($asset->fresh()->holder_id);
         $this->assertDatabaseCount('bast_evidence',2);

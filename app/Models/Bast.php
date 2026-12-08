@@ -22,7 +22,15 @@ class Bast extends Model {
         return ($this->snapshot['approval_scheme'] ?? null) === 'two_party';
     }
 
+    /** Pending transactions use the current workflow; closed documents retain their recorded approval scheme. */
+    public function managerOnlyApproval(): bool {
+        return $this->status === 'pending' || ($this->snapshot['approval_mode'] ?? null) === 'manager_only';
+    }
+
     public function signerSlots(): array {
+        if ($this->managerOnlyApproval()) {
+            return ['manager' => $this->snapshot['approved_by']['id'] ?? $this->manager_id];
+        }
         return $this->twoParty()
             ? ['responsible' => $this->responsible_id, 'user' => $this->user_id]
             : ['manager' => $this->manager_id, 'user' => $this->user_id, 'responsible' => $this->responsible_id];
@@ -38,6 +46,9 @@ class Bast extends Model {
     }
 
     public function approvalCount(): int {
+        if ($this->status === 'pending' && $this->managerOnlyApproval()) {
+            return 0;
+        }
         return count(array_intersect_key($this->approvals ?? [], $this->signerSlots()));
     }
 

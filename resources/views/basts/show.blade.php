@@ -26,23 +26,35 @@
                 @endif
             </dl>
         </div>
-        <div class="grid {{ $bast->twoParty() ? 'md:grid-cols-2' : 'md:grid-cols-3' }} gap-4 my-6">
-            @foreach (array_intersect_key(['manager' => 'Pengelola aset', 'user' => 'Pengguna aset', 'responsible' => 'Penanggung jawab'], $bast->signerSlots()) as $key => $title)
+        <div class="grid {{ $bast->twoParty() && !$bast->managerOnlyApproval() ? 'md:grid-cols-2' : 'md:grid-cols-3' }} gap-4 my-6">
+            @foreach (($bast->twoParty() && !$bast->managerOnlyApproval() ? ['user' => 'Pemegang aset', 'responsible' => 'Penanggung jawab'] : ['manager' => 'Pengelola aset', 'user' => 'Pemegang aset', 'responsible' => 'Penanggung jawab']) as $key => $title)
+                @php
+                    $person = $key === 'manager' && $bast->managerOnlyApproval()
+                        ? ($bast->snapshot['approved_by'] ?? []) : ($bast->snapshot[$key] ?? []);
+                @endphp
                 <div class="bast-signer-card">
                     <p class="text-xs text-slate-400">{{ $title }}</p>
-                    <p class="font-semibold my-2">{{ $bast->snapshot[$key]['name'] }}</p>
-                    <p class="text-xs">NIP {{ $bast->snapshot[$key]['nip'] ?: '—' }}</p>
+                    <p class="font-semibold my-2">{{ $person['name'] ?? ($key === 'manager' ? '—' : 'Tidak tercatat') }}</p>
+                    <p class="text-xs">NIP {{ ($person['nip'] ?? null) ?: '—' }}</p>
                     <p class="mt-3 text-emerald-700">
-                        {{ isset($bast->approvals[$key]) ? 'Disetujui · ' . $bast->approvals[$key]['at'] : 'Menunggu' }}</p>
+                        @if ($bast->managerOnlyApproval() && $key !== 'manager')
+                            Pihak dalam BAST
+                        @elseif ($key === 'manager' && $bast->status === 'pending')
+                            Menunggu persetujuan pengelola
+                        @elseif (isset($bast->approvals[$key]))
+                            Disetujui · {{ $bast->approvals[$key]['at'] }}
+                        @else
+                            {{ $bast->status === 'pending' ? 'Menunggu' : '—' }}
+                        @endif</p>
                 </div>
             @endforeach
         </div>
         <p class="text-sm text-slate-500">Tanggal transaksi: {{ $bast->occurred_at->format('d-m-Y') }}. Persetujuan akun adalah catatan workflow; dokumen dapat diunduh untuk penandatanganan para pihak.</p>
-        @if ($bast->status === 'pending' && $bast->signerSlot((int) auth()->id()) !== null && !isset($bast->approvals[$bast->signerSlot((int) auth()->id())]))
+        @if (App\Services\Access::canApproveBast(auth()->user(), $bast))
             <form method="post" action="{{ route('basts.approve', $bast) }}" class="border-t mt-5 pt-5">@csrf<label
                     class="flex items-center gap-3"><input class="!w-auto" type="checkbox" required name="confirmation"
                         value="1">Saya telah memeriksa rincian BAST dan menyetujui transaksi ini.</label><button
-                    class="btn primary mt-4">Setujui sesuai peran saya</button></form>
+                    class="btn primary mt-4">Setujui BAST sebagai pengelola</button></form>
             @endif @if (
                 $bast->status === 'pending' &&
                     (auth()->user()->admin() || auth()->id() === $bast->responsible_id || (auth()->id() === $bast->manager_id && (!$bast->twoParty() || App\Services\Access::canPrepareBast(auth()->user(), $bast->asset)))))

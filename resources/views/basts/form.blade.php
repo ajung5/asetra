@@ -68,7 +68,7 @@
                 @endforeach
             </select></label>
         <p class="text-xs text-slate-500">Unit Kerja pemilik tidak berubah. Pengguna dapat berasal dari Unit Kerja lain. Penanggung jawab
-            dan pengguna harus berbeda. BAST baru memerlukan persetujuan kedua pihak. Untuk mengganti pengguna, selesaikan
+            dan pengguna harus berbeda. Persetujuan di Asetra hanya dilakukan oleh pengelola aset Unit Kerja pemilik. Kedua pihak tetap tercantum dalam dokumen BAST. Untuk mengganti pengguna, selesaikan
             pengembalian terlebih dahulu.</p>
         <fieldset class="border-t pt-4">
             <legend class="font-semibold">Dokumen Berita Acara</legend>

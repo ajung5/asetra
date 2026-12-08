@@ -413,7 +413,7 @@
     <div class="number">NOMOR: {{ $bast->number }}</div>
     @if ($bast->status !== 'completed')
         <div class="stamp">
-            {{ $bast->status === 'cancelled' ? 'DIBATALKAN' : ($two ? 'DRAFT — MENUNGGU PERSETUJUAN DUA PIHAK' : 'DRAFT — MENUNGGU PERSETUJUAN TIGA PIHAK') }}
+            {{ $bast->status === 'cancelled' ? 'DIBATALKAN' : ($bast->managerOnlyApproval() ? 'DRAFT — MENUNGGU PERSETUJUAN PENGELOLA' : ($two ? 'DRAFT — MENUNGGU PERSETUJUAN DUA PIHAK' : 'DRAFT — MENUNGGU PERSETUJUAN TIGA PIHAK')) }}
         </div>
     @endif
     <p>

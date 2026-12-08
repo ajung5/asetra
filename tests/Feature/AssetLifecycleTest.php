@@ -88,10 +88,10 @@ class AssetLifecycleTest extends TestCase
         $this->assertTrue($asset->fresh()->ever_bast);
         $this->action($manager,$asset,'archive')->assertStatus(422);
         $this->action($manager,$asset,'propose',['kind'=>'destruction'])->assertStatus(422);
-        foreach ([$holder,$reviewer] as $u) $w->approve($u,$b);
+        $w->approve($manager,$b);
         $this->action($manager,$asset,'archive')->assertStatus(422);
         $return=$w->create($manager,array_replace($data,['number'=>'LC/B2','type'=>'return','occurred_at'=>'2025-02-02']));
-        foreach ([$holder,$reviewer] as $u) $w->approve($u,$return);
+        $w->approve($manager,$return);
         $this->action($manager,$asset,'delete')->assertForbidden();
         $this->action($manager,$asset,'archive')->assertRedirect();
         $this->actingAs($admin)->delete(route('basts.destroy',$return),['confirmation'=>'HAPUS BAST','reason'=>'Pengujian guard'])->assertSessionHasErrors();

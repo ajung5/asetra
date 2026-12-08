@@ -24,20 +24,20 @@ class BastDeletionTest extends TestCase
         $target = Opd::create(['name'=>'Target','address'=>'Alamat']);
         $person = fn ($name, $opd, $role, $functions) => User::create(['name'=>$name, 'email'=>$name.'@example.test', 'password'=>'TestingPassword123', 'role'=>$role, 'opd_id'=>$opd->id, 'functions'=>$functions, 'active'=>true, 'position'=>'Jabatan']);
         $admin = $person('Admin', $owner, 'admin', []);
+        $manager = $person('Manager', $owner, 'user', ['manager']);
         $responsible = $person('Responsible', $owner, 'user', ['responsible']);
         $holder = $person('Holder', $target, 'user', ['holder']);
         $asset = Asset::create(['uuid'=>(string)Str::uuid(), 'inventory_id'=>'DELETE-01', 'code'=>'K', 'name'=>'Radio', 'category'=>'Komunikasi', 'brand'=>'Test', 'acquired_at'=>'2025-01-01', 'condition'=>'Baik', 'location'=>'Ruang', 'opd_id'=>$owner->id]);
         AssetHistory::create(['asset_id'=>$asset->id, 'event'=>'registered', 'snapshot'=>[]]);
         $data = ['asset_id'=>$asset->id, 'type'=>'handover', 'number'=>'DEL/001', 'occurred_at'=>'2025-02-01', 'holder_opd_id'=>$target->id, 'user_id'=>$holder->id, 'responsible_id'=>$responsible->id];
-        return compact('owner','target','admin','responsible','holder','asset','data');
+        return compact('owner','target','admin','manager','responsible','holder','asset','data');
     }
 
     private function complete(array $f, array $overrides = []): Bast
     {
         $workflow = app(BastWorkflow::class);
         $bast = $workflow->create($f['admin'], array_replace($f['data'], $overrides));
-        $workflow->approve($f['responsible'], $bast);
-        $workflow->approve($f['holder'], $bast);
+        $workflow->approve($f['manager'], $bast);
         return $bast->fresh();
     }
 

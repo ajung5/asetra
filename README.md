@@ -2,7 +2,7 @@
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
-**Workflow saat ini (v1.5.1):** BAST baru menggunakan dua penandatangan, penanggung jawab aset Unit Kerja pemilik dan pengguna aset. Pengelola/admin dapat menyiapkan dokumen tetapi tidak menandatangani sebagai pengelola. BAST lama tetap memakai skema tiga pihak, termasuk dokumen pending. Keterangan tiga pihak di bagian changelog merujuk pada versi historis.
+**Workflow saat ini:** Persetujuan aplikasi untuk seluruh transaksi pending hanya dilakukan oleh pengelola aktif Unit Kerja pemilik aset. Pemegang aset dan penanggung jawab tetap menjadi pihak dokumen; riwayat transaksi selesai memakai skema persetujuan asal. Persetujuan aplikasi bukan TTE.
 
 ## Pembaruan v1.11.0
 

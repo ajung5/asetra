@@ -46,9 +46,8 @@ class CrossOpdHandoverTest extends TestCase
         $this->assertSame($target->id,$b->holderOpdId());
         $this->assertSame('Plt. Camat',$b->snapshot['user']['position']);
         $this->assertSame($owner->id,$b->snapshot['opd']['id']);
-        $workflow->approve($recipient,$b);
         $this->assertNull($asset->fresh()->holder_id);
-        $workflow->approve($responsible,$b);
+        $workflow->approve($manager,$b);
         $this->assertSame($owner->id,$asset->fresh()->opd_id);
         $this->assertSame($recipient->id,$asset->fresh()->holder_id);
         $this->assertSame($target->id,$asset->fresh()->holderOpdId());
@@ -61,7 +60,7 @@ class CrossOpdHandoverTest extends TestCase
         $this->actingAs($admin)->post(route('admin.user'),['id'=>$recipient->id,'name'=>$recipient->name,'email'=>$recipient->email,'role'=>'user','active'=>1,'opd_id'=>$other->id,'position'=>'Jabatan','functions'=>['manager'],'assignments_present'=>1])->assertStatus(422);
         $this->actingAs($manager)->post(route('basts.store'),array_replace($this->payload($f,'return','CROSS/002'),['holder_opd_id'=>$other->id]))->assertStatus(422);
         $return=$workflow->create($manager,$this->payload($f,'return','CROSS/003'));
-        foreach ([$recipient,$responsible] as $signer) $workflow->approve($signer,$return);
+        $workflow->approve($manager,$return);
         $this->assertNull($asset->fresh()->holder_id);
         $this->assertNull($asset->fresh()->holderOpdId());
         $this->assertSame($owner->id,$asset->fresh()->opd_id);
@@ -114,14 +113,10 @@ class CrossOpdHandoverTest extends TestCase
         $this->post(route('basts.store'), array_replace($data, ['occurred_at' => '2025-01-01']))->assertRedirect();
         $b = \App\Models\Bast::sole();
         $workflow = app(BastWorkflow::class);
-        foreach ([$recipient, $responsible] as $signer) {
-            $workflow->approve($signer, $b);
-        }
+        $workflow->approve($manager, $b);
         // Finish a return later than acquisition, so the next handover is constrained by history.
         $returned = $workflow->create($manager, array_replace($this->payload($f, 'return', 'DATE/RETURN'), ['occurred_at' => '2025-03-01']));
-        foreach ([$recipient, $responsible] as $signer) {
-            $workflow->approve($signer, $returned);
-        }
+        $workflow->approve($manager, $returned);
         $this->get($url)->assertOk()->assertSee('min="2025-03-01"', false);
         $again = $this->payload($f, 'handover', 'DATE/AGAIN');
         $this->from($url)->post(route('basts.store'), array_replace($again, ['occurred_at' => '2025-02-28']))

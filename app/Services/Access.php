@@ -45,6 +45,11 @@ class Access {
             $u->hasFunctionInOpd('manager', (int) ($b->snapshot['asset']['opd_id'] ?? 0));
     }
 
+    public static function canApproveBast(User $u, Bast $b): bool {
+        return $u->active && $b->status === 'pending' &&
+            $u->hasFunctionInOpd('manager', (int) $b->asset->opd_id);
+    }
+
     public static function bast(User $u, Bast $b): void {
         abort_unless(self::canViewBast($u, $b), 403);
     }
