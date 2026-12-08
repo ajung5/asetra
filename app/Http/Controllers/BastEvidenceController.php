@@ -39,15 +39,8 @@ class BastEvidenceController extends Controller {
 
     public function download(Request $request, Bast $bast, int $evidence) {
         Access::bast($request->user(), $bast);
-        $row = $bast->evidence()->findOrFail($evidence);
-        $bytes = base64_decode($row->content, true);
-        abort_if(
-            $bytes === false ||
-                strlen($bytes) !== (int) $row->size ||
-                !hash_equals($row->sha256, hash('sha256', $bytes)),
-            500,
-            'Integritas arsip tidak sesuai.'
-        );
+        $row = $bast->evidence()->whereIn('kind', ['signed', 'photo'])->findOrFail($evidence);
+        $bytes = BastDocuments::verifiedContent($row);
         $extension = match ($row->mime) {
             'application/pdf' => 'pdf',
             'image/jpeg' => 'jpg',

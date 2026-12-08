@@ -14,7 +14,7 @@
             <p>Unit Kerja pengguna aktif: {{ $opds[$currentOpdId]->name ?? '—' }}</p>
         @endif
     </section>
-    <form method="post" action="{{ route('basts.store') }}" class="panel max-w-3xl space-y-5">
+    <form method="post" action="{{ route('basts.store') }}" enctype="multipart/form-data" class="panel max-w-3xl space-y-5">
         @csrf
         <input type="hidden" name="asset_id" value="{{ $asset->id }}">
         <input type="hidden" name="type" value="{{ $asset->holder_id ? 'return' : 'handover' }}">
@@ -70,7 +70,32 @@
         <p class="text-xs text-slate-500">Unit Kerja pemilik tidak berubah. Pengguna dapat berasal dari Unit Kerja lain. Penanggung jawab
             dan pengguna harus berbeda. BAST baru memerlukan persetujuan kedua pihak. Untuk mengganti pengguna, selesaikan
             pengembalian terlebih dahulu.</p>
+        <fieldset class="border-t pt-4">
+            <legend class="font-semibold">Dokumen Berita Acara</legend>
+            <label class="flex items-center gap-3 mt-2">
+                <input class="!w-auto" type="radio" name="draft_source" value="system"
+                    @checked(old('draft_source', 'system') !== 'upload')>
+                Pakai draf dari Asetra
+            </label>
+            <label class="flex items-center gap-3 mt-2">
+                <input class="!w-auto" type="radio" name="draft_source" value="upload"
+                    @checked(old('draft_source', 'system') === 'upload')>
+                Unggah draf sendiri
+            </label>
+            <div id="bast-draft-upload" class="mt-3">
+                <label for="bast-draft-pdf">File PDF draf
+                    <input id="bast-draft-pdf" type="file" name="draft_pdf" accept=".pdf,application/pdf"
+                        aria-describedby="bast-draft-help">
+                </label>
+                <p id="bast-draft-help" class="text-sm text-slate-500 mt-2">
+                    Untuk sumber unggahan, pilih PDF maksimal 2 MB sebelum tanda tangan.
+                    Pastikan nomor, aset, tanggal, dan pihak dalam PDF sesuai dengan formulir.
+                </p>
+                <a class="btn mt-3" id="bast-draft-local-preview" target="_blank" rel="noopener noreferrer" hidden>Lihat PDF yang dipilih</a>
+            </div>
+        </fieldset>
         <button class="btn primary" type="submit" @disabled($dateBounds['min'] > $dateBounds['max'])>Buat & ajukan BAST</button>
     </form>
     <script src="{{ asset('js/bast-recipient.js') }}?v={{ config('asetra.version') }}" defer></script>
+    <script src="{{ asset('js/bast-draft.js') }}?v={{ config('asetra.version') }}" defer></script>
 @endsection

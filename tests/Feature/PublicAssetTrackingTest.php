@@ -45,6 +45,35 @@ class PublicAssetTrackingTest extends TestCase
         $this->get(route('track', $asset->uuid))->assertOk()->assertSee('Tidak aktif')->assertDontSee('Terdaftar · Aktif');
     }
 
+    public function test_asset_coordinates_only_appear_on_operational_opted_in_qr_pages(): void
+    {
+        [$asset, $manager] = $this->specimen();
+        $payload = $asset->only(['inventory_id', 'code', 'name', 'category', 'brand', 'condition', 'location', 'unit', 'price', 'opd_id']);
+        $payload['acquired_at'] = $asset->acquired_at->toDateString();
+        $coordinateInput = ['latitude' => '-6,5718', 'longitude' => '107.7644'];
+        $track = route('track', $asset->uuid);
+
+        $this->actingAs($manager)->put(route('assets.update', $asset), [...$payload, 'latitude' => '-6.5718'])
+            ->assertSessionHasErrors('longitude');
+        $this->assertNull($asset->fresh()->latitude);
+
+        $this->put(route('assets.update', $asset), [...$payload, ...$coordinateInput, 'show_map_on_qr' => '0'])
+            ->assertSessionHasNoErrors()->assertRedirect(route('assets.show', $asset));
+        $this->get($track)->assertOk()->assertDontSee('maps.google.com')->assertDontSee('-6.571800');
+
+        $this->put(route('assets.update', $asset), [...$payload, 'show_map_on_qr' => '1'])
+            ->assertSessionHasNoErrors()->assertRedirect(route('assets.show', $asset));
+        $response = $this->get($track)->assertOk()->assertSee('maps.google.com/maps', false)
+            ->assertSee('-6.571800,107.764400')->assertDontSee('PRIVATE-LOCATION-190');
+        $this->assertStringContainsString(
+            'frame-src https://maps.google.com https://www.google.com',
+            $response->headers->get('Content-Security-Policy')
+        );
+
+        $asset->update(['archived' => true, 'lifecycle_state' => 'archived']);
+        $this->get($track)->assertOk()->assertSee('Tidak aktif')->assertDontSee('maps.google.com');
+    }
+
     public function test_qr_uses_same_configured_origin_even_when_request_and_app_url_change(): void
     {
         [$asset, $manager] = $this->specimen();

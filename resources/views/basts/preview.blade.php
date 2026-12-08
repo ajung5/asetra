@@ -5,7 +5,8 @@
             <div>
                 <h1 id="preview-title">Preview BAST</h1>
                 <p class="text-slate-500">{{ $bast->number }} ·
-                    {{ $bast->type === 'return' ? 'Pengembalian' : 'Serah terima' }} · {{ $bast->status }}</p>
+                    {{ $bast->type === 'return' ? 'Pengembalian' : 'Serah terima' }} · {{ $bast->status }} ·
+                    {{ $hasUploadedDraft ? 'Draf PDF unggahan' : 'Draf dari Asetra' }}</p>
             </div>
             <div class="preview-actions">
                 <a class="btn" href="{{ route('basts.show', $bast) }}"><x-icon name="arrow-left" />Kembali</a>

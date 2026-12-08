@@ -53,6 +53,30 @@
                     @endforeach
                 </select></label>
         </div>
+        <fieldset class="mt-6 border-t pt-4">
+            <legend class="font-semibold">Koordinat lokasi aset</legend>
+            <p id="asset-coordinate-help" class="text-sm text-slate-500 mb-3">
+                Masukkan dua angka desimal, misalnya −6.571800 dan 107.764400, atau kosongkan keduanya.
+            </p>
+            <div class="grid md:grid-cols-2 gap-5">
+                <label>Latitude<input type="text" name="latitude" inputmode="decimal" maxlength="24"
+                        aria-describedby="asset-coordinate-help" value="{{ old('latitude', $asset->latitude) }}"
+                        placeholder="-6.571800"></label>
+                <label>Longitude<input type="text" name="longitude" inputmode="decimal" maxlength="24"
+                        aria-describedby="asset-coordinate-help" value="{{ old('longitude', $asset->longitude) }}"
+                        placeholder="107.764400"></label>
+            </div>
+            <input type="hidden" name="show_map_on_qr" value="0">
+            <label class="flex items-center gap-3 mt-4">
+                <input type="checkbox" name="show_map_on_qr" value="1" class="!w-auto"
+                    aria-describedby="asset-coordinate-public-help"
+                    @checked((string) old('show_map_on_qr', $asset->show_map_on_qr) === '1')>
+                Tampilkan peta di halaman QR publik
+            </label>
+            <p id="asset-coordinate-public-help" class="text-sm text-slate-500 mt-2">
+                Siapa pun yang membuka tautan QR dapat melihat koordinat saat opsi ini aktif.
+            </p>
+        </fieldset>
         <div class="mt-6 flex gap-3"><button class="btn primary">Simpan aset</button><a class="btn"
                 href="{{ route('assets.index') }}">Batal</a></div>
     </form>

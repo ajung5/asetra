@@ -8,6 +8,7 @@ use App\Models\Audit;
 use App\Models\Bast;
 use App\Models\Opd;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -66,8 +67,8 @@ class BastWorkflow {
         }
     }
 
-    public function create(User $actor, array $d): Bast {
-        return DB::transaction(function () use ($actor, $d) {
+    public function create(User $actor, array $d, ?UploadedFile $draft = null): Bast {
+        return DB::transaction(function () use ($actor, $d, $draft) {
             $a = Asset::lockForUpdate()->findOrFail($d['asset_id']);
             Access::prepareBast($actor, $a);
             abort_unless($a->isOperational(), 422, 'Aset nonaktif tidak dapat dibuatkan BAST.');
@@ -121,6 +122,16 @@ class BastWorkflow {
                 ],
                 'approvals' => []
             ]);
+            if ($draft !== null) {
+                $document = $b->draftDocument()->create([
+                    ...BastDocuments::draftPayload($draft), 'kind' => 'draft', 'uploaded_by' => $actor->id,
+                ]);
+                Audit::create([
+                    'actor_id' => $actor->id,
+                    'action' => 'bast.draft.uploaded',
+                    'data' => ['bast' => $b->id, 'evidence' => $document->id, 'sha256' => $document->sha256],
+                ]);
+            }
             Audit::create(['actor_id' => $actor->id, 'action' => 'bast.created', 'data' => ['bast' => $b->id]]);
 
             return $b;

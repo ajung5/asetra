@@ -37,8 +37,8 @@ class ExcelImport {
         foreach ($workbook['rows'] as $row) {
             $data = [];
             foreach ($columns as $header => [$field]) {
-                $value = $row['values'][$header];
-                $type = $row['types'][$header];
+                $value = $row['values'][$header] ?? null;
+                $type = $row['types'][$header] ?? null;
                 if (in_array($type, [DataType::TYPE_FORMULA, DataType::TYPE_ERROR], true)) {
                     $add($row['row'], $header, 'Gunakan nilai biasa, bukan formula atau error Excel.');
                     $value = null;
@@ -75,6 +75,8 @@ class ExcelImport {
                     $value = array_values(
                         array_unique(array_map(fn($token) => ImportSchema::FUNCTIONS[$token] ?? $token, $tokens))
                     );
+                } elseif ($header === 'tampilkan_peta_qr' && is_bool($value)) {
+                    $value = (int) $value;
                 } elseif ($value !== null && $value !== '') {
                     $value = (string) $value;
                 } else {
@@ -85,8 +87,14 @@ class ExcelImport {
             if ($kind === 'users') {
                 $data['email'] = mb_strtolower($data['email'] ?? '');
                 $data['opd_id'] = array_map('trim', explode(',', (string) ($data['opd_id'] ?? '')));
+            } elseif ($kind === 'assets') {
+                $data = AssetCoordinates::normalize($data);
             }
-            $validator = Validator::make($data, $this->rules($kind, $allowedOpds), $this->messages());
+            $validator = Validator::make(
+                $data,
+                $this->rules($kind, $allowedOpds),
+                $kind === 'assets' ? [...$this->messages(), ...AssetCoordinates::messages()] : $this->messages()
+            );
             foreach ($validator->errors()->messages() as $field => $messages) {
                 $base = explode('.', $field)[0];
                 $header = array_search($base, array_column($columns, 0), true);
@@ -114,7 +122,7 @@ class ExcelImport {
                 }
             }
             if (!isset($invalidRows[$row['row']])) {
-                $prepared[] = $data;
+                $prepared[] = $kind === 'assets' ? AssetCoordinates::rounded($data) : $data;
             }
         }
         $report = [
@@ -271,7 +279,7 @@ class ExcelImport {
         $rules['condition'] = 'required|in:Baik,Rusak ringan,Rusak berat';
         $rules['opd_id'] = ['required', 'integer', Rule::in($opds)];
 
-        return $rules;
+        return [...$rules, ...AssetCoordinates::rules()];
     }
 
     private function messages(): array {

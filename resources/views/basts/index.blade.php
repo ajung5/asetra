@@ -61,7 +61,7 @@
                     <tr>
                         @if ($admin)
                             <th><input id="bast-select-all" type="checkbox" class="!w-auto"
-                                    aria-label="Pilih semua BAST pada halaman ini" @disabled($basts->getCollection()->every(fn($b) => $b->signed_document_exists))></th>
+                                    aria-label="Pilih semua BAST pada halaman ini" @disabled($basts->getCollection()->every(fn($b) => $b->signed_document_exists || $b->draft_document_exists))></th>
                         @endif
                         <th>Nomor</th>
                         <th>Jenis</th>
@@ -79,7 +79,7 @@
                         <tr>
                             @if ($admin)
                                 <td>
-                                    @if (!$b->signed_document_exists)
+                                    @if (!$b->signed_document_exists && !$b->draft_document_exists)
                                         <input type="checkbox" class="!w-auto" name="ids[]" value="{{ $b->id }}"
                                         aria-label="Pilih BAST {{ $b->number }}">@else<span
                                             title="Arsip dilindungi">—</span>
@@ -107,7 +107,7 @@
                             <td>
                                 <div class="flex flex-wrap gap-2"><a class="btn"
                                         href="{{ route('basts.show', $b) }}">Detail</a>
-                                    @if ($admin && !$b->signed_document_exists)
+                                    @if ($admin && !$b->signed_document_exists && !$b->draft_document_exists)
                                         <button type="button" class="btn bast-danger"
                                             data-bast-single="{{ $b->id }}"
                                             aria-label="Hapus BAST {{ $b->number }}">Hapus</button>

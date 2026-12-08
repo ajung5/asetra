@@ -113,6 +113,51 @@ class ExcelImportTest extends TestCase
         $this->assertDatabaseCount('basts', 0);
     }
 
+    public function test_asset_import_accepts_old_template_and_public_coordinates(): void
+    {
+        $legacy = $this->workbook('assets', [$this->assetRow()], function ($book) {
+            $sheet = $book->getSheetByName('Data');
+            foreach (['Q', 'R', 'S'] as $col) {
+                $sheet->setDataValidation($col . '2:' . $col . '501');
+            }
+            $sheet->removeColumn('Q', 3);
+            $sheet->setAutoFilter('A1:S501');
+        });
+        $this->upload('assets', $legacy)->assertSessionHas('import_report.imported', 1);
+
+        $row = $this->assetRow([
+            'id_inventaris' => '0002', 'serial' => '', 'latitude' => '-6,5718',
+            'longitude' => '107.7644', 'tampilkan_peta_qr' => 'Ya',
+        ]);
+        $this->upload('assets', $this->workbook('assets', [$row]))->assertSessionHas('import_report.imported', 1);
+
+        $oldAsset = Asset::where('inventory_id', '0001')->sole();
+        $newAsset = Asset::where('inventory_id', '0002')->sole();
+        $this->assertNull($oldAsset->latitude);
+        $this->assertFalse($oldAsset->show_map_on_qr);
+        $this->assertSame('-6.571800', $newAsset->latitude);
+        $this->assertSame('107.764400', $newAsset->longitude);
+        $this->assertTrue($newAsset->show_map_on_qr);
+    }
+
+    public function test_asset_import_rejects_incomplete_or_out_of_range_coordinates(): void
+    {
+        $rows = [
+            $this->assetRow(['latitude' => '-6.5718']),
+            $this->assetRow(['id_inventaris' => '0002', 'serial' => '', 'latitude' => '91', 'longitude' => '181']),
+            $this->assetRow(['id_inventaris' => '0003', 'serial' => '', 'tampilkan_peta_qr' => 'Ya']),
+        ];
+        $this->upload('assets', $this->workbook('assets', $rows))
+            ->assertSessionHas('import_report.invalid_rows', 3)
+            ->assertSessionHas('import_report.imported', 0);
+
+        $messages = array_column(session('import_report.errors'), 'message');
+        $this->assertContains('Isi longitude bersama latitude.', $messages);
+        $this->assertContains('Longitude harus antara −180 dan 180.', $messages);
+        $this->assertContains('Isi latitude untuk menampilkan peta di QR publik.', $messages);
+        $this->assertDatabaseCount('assets', 0);
+    }
+
     public function test_user_import_hashes_password_and_maps_functions_without_leaking_password(): void
     {
         $this->upload('users', $this->workbook('users', [$this->userRow()]))

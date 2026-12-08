@@ -51,6 +51,15 @@
         <form method="post" action="{{ route('assets.labels') }}" target="_blank" class="mt-4">@csrf<input type="hidden" name="ids[]" value="{{ $asset->id }}"><button class="btn w-full"><x-icon name="qr" />{{ 'Cetak stiker · 7 × 4 cm' }}</button></form>
     </div>
 </div>
+@if ($assetMap = App\Services\AssetCoordinates::maps($asset))
+    <section class="panel mt-6" aria-labelledby="asset-map-title">
+        <h2 id="asset-map-title" class="font-semibold text-xl">Koordinat lokasi aset</h2>
+        <p class="my-2">{{ $assetMap['point'] }}</p>
+        <p class="text-sm text-slate-500 mb-3">{{ $asset->isOperational() && $asset->show_map_on_qr
+            ? 'Peta ditampilkan di halaman QR publik.' : 'Koordinat tersedia di detail internal.' }}</p>
+        <a class="btn" href="{{ $assetMap['url'] }}" target="_blank" rel="noopener noreferrer">Buka Google Maps</a>
+    </section>
+@endif
 <section class="panel asset-history-panel" aria-labelledby="asset-history-title">
     <h2 id="asset-history-title" class="text-xl font-semibold mb-3">Riwayat pengguna aset</h2>
     <p class="text-sm text-slate-500 mb-4">Riwayat serah terima dan pengembalian yang telah selesai. Identitas mengikuti snapshot BAST, bukan profil saat ini.</p>

@@ -7,6 +7,7 @@
     </div>
     <div class="panel">
         <h2 class="font-semibold text-xl">{{ $bast->snapshot['asset']['name'] }}</h2>
+        <p class="text-sm mt-2">Sumber Berita Acara · {{ $draft ? 'Draf PDF unggahan' : 'Draf dari Asetra' }}</p>
         <p>{{ $bast->snapshot['asset']['inventory_id'] }} · Unit Kerja pemilik: {{ $bast->snapshot['opd']['name'] }}</p>
         @if (isset($bast->snapshot['holder_opd']))
             <p>Unit Kerja pengguna: {{ $bast->snapshot['holder_opd']['name'] }}</p>
@@ -22,8 +23,7 @@
                 </div>
             @endforeach
         </div>
-        <p class="text-sm text-slate-500">Persetujuan akun adalah catatan workflow. PDF menyediakan kolom tanda tangan
-            basah; aplikasi ini belum terintegrasi TTE tersertifikasi.</p>
+        <p class="text-sm text-slate-500">Persetujuan akun adalah catatan workflow. Dokumen dapat diunduh untuk penandatanganan oleh para pihak.</p>
         @if ($bast->status === 'pending' && $bast->signerSlot((int) auth()->id()) !== null && !isset($bast->approvals[$bast->signerSlot((int) auth()->id())]))
             <form method="post" action="{{ route('basts.approve', $bast) }}" class="border-t mt-5 pt-5">@csrf<label
                     class="flex items-center gap-3"><input class="!w-auto" type="checkbox" required name="confirmation"
@@ -42,7 +42,7 @@
 
     @include('basts.evidence')
 
-    @if(auth()->user()->admin() && $documents->isEmpty())
+    @if(auth()->user()->admin() && !$draft && $documents->isEmpty())
         <link rel="stylesheet" href="{{ asset('css/bast-management.css') }}?v={{ config('asetra.version') }}">
         <section class="panel mt-6">
             <h2 class="font-semibold text-xl">Penghapusan BAST</h2>

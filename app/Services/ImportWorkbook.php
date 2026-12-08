@@ -7,10 +7,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\Reader\IReadFilter;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use ZipArchive;
 
 class ImportWorkbook {
@@ -33,6 +35,7 @@ class ImportWorkbook {
                 );
             $format = match ($header) {
                 'harga' => '#,##0.00',
+                'latitude', 'longitude' => '0.000000',
                 'opd_id' => $kind === 'users' ? '@' : '0',
                 'aktif' => '0',
                 'tanggal_perolehan' => 'yyyy-mm-dd',
@@ -42,6 +45,9 @@ class ImportWorkbook {
                 ->getStyle($col . '2:' . $col . ($limit + 1))
                 ->getNumberFormat()
                 ->setFormatCode($format);
+            if (in_array($header, ImportSchema::ASSET_COORDINATE_HEADERS, true)) {
+                $this->coordinateValidation($data, $col . '2:' . $col . ($limit + 1), $header);
+            }
         }
         $last = Coordinate::stringFromColumnIndex(count($headers));
         $this->header($data, 'A1:' . $last . '1');
@@ -74,7 +80,12 @@ class ImportWorkbook {
         $r = 9;
         foreach ($columns as $header => [, $required, $description, $example]) {
             foreach ([$header, $required ? 'Ya' : 'Tidak', $description, $example] as $i => $value) {
-                $guide->setCellValueExplicit([$i + 1, $r], $value, DataType::TYPE_STRING);
+                if ($i === 3 && in_array($header, ['latitude', 'longitude'], true)) {
+                    $guide->setCellValue([$i + 1, $r], (float) $example);
+                    $guide->getStyle([$i + 1, $r])->getNumberFormat()->setFormatCode('0.000000');
+                } else {
+                    $guide->setCellValueExplicit([$i + 1, $r], $value, DataType::TYPE_STRING);
+                }
             }
             $guide->getRowDimension($r++)->setRowHeight(48);
         }
@@ -102,6 +113,26 @@ class ImportWorkbook {
         $book->setActiveSheetIndex(0);
 
         return $book;
+    }
+
+    private function coordinateValidation(Worksheet $sheet, string $range, string $header): void {
+        $validation = new DataValidation();
+        $validation->setAllowBlank(true);
+        $validation->setShowErrorMessage(true);
+        $validation->setErrorStyle(DataValidation::STYLE_STOP);
+        $validation->setError('Periksa rentang koordinat atau pilih Ya/Tidak.');
+        if ($header === 'tampilkan_peta_qr') {
+            $validation->setType(DataValidation::TYPE_LIST);
+            $validation->setFormula1('"Ya,Tidak"');
+            $validation->setShowDropDown(true);
+        } else {
+            $bound = $header === 'latitude' ? '90' : '180';
+            $validation->setType(DataValidation::TYPE_DECIMAL);
+            $validation->setOperator(DataValidation::OPERATOR_BETWEEN);
+            $validation->setFormula1('-' . $bound);
+            $validation->setFormula2($bound);
+        }
+        $sheet->setDataValidation($range, $validation);
     }
 
     private function header($sheet, string $range): void {
@@ -149,15 +180,17 @@ class ImportWorkbook {
                 throw new \RuntimeException('Missing Data sheet');
             }
             $actual = [];
-            for ($i = 1; $i <= count($headers); $i++) {
+            for ($i = 1; $i <= $info['totalColumns']; $i++) {
                 $cell = $sheet->getCell([$i, 1]);
                 $actual[] = $cell->getDataType() === DataType::TYPE_FORMULA ? '' : trim((string) $cell->getValue());
             }
-            if (
-                count(array_unique($actual)) !== count($headers) ||
-                array_diff($actual, $headers) ||
-                array_diff($headers, $actual)
-            ) {
+            $expected = $kind === 'assets' && count($actual) !== count($headers)
+                ? array_diff($headers, ImportSchema::ASSET_COORDINATE_HEADERS)
+                : $headers;
+            $sortedActual = $actual;
+            sort($sortedActual);
+            sort($expected);
+            if ($sortedActual !== $expected) {
                 throw ValidationException::withMessages([
                     'file' =>
                         'Header tidak sesuai template ' .

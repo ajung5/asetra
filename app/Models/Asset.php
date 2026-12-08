@@ -8,7 +8,15 @@ class Asset extends Model {
     protected $guarded = ['id'];
 
     protected function casts(): array {
-        return ['acquired_at' => 'date', 'archived' => 'boolean', 'ever_bast' => 'boolean', 'price' => 'decimal:2'];
+        return [
+            'acquired_at' => 'date',
+            'archived' => 'boolean',
+            'ever_bast' => 'boolean',
+            'price' => 'decimal:2',
+            'latitude' => 'decimal:6',
+            'longitude' => 'decimal:6',
+            'show_map_on_qr' => 'boolean',
+        ];
     }
 
     /** Soft deletion is a retained lifecycle state, not a global Eloquent scope.

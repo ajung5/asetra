@@ -90,7 +90,7 @@ class PurgeDemoData extends Command
                 }
                 $bastIds = $basts->pluck('id')->map(fn ($id) => (int) $id)->all();
                 if (DB::table('bast_evidence')->whereIn('bast_id', $bastIds)->exists()) {
-                    throw new RuntimeException('Purge ditolak: BAST memiliki arsip dokumen bertanda tangan.');
+                    throw new RuntimeException('Purge ditolak: BAST memiliki draf unggahan atau arsip bertanda tangan.');
                 }
                 $histories = DB::table('asset_histories')->where(function ($q) use ($assetIds, $bastIds) {
                     $q->whereIn('asset_id', $assetIds)->orWhereIn('bast_id', $bastIds);

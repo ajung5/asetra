@@ -27,6 +27,10 @@
         .field { display: grid; grid-template-columns: 39% minmax(0, 1fr); gap: 12px; padding: 11px 0; border-bottom: 1px solid #e2e8f0; }
         dt { color: #526174; font-size: 13px; }
         dd { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+        .location-map { margin-top: 18px; }
+        .location-map h2 { font-size: 17px; margin: 0 0 8px; }
+        .location-map iframe { display: block; width: 100%; height: 250px; border: 1px solid #d9e1eb; border-radius: 9px; }
+        .location-map a { display: inline-block; padding: 6px 0; color: #1f4b97; font-weight: 700; }
         footer { margin: 18px 4px; color: #526174; font-size: 12px; }
         @media (max-width: 350px) { main { width: calc(100% - 20px); margin-top: 12px; } .panel { padding: 17px; } }
     </style>
@@ -56,6 +60,15 @@
                     <div class="field"><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>
                 @endforeach
             </dl>
+            @if ($verification['map'])
+                <section class="location-map" aria-labelledby="location-map-title">
+                    <h2 id="location-map-title">Lokasi aset</h2>
+                    <iframe title="Google Maps · Lokasi aset" src="{{ $verification['map']['embed'] }}"
+                        loading="lazy" referrerpolicy="no-referrer"></iframe>
+                    <p class="note">{{ $verification['map']['point'] }}</p>
+                    <a href="{{ $verification['map']['url'] }}" target="_blank" rel="noopener noreferrer">Buka Google Maps</a>
+                </section>
+            @endif
         @endif
     </section>
     <footer>Informasi verifikasi publik terbatas. Detail administrasi dan riwayat transaksi hanya tersedia untuk akun yang berwenang.</footer>

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Bast extends Model {
     protected $guarded = ['id'];
@@ -42,6 +43,10 @@ class Bast extends Model {
 
     public function evidence() {
         return $this->hasMany(BastEvidence::class);
+    }
+
+    public function draftDocument(): HasOne {
+        return $this->hasOne(BastEvidence::class)->where('kind', 'draft');
     }
 
     public function signedDocument() {

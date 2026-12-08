@@ -77,7 +77,7 @@ class BastDeletion {
                     ->get();
                 $remove = $records->filter(fn($b) => in_array((int) $b->id, $ids, true));
                 if (DB::table('bast_evidence')->whereIn('bast_id', $remove->pluck('id'))->exists()) {
-                    $this->reject('Dokumen BAST bertanda tangan dilindungi dan tidak dapat dihapus.');
+                    $this->reject('BAST dengan draf unggahan atau arsip bertanda tangan dilindungi dan tidak dapat dihapus.');
                 }
                 $found += $remove->count();
                 $remaining = $records->reject(fn($b) => in_array((int) $b->id, $ids, true));
@@ -216,7 +216,7 @@ class BastDeletion {
             }
             $basts = DB::table('basts')->orderBy('id')->lockForUpdate()->get();
             if (DB::table('bast_evidence')->exists()) {
-                $this->reject('Reset ditolak: arsip dokumen BAST bertanda tangan harus dipertahankan.');
+                $this->reject('Reset ditolak: draf unggahan atau arsip bertanda tangan harus dipertahankan.');
             }
             $historyQuery = fn() => DB::table('asset_histories')->where(
                 fn($q) => $q->whereNotNull('bast_id')->orWhereIn('event', ['handover', 'return'])

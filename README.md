@@ -1,8 +1,15 @@
-# Asetra v1.10.2
+# Asetra v1.11.0
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 **Workflow saat ini (v1.5.1):** BAST baru menggunakan dua penandatangan, penanggung jawab aset Unit Kerja pemilik dan pengguna aset. Pengelola/admin dapat menyiapkan dokumen tetapi tidak menandatangani sebagai pengelola. BAST lama tetap memakai skema tiga pihak, termasuk dokumen pending. Keterangan tiga pihak di bagian changelog merujuk pada versi historis.
+
+## Pembaruan v1.11.0
+
+- Lokasi aset dapat dilengkapi latitude dan longitude opsional. Pada QR publik, peta Google Maps hanya tampil untuk aset aktif dengan kedua koordinat dan opsi publik yang diaktifkan. Koordinat lama tetap kosong setelah migrasi.
+- Template Excel aset menambah `latitude`, `longitude`, dan `tampilkan_peta_qr`. Importer juga menerima template aset lama dengan 19 kolom. Pilih `Ya` bila koordinat memang boleh terlihat melalui QR. Untuk nilai koordinat, gunakan angka desimal sesuai pengaturan Excel.
+- BAST dapat menggunakan PDF bawaan atau draf PDF unggahan (maksimal 2 MB). PDF unggahan menjadi dokumen yang dilihat dan diunduh dari Preview BAST. Akses mengikuti izin BAST. Arsip PDF bertanda tangan tetap dapat diunggah setelah persetujuan. BAST dengan draf unggahan dilindungi oleh retensi dokumen aplikasi.
+- Setelah memperbarui kode, jalankan `php artisan config:clear`, `php artisan view:clear`, dan `php artisan migrate` sebelum membuka aplikasi.
 
 ## Kebutuhan
 

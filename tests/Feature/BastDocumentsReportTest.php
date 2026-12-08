@@ -91,6 +91,49 @@ class BastDocumentsReportTest extends TestCase
         $this->assertDatabaseCount('bast_evidence',2);
     }
 
+    public function test_uploaded_draft_is_used_for_preview_and_kept_separate_from_signed_archive(): void
+    {
+        extract($this->fixture());
+        $workflow->cancel($manager, $bast, 'Dibatalkan untuk penggantian draf');
+        $create = [...$data, 'number' => 'DRAFT-UPLOAD', 'draft_source' => 'upload'];
+        $this->actingAs($manager)->get(route('basts.create', $asset))->assertOk()->assertSee('Unggah draf sendiri');
+        $this->post(route('basts.store'), $create)->assertSessionHasErrors('draft_pdf');
+        $this->post(route('basts.store'), [
+            ...$create, 'draft_pdf' => UploadedFile::fake()->createWithContent('invalid.pdf', 'Not a PDF'),
+        ])->assertSessionHasErrors('draft_pdf');
+        $this->assertDatabaseCount('basts', 1);
+        $this->assertDatabaseCount('bast_evidence', 0);
+
+        $file = $this->pdf();
+        $bytes = file_get_contents($file->getRealPath());
+        $this->post(route('basts.store'), [...$create, 'draft_pdf' => $file])->assertSessionHasNoErrors()->assertRedirect();
+        $uploaded = Bast::where('number', 'DRAFT-UPLOAD')->sole();
+        $draft = $uploaded->draftDocument()->firstOrFail();
+        $this->assertSame('pending', $uploaded->status);
+        $this->assertSame($manager->id, $draft->uploaded_by);
+        $this->assertNull($uploaded->signedDocument()->first());
+        $this->assertDatabaseHas('audits', ['action' => 'bast.draft.uploaded', 'actor_id' => $manager->id]);
+
+        $pdfUrl = route('basts.pdf', $uploaded);
+        $this->actingAs($outsider)->get($pdfUrl)->assertForbidden();
+        $this->actingAs($holder)->get(route('basts.preview', $uploaded))->assertOk()->assertSee('Draf PDF unggahan');
+        $response = $this->get($pdfUrl)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertSame($bytes, $response->getContent());
+        $this->assertStringContainsString('inline;', $response->headers->get('Content-Disposition'));
+        $this->get(route('basts.pdf', [$uploaded, 'download' => 1]))->assertHeader(
+            'Content-Disposition', 'attachment; filename="BAST-' . $uploaded->id . '-draf.pdf"'
+        );
+        $this->get(route('basts.evidence.download', [$uploaded, $draft->id]))->assertNotFound();
+
+        $workflow->approve($responsible, $uploaded);
+        $workflow->approve($holder, $uploaded);
+        $this->actingAs($manager)->post(route('basts.evidence.store', $uploaded), $this->payload())->assertRedirect();
+        $this->assertSame('completed', $uploaded->fresh()->status);
+        $this->assertSame('signed', $uploaded->signedDocument()->sole()->kind);
+        $this->assertSame($holder->id, $asset->fresh()->holder_id);
+        $this->assertDatabaseCount('bast_evidence', 2);
+    }
+
     public function test_returns_reports_and_document_permissions_are_separated(): void
     {
         extract($this->fixture());

@@ -37,12 +37,16 @@ final class BastDocuments {
     private static function payload(UploadedFile $file, string $kind): array {
         $path = $file->getRealPath();
         $bytes = $path === false ? false : file_get_contents($path);
-        $field = $kind === 'signed' ? 'signed_pdf' : 'photo';
+        $field = match ($kind) {
+            'draft' => 'draft_pdf',
+            'signed' => 'signed_pdf',
+            default => 'photo',
+        };
         if ($bytes === false || strlen($bytes) === 0 || strlen($bytes) > self::MAX_KB * 1024) {
             throw ValidationException::withMessages([$field => 'File kosong, tidak dapat dibaca, atau melebihi 2 MB.']);
         }
         $mime = new \finfo(FILEINFO_MIME_TYPE)->buffer($bytes);
-        if ($kind === 'signed') {
+        if ($kind !== 'photo') {
             if ($mime !== 'application/pdf' || !str_starts_with($bytes, '%PDF-')) {
                 throw ValidationException::withMessages([$field => 'Dokumen harus berupa PDF.']);
             }
@@ -65,6 +69,23 @@ final class BastDocuments {
             'sha256' => hash('sha256', $bytes),
             'content' => base64_encode($bytes)
         ];
+    }
+
+    public static function draftPayload(UploadedFile $file): array {
+        return self::payload($file, 'draft');
+    }
+
+    public static function verifiedContent(BastEvidence $document): string {
+        $bytes = base64_decode($document->content, true);
+        abort_if(
+            $bytes === false ||
+                strlen($bytes) !== (int) $document->size ||
+                !hash_equals($document->sha256, hash('sha256', $bytes)),
+            500,
+            'Integritas arsip tidak sesuai.'
+        );
+
+        return $bytes;
     }
 
     public function upload(

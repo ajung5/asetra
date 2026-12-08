@@ -4,14 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Asset;
 use App\Models\Bast;
+use App\Models\BastEvidence;
 use App\Models\Opd;
 use App\Models\User;
 use App\Services\Access;
-use App\Services\BastWorkflow;
+use App\Services\BastDeletion;
+use App\Services\BastDocuments;
 use App\Services\BastPdf;
 use App\Services\BastReport;
-use App\Models\BastEvidence;
-use App\Services\BastDeletion;
+use App\Services\BastWorkflow;
 use Illuminate\Http\Request;
 
 class BastController extends Controller {
@@ -21,7 +22,7 @@ class BastController extends Controller {
         $q = BastReport::query($r->user(), $type, $filters);
         $metrics = BastReport::metrics($q, $filters);
         $perPage = in_array($r->integer('per_page'), [10, 25, 50, 100], true) ? $r->integer('per_page') : 10;
-        $basts = $q->withExists('signedDocument')->orderByDesc('id')->paginate($perPage)->withQueryString();
+        $basts = $q->withExists(['signedDocument', 'draftDocument'])->orderByDesc('id')->paginate($perPage)->withQueryString();
         $canReset = $r->user()->admin() && BastDeletion::resetAllowed() && !BastEvidence::exists();
         return response()
             ->view('basts.index', compact('basts', 'type', 'filters', 'metrics', 'canReset'))
@@ -146,9 +147,22 @@ class BastController extends Controller {
             'asset_id' => 'required|exists:assets,id',
             'user_id' => 'required|exists:users,id',
             'responsible_id' => 'required|exists:users,id',
-            'holder_opd_id' => 'nullable|integer|exists:opds,id'
+            'holder_opd_id' => 'nullable|integer|exists:opds,id',
+            'draft_source' => 'nullable|in:system,upload',
+            'draft_pdf' => [
+                'bail', 'required_if:draft_source,upload', 'prohibited_unless:draft_source,upload',
+                'nullable', 'file', 'extensions:pdf', 'mimetypes:application/pdf', 'max:' . BastDocuments::MAX_KB,
+            ],
+        ], [
+            'draft_pdf.required_if' => 'Pilih PDF draf Berita Acara.',
+            'draft_pdf.prohibited_unless' => 'Pilih sumber Unggah draf sendiri untuk mengirim PDF.',
+            'draft_pdf.extensions' => 'Draf Berita Acara harus berupa file .pdf.',
+            'draft_pdf.mimetypes' => 'Draf Berita Acara harus berupa PDF yang valid.',
+            'draft_pdf.max' => 'Ukuran draf Berita Acara maksimal 2 MB.',
         ]);
-        $b = $service->create($r->user(), $d);
+        $draft = $d['draft_pdf'] ?? null;
+        unset($d['draft_source'], $d['draft_pdf']);
+        $b = $service->create($r->user(), $d, $draft);
 
         return redirect()->route('basts.show', $b);
     }
@@ -162,8 +176,11 @@ class BastController extends Controller {
             ->with('uploader:id,name')
             ->orderBy('id')
             ->get();
+        $draft = $documents->firstWhere('kind', 'draft');
+        $documents = $documents->whereIn('kind', ['signed', 'photo']);
+
         return response()
-            ->view('basts.show', compact('bast', 'documents'))
+            ->view('basts.show', compact('bast', 'documents', 'draft'))
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -187,11 +204,30 @@ class BastController extends Controller {
     public function preview(Request $r, Bast $bast) {
         Access::bast($r->user(), $bast);
 
-        return response()->view('basts.preview', compact('bast'))->header('Cache-Control', 'private, no-store');
+        $hasUploadedDraft = $bast->draftDocument()->exists();
+
+        return response()->view('basts.preview', compact('bast', 'hasUploadedDraft'))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function pdf(Request $r, Bast $bast) {
         Access::bast($r->user(), $bast);
+
+        $draft = $bast->draftDocument()->first();
+        if ($draft !== null) {
+            $content = BastDocuments::verifiedContent($draft);
+            $disposition = $r->boolean('download') ? 'attachment' : 'inline';
+
+            return response($content, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => $disposition . '; filename="BAST-' . $bast->id . '-draf.pdf"',
+                'Content-Length' => (string) strlen($content),
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+                'X-Frame-Options' => 'SAMEORIGIN',
+                'Content-Security-Policy' => "default-src 'none'; frame-ancestors 'self'",
+            ]);
+        }
 
         $pdf = BastPdf::make($bast);
         $filename = 'BAST-' . $bast->id . '.pdf';

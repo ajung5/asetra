@@ -9,6 +9,7 @@ use App\Models\Bast;
 use App\Models\Opd;
 use App\Models\User;
 use App\Services\Access;
+use App\Services\AssetCoordinates;
 use App\Services\AssetLifecycle;
 use App\Services\AssetTracking;
 use App\Services\InventoryDashboard;
@@ -154,7 +155,8 @@ class AssetController extends Controller {
         if (!$r->user()->admin()) {
             abort_unless($r->user()->hasFunctionInOpd('manager', (int) $d['opd_id']), 403);
         }
-        $a = DB::transaction(function () use ($asset, $d, $r) {
+        $coordinates = $r->only(AssetCoordinates::FIELDS);
+        $a = DB::transaction(function () use ($asset, $d, $r, $coordinates) {
             if ($asset) {
                 $a = Asset::lockForUpdate()->findOrFail($asset->id);
                 abort_unless($a->isOperational(), 422, 'Aset nonaktif tidak dapat diedit.');
@@ -165,10 +167,10 @@ class AssetController extends Controller {
                 );
                 abort_unless($a->opd_id === (int) $d['opd_id'], 422, 'Unit Kerja pemilik tidak dapat diubah melalui edit.');
                 $old = $a->toArray();
-                $a->update($d);
+                $a->update([...$d, ...AssetCoordinates::forSave($coordinates, $a)]);
             } else {
                 $old = null;
-                $a = Asset::create([...$d, 'uuid' => (string) Str::uuid()]);
+                $a = Asset::create([...$d, ...AssetCoordinates::forSave($coordinates), 'uuid' => (string) Str::uuid()]);
             }
             AssetHistory::create([
                 'asset_id' => $a->id,
@@ -218,12 +220,14 @@ class AssetController extends Controller {
         $verification = null;
         if (Str::isUuid($uuid)) {
             $asset = Asset::query()->with('opd:id,name')->where('uuid', strtolower($uuid))->first([
-                'inventory_id', 'code', 'name', 'brand', 'model', 'acquired_at', 'opd_id', 'archived', 'lifecycle_state'
+                'inventory_id', 'code', 'name', 'brand', 'model', 'acquired_at', 'opd_id', 'archived', 'lifecycle_state',
+                'latitude', 'longitude', 'show_map_on_qr',
             ]);
             if ($asset !== null) {
                 $verification = [
                     'name' => $asset->name,
                     'active' => $asset->isOperational(),
+                    'map' => $asset->isOperational() && $asset->show_map_on_qr ? AssetCoordinates::maps($asset) : null,
                     'fields' => [
                         'ID inventaris' => $asset->inventory_id,
                         'Kode barang' => $asset->code,
@@ -236,12 +240,17 @@ class AssetController extends Controller {
             }
         }
 
+        $policy = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+        if (isset($verification['map'])) {
+            $policy .= '; frame-src ' . AssetCoordinates::MAP_FRAME_SOURCES;
+        }
+
         return response()->view('assets.public-verification', compact('verification'), $verification === null ? 404 : 200)
             ->header('Cache-Control', 'private, no-store')
             ->header('X-Robots-Tag', 'noindex, nofollow, noarchive')
             ->header('Referrer-Policy', 'no-referrer')
             ->header('X-Content-Type-Options', 'nosniff')
-            ->header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+            ->header('Content-Security-Policy', $policy);
     }
 
     public function labels(Request $r) {
