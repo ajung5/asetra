@@ -6,7 +6,12 @@
         </div><a class="btn primary h-fit" href="{{ route('basts.preview', $bast) }}"><x-icon name="eye" />Preview BAST</a>
     </div>
     <div class="panel bast-detail-panel">
-        @php($assetSnapshot = $bast->snapshot['asset'] ?? [])
+        @php
+            $assetSnapshot = $bast->snapshot['asset'] ?? [];
+            $parties = $bast->twoParty() && !$bast->managerOnlyApproval()
+                ? ['user' => 'Pemegang aset', 'responsible' => 'Penanggung jawab']
+                : ['manager' => 'Pengelola aset', 'user' => 'Pemegang aset', 'responsible' => 'Penanggung jawab'];
+        @endphp
         <div class="bast-asset-summary">
             <div class="bast-asset-heading">
                 <div class="min-w-0">
@@ -27,7 +32,7 @@
             </dl>
         </div>
         <div class="grid {{ $bast->twoParty() && !$bast->managerOnlyApproval() ? 'md:grid-cols-2' : 'md:grid-cols-3' }} gap-4 my-6">
-            @foreach (($bast->twoParty() && !$bast->managerOnlyApproval() ? ['user' => 'Pemegang aset', 'responsible' => 'Penanggung jawab'] : ['manager' => 'Pengelola aset', 'user' => 'Pemegang aset', 'responsible' => 'Penanggung jawab']) as $key => $title)
+            @foreach ($parties as $key => $title)
                 @php
                     $person = $key === 'manager' && $bast->managerOnlyApproval()
                         ? ($bast->snapshot['approved_by'] ?? []) : ($bast->snapshot[$key] ?? []);
