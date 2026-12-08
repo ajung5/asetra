@@ -72,7 +72,7 @@ class MasterDataManagementTest extends TestCase
         $this->get(route('imports.form', 'opds'))->assertOk()->assertSee('Unduh template Excel')->assertSee('Impor Unit Kerja dari Excel')->assertSee('Referensi Unit Kerja');
         $this->get(route('imports.template', 'opds'))->assertOk()->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         $book = app(ImportWorkbook::class)->template($this->admin, 'opds');
-        $this->assertSame(['nama_opd', 'alamat', 'telepon'], $book->getSheetByName('Data')->rangeToArray('A1:C1')[0]);
+        $this->assertSame(['nama_opd', 'alamat', 'telepon', 'latitude', 'longitude'], $book->getSheetByName('Data')->rangeToArray('A1:E1')[0]);
         $this->assertNull($book->getSheetByName('Data')->getCell('A2')->getValue());
         $this->assertSame('@', $book->getSheetByName('Data')->getStyle('C2')->getNumberFormat()->getFormatCode());
         $book->disconnectWorksheets();

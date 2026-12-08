@@ -53,8 +53,17 @@
                     @endforeach
                 </select></label>
         </div>
-        <fieldset class="mt-6 border-t pt-4">
+        <fieldset class="mt-6 border-t pt-4" data-coordinate-picker data-google-key="{{ config('asetra.google_maps_browser_key') }}">
             <legend class="font-semibold">Koordinat lokasi aset</legend>
+            <div class="flex flex-wrap gap-4 mb-3 text-sm">
+                <label class="flex items-center gap-2"><input type="radio" name="coordinate_source" value="opd" class="!w-auto" @checked(old('coordinate_source', $asset->coordinate_source ?? 'opd') === 'opd')> Ikuti koordinat Unit Kerja tujuan</label>
+                <label class="flex items-center gap-2"><input type="radio" name="coordinate_source" value="manual" class="!w-auto" @checked(old('coordinate_source', $asset->coordinate_source ?? 'opd') === 'manual')> Koordinat khusus aset</label>
+            </div>
+            <div data-opd-options hidden>
+                @foreach ($opds as $opd)
+                    <span data-opd-id="{{ $opd->id }}" data-latitude="{{ $opd->latitude }}" data-longitude="{{ $opd->longitude }}"></span>
+                @endforeach
+            </div>
             <p id="asset-coordinate-help" class="text-sm text-slate-500 mb-3">
                 Masukkan dua angka desimal, misalnya −6.571800 dan 107.764400, atau kosongkan keduanya.
             </p>
@@ -66,6 +75,7 @@
                         aria-describedby="asset-coordinate-help" value="{{ old('longitude', $asset->longitude) }}"
                         placeholder="107.764400"></label>
             </div>
+            @include('shared.coordinate-picker')
             <input type="hidden" name="show_map_on_qr" value="0">
             <label class="flex items-center gap-3 mt-4">
                 <input type="checkbox" name="show_map_on_qr" value="1" class="!w-auto"
@@ -81,4 +91,5 @@
                 href="{{ route('assets.index') }}">Batal</a></div>
     </form>
     <script src="{{ asset('js/accessory-chips.js') }}?v={{ config('asetra.version') }}" defer></script>
+    <script src="{{ asset('js/asetra-coordinate-picker.js') }}?v={{ config('asetra.version') }}" defer></script>
 @endsection

@@ -155,8 +155,14 @@ class AssetController extends Controller {
         if (!$r->user()->admin()) {
             abort_unless($r->user()->hasFunctionInOpd('manager', (int) $d['opd_id']), 403);
         }
+        $r->validate(['coordinate_source' => 'sometimes|in:opd,manual']);
         $coordinates = $r->only(AssetCoordinates::FIELDS);
-        $a = DB::transaction(function () use ($asset, $d, $r, $coordinates) {
+        $mode = $r->input('coordinate_source');
+        if ($mode === null) {
+            $mode = $r->filled('latitude') || $r->filled('longitude')
+                ? 'manual' : ($asset?->coordinate_source ?? 'opd');
+        }
+        $a = DB::transaction(function () use ($asset, $d, $r, $coordinates, $mode) {
             if ($asset) {
                 $a = Asset::lockForUpdate()->findOrFail($asset->id);
                 abort_unless($a->isOperational(), 422, 'Aset nonaktif tidak dapat diedit.');
@@ -167,10 +173,20 @@ class AssetController extends Controller {
                 );
                 abort_unless($a->opd_id === (int) $d['opd_id'], 422, 'Unit Kerja pemilik tidak dapat diubah melalui edit.');
                 $old = $a->toArray();
-                $a->update([...$d, ...AssetCoordinates::forSave($coordinates, $a)]);
+                $position = $mode === 'opd'
+                    ? AssetCoordinates::fromOpd(AssetCoordinates::currentOpd($a))
+                    : $coordinates;
+                $a->update([...$d, ...AssetCoordinates::forSave(
+                    [...$position, 'show_map_on_qr' => $coordinates['show_map_on_qr'] ?? ($asset?->show_map_on_qr ?? 0)]
+                ), 'coordinate_source' => $mode]);
             } else {
                 $old = null;
-                $a = Asset::create([...$d, ...AssetCoordinates::forSave($coordinates), 'uuid' => (string) Str::uuid()]);
+                $position = $mode === 'opd'
+                    ? AssetCoordinates::fromOpd(Opd::findOrFail((int) $d['opd_id']))
+                    : $coordinates;
+                $a = Asset::create([...$d, ...AssetCoordinates::forSave(
+                    [...$position, 'show_map_on_qr' => $coordinates['show_map_on_qr'] ?? ($asset?->show_map_on_qr ?? 0)]
+                ), 'coordinate_source' => $mode, 'uuid' => (string) Str::uuid()]);
             }
             AssetHistory::create([
                 'asset_id' => $a->id,

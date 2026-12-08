@@ -82,6 +82,7 @@ class AdminController extends Controller {
             'name' => 'Nama Unit Kerja',
             'address' => 'Alamat',
             'phone' => 'Telepon / faks',
+            'coordinates' => 'Koordinat',
             'users_count' => 'Pengguna',
             'assets_count' => 'Aset'
         ];
@@ -95,6 +96,9 @@ class AdminController extends Controller {
                     ->orWhere('address', 'like', $value)
                     ->orWhere('phone', 'like', $value)
             );
+        }
+        if ($opts['sort'] === 'coordinates') {
+            $opts['sort'] = 'name';
         }
         $records = ($opts['sort'] === 'users_count'
             ? $query->orderByRaw('users_count + additional_users_count ' . $opts['dir'])
@@ -280,8 +284,11 @@ class AdminController extends Controller {
             'id' => 'nullable|exists:opds,id',
             'name' => 'required|string|max:150',
             'address' => 'required|string|max:400',
-            'phone' => 'nullable|string|max:100'
+            'phone' => 'nullable|string|max:100',
+            'latitude' => 'nullable',
+            'longitude' => 'nullable'
         ]);
+        $d = array_replace($d, \App\Services\AssetCoordinates::forOpd($r->only(['latitude', 'longitude'])));
         $d['name'] = trim($d['name']);
         if (
             Opd::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($d['name'])])
@@ -292,7 +299,14 @@ class AdminController extends Controller {
         }
         $o = isset($d['id']) ? Opd::findOrFail($d['id']) : new Opd();
         unset($d['id']);
-        $o->fill($d)->save();
+        $o->fill($d);
+        $coordinatesChanged = $o->isDirty(['latitude', 'longitude']);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($o, $coordinatesChanged) {
+            $o->save();
+            if ($coordinatesChanged) {
+                \App\Services\AssetCoordinates::syncOpd($o);
+            }
+        });
         Audit::create(['actor_id' => $r->user()->id, 'action' => 'opd.saved', 'data' => ['opd' => $o->id]]);
 
         return redirect()->route('admin.opds.index')->with('success', 'Unit Kerja disimpan.');

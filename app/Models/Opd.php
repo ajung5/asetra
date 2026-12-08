@@ -20,6 +20,6 @@ class Opd extends Model {
     }
 
     protected function casts(): array {
-        return [];
+        return ['latitude' => 'decimal:6', 'longitude' => 'decimal:6'];
     }
 }

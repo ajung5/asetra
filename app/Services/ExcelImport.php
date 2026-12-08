@@ -89,11 +89,23 @@ class ExcelImport {
                 $data['opd_id'] = array_map('trim', explode(',', (string) ($data['opd_id'] ?? '')));
             } elseif ($kind === 'assets') {
                 $data = AssetCoordinates::normalize($data);
+                $provided = $data['latitude'] !== null || $data['longitude'] !== null;
+                $data['coordinate_source'] = $provided ? 'manual' : 'opd';
+                if (!$provided && is_numeric($data['opd_id'] ?? null)) {
+                    $opd = Opd::find((int) $data['opd_id']);
+                    if ($opd) {
+                        $data = array_replace($data, AssetCoordinates::fromOpd($opd));
+                    }
+                }
+            } elseif ($kind === 'opds') {
+                $data = array_replace($data, \Illuminate\Support\Arr::only(
+                    AssetCoordinates::normalize($data), ['latitude', 'longitude']
+                ));
             }
             $validator = Validator::make(
                 $data,
                 $this->rules($kind, $allowedOpds),
-                $kind === 'assets' ? [...$this->messages(), ...AssetCoordinates::messages()] : $this->messages()
+                $kind === 'users' ? $this->messages() : [...$this->messages(), ...AssetCoordinates::messages()]
             );
             foreach ($validator->errors()->messages() as $field => $messages) {
                 $base = explode('.', $field)[0];
@@ -160,7 +172,7 @@ class ExcelImport {
                             'data' => ['user' => $user->id]
                         ]);
                     } elseif ($kind === 'opds') {
-                        $opd = Opd::create($data);
+                        $opd = Opd::create(AssetCoordinates::rounded($data));
                         Audit::create([
                             'actor_id' => $actor->id,
                             'action' => 'opd.imported',
@@ -224,7 +236,8 @@ class ExcelImport {
                     }
                 ],
                 'address' => 'required|string|max:400',
-                'phone' => 'nullable|string|max:100'
+                'phone' => 'nullable|string|max:100',
+                ...\Illuminate\Support\Arr::only(AssetCoordinates::rules(), ['latitude', 'longitude'])
             ];
         }
         if ($kind === 'users') {

@@ -15,6 +15,7 @@ class Asset extends Model {
             'price' => 'decimal:2',
             'latitude' => 'decimal:6',
             'longitude' => 'decimal:6',
+            'coordinate_source' => 'string',
             'show_map_on_qr' => 'boolean',
         ];
     }

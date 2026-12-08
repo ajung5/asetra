@@ -82,6 +82,53 @@ final class AssetCoordinates
         return self::rounded($validated);
     }
 
+    /** Validasi koordinat Unit Kerja, tanpa field kontrol publik aset. */
+    public static function forOpd(array $submitted): array
+    {
+        $normalized = self::normalize($submitted);
+        $coordinates = Arr::only($normalized, ['latitude', 'longitude']);
+        $rules = Arr::only(self::rules(), ['latitude', 'longitude']);
+        $validated = Validator::make($coordinates, $rules, self::messages())->validate();
+
+        return Arr::only(self::rounded($validated), ['latitude', 'longitude']);
+    }
+
+    public static function fromOpd(\App\Models\Opd $opd): array
+    {
+        // Normalisasi agar koordinat tidak pernah terisi sebelah saja.
+        if ($opd->latitude === null || $opd->longitude === null) {
+            return ['latitude' => null, 'longitude' => null];
+        }
+
+        return ['latitude' => $opd->latitude, 'longitude' => $opd->longitude];
+    }
+
+    public static function currentOpd(Asset $asset): \App\Models\Opd
+    {
+        $id = $asset->holderOpdId() ?? (int) $asset->opd_id;
+        return \App\Models\Opd::findOrFail($id);
+    }
+
+    /** Unit Kerja berubah koordinat: hanya aset yang masih mengikuti Unit Kerja ikut berubah. */
+    public static function syncOpd(\App\Models\Opd $opd): void
+    {
+        Asset::query()->where('coordinate_source', 'opd')
+            ->where(function ($q) use ($opd) {
+                $q->where('opd_id', $opd->id)->orWhereNotNull('holder_id');
+            })->chunkById(150, function ($assets) use ($opd) {
+                foreach ($assets as $asset) {
+                    $currentId = $asset->holderOpdId() ?? (int) $asset->opd_id;
+                    if ($currentId !== (int) $opd->id) {
+                        continue;
+                    }
+                    $asset->fill(self::fromOpd($opd));
+                    if ($asset->isDirty(['latitude', 'longitude'])) {
+                        $asset->save();
+                    }
+                }
+            });
+    }
+
     /** @return array{point: string, embed: string, url: string}|null */
     public static function maps(Asset $asset): ?array
     {

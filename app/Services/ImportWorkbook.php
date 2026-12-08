@@ -64,7 +64,7 @@ class ImportWorkbook {
             [
                 match ($kind) {
                     'users' => 'Role selalu user. Password disimpan sebagai hash; jaga kerahasiaan file Excel.',
-                    'opds' => 'Nama Unit Kerja harus unik. ID dibuat otomatis. Telepon harus TEXT.',
+                    'opds' => 'Nama Unit Kerja harus unik. Telepon TEXT; koordinat opsional dan berpasangan.',
                     default => 'Aset masuk sebagai tersedia. Tetapkan pengguna melalui BAST.'
                 }
             ],
@@ -184,9 +184,12 @@ class ImportWorkbook {
                 $cell = $sheet->getCell([$i, 1]);
                 $actual[] = $cell->getDataType() === DataType::TYPE_FORMULA ? '' : trim((string) $cell->getValue());
             }
-            $expected = $kind === 'assets' && count($actual) !== count($headers)
-                ? array_diff($headers, ImportSchema::ASSET_COORDINATE_HEADERS)
-                : $headers;
+            $expected = $headers;
+            if ($kind === 'assets' && count($actual) !== count($headers)) {
+                $expected = array_values(array_diff($headers, ImportSchema::ASSET_COORDINATE_HEADERS));
+            } elseif ($kind === 'opds' && count($actual) !== count($headers)) {
+                $expected = array_values(array_diff($headers, ['latitude', 'longitude']));
+            }
             $sortedActual = $actual;
             sort($sortedActual);
             sort($expected);

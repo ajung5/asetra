@@ -51,7 +51,9 @@ class ImportSchema {
                     false,
                     'Telepon/faks, maksimal 100 karakter. Gunakan TEXT untuk mempertahankan nol awal.',
                     '0260411318'
-                ]
+                ],
+                'latitude' => ['latitude', false, 'Koordinat Unit Kerja, -90 hingga 90. Isi bersama longitude.', '-6.571800'],
+                'longitude' => ['longitude', false, 'Koordinat Unit Kerja, -180 hingga 180. Isi bersama latitude.', '107.764400']
             ];
         }
         if ($kind === 'users') {

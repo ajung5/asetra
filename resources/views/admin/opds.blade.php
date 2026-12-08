@@ -29,12 +29,13 @@
                             <td>{{ $opd->name }}</td>
                             <td>{{ $opd->address }}</td>
                             <td>{{ $opd->phone ?: '—' }}</td>
+                            <td>@if($opd->latitude !== null && $opd->longitude !== null)<a class="underline" href="{{ 'https://www.google.com/maps/search/?api=1&query='.$opd->latitude.','.$opd->longitude }}" target="_blank" rel="noopener noreferrer">{{ $opd->latitude }}, {{ $opd->longitude }}</a>@else—@endif</td>
                             <td>{{ $opd->users_count + $opd->additional_users_count }}</td>
                             <td>{{ $opd->assets_count }}</td>
                             <td><a class="btn" href="{{ route('admin.opds.edit', $opd) }}">Edit</a></td>
                         </tr>
                     @empty<tr>
-                            <td colspan="7" class="text-center">Tidak ada Unit Kerja sesuai filter.</td>
+                            <td colspan="8" class="text-center">Tidak ada Unit Kerja sesuai filter.</td>
                         </tr>
                     @endforelse
                 </tbody>
