@@ -1,3 +1,4 @@
+<p class="text-slate-400 mb-3" aria-live="polite">Ringkasan mengikuti filter inventaris · {{ number_format($assets->total(), 0, ',', '.') }} aset cocok. Pilih Semua lifecycle untuk melihat aset aktif dan nonaktif sekaligus.</p>
 <div class="dark-stats">
     <div class="panel dark-stat">
         <div class="dark-stat-top"><span>Aset aktif</span><span class="dark-iconbox"><x-icon name="box" /></span></div>
@@ -22,7 +23,7 @@
 </div>
 <div class="dark-charts">
     <section class="panel" aria-labelledby="inventory-trend-heading">
-        <div class="dark-chart-head"><div><h2 id="inventory-trend-heading">Aktivitas transaksi</h2><p>Transaksi selesai sesuai hak akses · tanggal kejadian</p></div><span class="dark-period">12 bulan</span></div>
+        <div class="dark-chart-head"><div><h2 id="inventory-trend-heading">Aktivitas transaksi</h2><p>Transaksi selesai dari aset sesuai filter dan hak akses · tanggal kejadian</p></div><span class="dark-period">12 bulan</span></div>
         @include('shared.transaction-chart', ['chartRows'=>$dashboard['months'], 'chartPeak'=>$dashboard['peak'], 'chartSeries'=>[['key'=>'handover','label'=>'Serah terima','color'=>'purple'],['key'=>'return','label'=>'Pengembalian','color'=>'green']]])
     </section>
     <section class="panel" aria-labelledby="inventory-composition-heading">

@@ -50,7 +50,8 @@ class AssetLifecycleTest extends TestCase
         $this->assertSame('archived',$asset->fresh()->lifecycleState());
         $this->action($manager,$asset,'activate',['revision'=>0])->assertStatus(409);
         $this->assertTrue($asset->fresh()->archived);
-        $this->get(route('assets.index'))->assertOk()->assertDontSee('LC-1');
+        $this->get(route('assets.index'))->assertOk()->assertSee('LC-1');
+        $this->get(route('assets.index',['lifecycle'=>'active']))->assertOk()->assertDontSee('LC-1');
         $this->get(route('assets.index',['lifecycle'=>'archived']))->assertOk()->assertSee('LC-1');
         $this->get(route('assets.edit',$asset))->assertStatus(422);
         $this->get(route('basts.create',$asset))->assertStatus(422);

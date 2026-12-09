@@ -47,7 +47,7 @@ class AssetController extends Controller {
 
     public function query(Request $r) {
         $q = Access::assets($r->user())->with(['opd', 'holder']);
-        $lifecycle = $r->input('lifecycle', 'active');
+        $lifecycle = $r->input('lifecycle', 'all');
         if ($lifecycle === 'archived') {
             $q->where(
                 fn($q) => $q
@@ -72,6 +72,7 @@ class AssetController extends Controller {
                     ->where('name', 'like', $term)
                     ->orWhere('inventory_id', 'like', $term)
                     ->orWhere('serial', 'like', $term)
+                    ->orWhere('imei', 'like', $term)
                     ->orWhere('category', 'like', $term)
                     ->orWhereHas('holder', fn($u) => $u->where('name', 'like', $term))
             );
@@ -108,16 +109,15 @@ class AssetController extends Controller {
     public function index(Request $r) {
         $per = in_array($r->integer('per_page'), [10, 25, 50, 100]) ? $r->integer('per_page') : 10;
 
-        $dashboard = InventoryDashboard::metrics($r->user());
+        $query = $this->query($r);
+        $dashboard = InventoryDashboard::metrics($r->user(), $query);
         return view('assets.index', [
             'dashboard' => $dashboard,
             'categories' => $this->categories($r),
-            'assets' => $this->query($r)->paginate($per)->withQueryString(),
+            'assets' => $query->paginate($per)->withQueryString(),
             'fields' => ['inventory_id', 'name', 'opd_id', 'holder_id', 'condition'],
             'total' => $dashboard['total'],
-            'inactiveTotal' => Access::assets($r->user())
-                ->where(fn($q) => $q->where('lifecycle_state', '!=', 'active')->orWhere('archived', true))
-                ->count(),
+            'inactiveTotal' => $dashboard['inactive'],
             'value' => $dashboard['value']
         ]);
     }

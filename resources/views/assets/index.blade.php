@@ -15,7 +15,7 @@
     <div class="panel dark-list-panel">
         <div class="dark-table-head"><div><h2>Daftar inventaris</h2><p>Telusuri aset berdasarkan kategori, status, dan lifecycle.</p></div><a class="btn" href="{{ route('assets.export', request()->query()) }}"><x-icon name="download" />CSV</a></div>
         <form class="dark-filter flex flex-wrap items-end gap-3"><label class="flex-1 min-w-48">Pencarian<input name="q"
-                    placeholder="Nama, ID, serial, kategori, pengguna" value="{{ request('q') }}"></label><label>Kategori<select name="category">
+                    placeholder="Nama, ID, serial, IMEI, kategori, pengguna" value="{{ request('q') }}"></label><label>Kategori<select name="category">
                     <option value="">Semua kategori</option>
                     @foreach ($categories as $category)
                         <option value="{{ $category }}" @selected(request('category') === $category)>{{ $category }}</option>
@@ -26,9 +26,9 @@
                     <option value="available" @selected(request('status') === 'available')>Tersedia</option>
                     <option value="used" @selected(request('status') === 'used')>Digunakan</option>
                 </select></label><label>Lifecycle<select name="lifecycle">
-                    <option value="all" @selected(request('lifecycle') === 'all')>Semua lifecycle</option>
+                    <option value="all" @selected(request('lifecycle', 'all') === 'all')>Semua lifecycle</option>
                     @foreach(App\Services\AssetLifecycle::STATES as $state => $label)
-                        <option value="{{ $state }}" @selected(request('lifecycle', 'active') === $state)>{{ $label }}</option>
+                        <option value="{{ $state }}" @selected(request('lifecycle', 'all') === $state)>{{ $label }}</option>
                     @endforeach
                 </select></label><label>Kondisi<select name="condition">
                     <option value="">Semua</option>

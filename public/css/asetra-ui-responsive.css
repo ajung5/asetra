@@ -205,3 +205,70 @@ html[data-asetra-theme='dark'] .asetra-coordinate-link{color:#a5b4fc!important}
     outline:none;
   }
 }
+
+/* Workspace viewport: only the content and navigation regions scroll. */
+body.asetra-dark.asetra-workspace {
+  height:100vh;
+  height:100dvh;
+  min-height:0;
+  overflow:hidden;
+}
+.asetra-workspace .dark-shell {
+  height:100%;
+  min-height:0;
+  grid-template-rows:minmax(0,1fr);
+}
+.asetra-workspace .dark-main {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  height:100%;
+}
+.asetra-workspace .dark-header,
+.asetra-workspace .dark-footer { flex:0 0 auto; }
+.asetra-workspace .dark-content {
+  flex:1 1 auto;
+  min-height:0;
+  width:100%;
+  margin:0 auto;
+  overflow:auto;
+}
+.asetra-workspace .dark-footer {
+  margin:0;
+  padding:10px 28px;
+  border-top:1px solid var(--dark-border);
+  background:var(--dark-sidebar);
+}
+@media(min-width:901px) {
+  .asetra-workspace .dark-sidebar {
+    height:100%;
+    min-height:0;
+    overflow:hidden;
+  }
+  .asetra-workspace .dark-brand-row,
+  .asetra-workspace .asetra-sidebar-tools,
+  .asetra-workspace .dark-workspace { flex:0 0 auto; }
+  .asetra-workspace .dark-nav-content { min-height:0; }
+  .asetra-workspace .dark-nav { flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; }
+}
+@media(max-width:900px) {
+  .asetra-workspace .dark-shell {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1fr);
+  }
+  .asetra-workspace .dark-sidebar { min-height:0; max-height:45vh; max-height:45dvh; }
+  .asetra-workspace .dark-brand-row { flex:0 0 auto; }
+  .asetra-workspace .dark-nav-content { min-height:0; overflow-y:auto; }
+  .asetra-workspace .dark-nav-content > * { flex-shrink:0; }
+  .asetra-workspace .dark-footer { padding:8px 14px; }
+}
+@media print {
+  body.asetra-dark.asetra-workspace,
+  .asetra-workspace .dark-shell,
+  .asetra-workspace .dark-main { height:auto; overflow:visible; display:block; }
+  .asetra-workspace .dark-content { overflow:visible; }
+  .asetra-workspace .dark-sidebar,
+  .asetra-workspace .dark-header,
+  .asetra-workspace .dark-footer { display:none; }
+}

@@ -221,6 +221,80 @@ class InventoryTest extends TestCase
             ->assertSee('Radio Khusus');
     }
 
+    public function test_imei_search_and_dashboard_follow_the_full_filtered_scope(): void
+    {
+        [$asset, $manager, $holder] = $this->fixture();
+        $asset->update(['imei' => '123456789012345']);
+        $used = $asset->replicate();
+        $used->fill(['uuid' => (string) Str::uuid(), 'inventory_id' => 'FILTER-USED',
+            'serial' => 'FILTER-SN-USED', 'imei' => null, 'price' => 2000000,
+            'holder_id' => $holder->id])->save();
+        $inactive = $asset->replicate();
+        $inactive->fill(['uuid' => (string) Str::uuid(), 'inventory_id' => 'FILTER-INACTIVE',
+            'serial' => 'FILTER-SN-INACTIVE', 'imei' => null, 'price' => 9000000,
+            'archived' => true, 'lifecycle_state' => 'archived'])->save();
+        $other = $asset->replicate();
+        $other->fill(['uuid' => (string) Str::uuid(), 'inventory_id' => 'FILTER-OTHER',
+            'serial' => 'FILTER-SN-OTHER', 'imei' => null, 'category' => 'Jaringan',
+            'price' => 3000000])->save();
+        $private = $asset->replicate();
+        $private->fill(['uuid' => (string) Str::uuid(), 'inventory_id' => 'FILTER-PRIVATE',
+            'serial' => 'FILTER-SN-PRIVATE', 'imei' => '123456789012399',
+            'opd_id' => Opd::create(['name' => 'OPD Filter Lain', 'address' => 'Alamat'])->id])->save();
+
+        $this->actingAs($manager)->get(route('assets.index', ['q' => '1234567890123', 'lifecycle' => 'all']))
+            ->assertOk()->assertViewHas('assets', fn ($rows) => $rows->total() === 1 && $rows->first()->id === $asset->id)
+            ->assertViewHas('dashboard', fn ($d) => $d['total'] === 1 && (float) $d['value'] === 5000000.0
+                && $d['available'] === 1 && $d['used'] === 0 && $d['inactive'] === 0);
+        $this->get(route('assets.index', ['category' => 'Komunikasi', 'lifecycle' => 'all']))
+            ->assertOk()->assertViewHas('assets', fn ($rows) => $rows->total() === 3)
+            ->assertViewHas('dashboard', fn ($d) => $d['total'] === 2 && (float) $d['value'] === 7000000.0
+                && $d['available'] === 1 && $d['used'] === 1 && $d['inactive'] === 1);
+        $this->get(route('assets.index', ['category' => 'Komunikasi', 'lifecycle' => 'all', 'status' => 'used']))
+            ->assertOk()->assertViewHas('dashboard', fn ($d) => $d['total'] === 1 && $d['used'] === 1
+                && $d['available'] === 0 && $d['inactive'] === 0 && (float) $d['value'] === 2000000.0);
+        $this->get(route('assets.index', ['category' => 'Komunikasi', 'lifecycle' => 'archived']))
+            ->assertOk()->assertViewHas('dashboard', fn ($d) => $d['total'] === 0 && $d['inactive'] === 1
+                && (float) $d['value'] === 0.0);
+        // Reset links to the unfiltered inventory; both lifecycle groups are visible.
+        $this->get(route('assets.index'))->assertOk()
+            ->assertSee('value="all" selected', false)
+            ->assertViewHas('assets', fn ($rows) => $rows->total() === 4)
+            ->assertViewHas('dashboard', fn ($d) => $d['total'] === 3 && $d['inactive'] === 1
+                && $d['available'] === 2 && $d['used'] === 1 && (float) $d['value'] === 10000000.0);
+        $this->get(route('assets.index', ['category' => 'Komunikasi']))
+            ->assertOk()->assertViewHas('assets', fn ($rows) => $rows->total() === 3)
+            ->assertViewHas('dashboard', fn ($d) => $d['total'] === 2 && $d['inactive'] === 1);
+        $this->get(route('assets.index', ['category' => 'Komunikasi', 'lifecycle' => 'active']))
+            ->assertOk()->assertViewHas('dashboard', fn ($d) => $d['total'] === 2 && $d['inactive'] === 0);
+        $this->get(route('assets.index', ['q' => 'missing-asset-filter', 'lifecycle' => 'all']))
+            ->assertOk()->assertViewHas('dashboard', fn ($d) => $d['total'] === 0 && $d['inactive'] === 0
+                && $d['available'] === 0 && $d['used'] === 0 && (float) $d['value'] === 0.0);
+        for ($i = 1; $i <= 10; $i++) {
+            $copy = $asset->replicate();
+            $copy->fill(['uuid' => (string) Str::uuid(), 'inventory_id' => 'FILTER-PAGE-'.$i,
+                'serial' => 'FILTER-SN-PAGE-'.$i, 'imei' => null])->save();
+        }
+        $this->get(route('assets.index', ['category' => 'Komunikasi', 'per_page' => 10, 'page' => 2]))
+            ->assertOk()->assertViewHas('assets', fn ($rows) => $rows->total() === 13 && $rows->count() === 3)
+            ->assertViewHas('dashboard', fn ($d) => $d['total'] === 12 && $d['available'] === 11
+                && $d['used'] === 1 && $d['inactive'] === 1 && (float) $d['value'] === 57000000.0);
+    }
+
+    public function test_dashboard_activity_follows_filtered_assets(): void
+    {
+        [$asset, $manager, $holder, $responsible] = $this->fixture();
+        $workflow = app(BastWorkflow::class);
+        $bast = $workflow->create($manager, [...$this->data($asset, $manager, $holder, $responsible),
+            'occurred_at' => now()->toDateString()]);
+        $workflow->approve($manager, $bast);
+
+        $this->actingAs($manager)->get(route('assets.index', ['category' => 'Komunikasi', 'lifecycle' => 'all']))
+            ->assertOk()->assertViewHas('dashboard', fn ($d) => array_sum(array_column($d['months'], 'handover')) === 1);
+        $this->get(route('assets.index', ['category' => 'Jaringan', 'lifecycle' => 'all']))
+            ->assertOk()->assertViewHas('dashboard', fn ($d) => array_sum(array_column($d['months'], 'handover')) === 0);
+    }
+
     public function test_asset_write_validation_and_history(): void
     {
         [$a,$m] = $this->fixture();
