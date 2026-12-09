@@ -206,32 +206,47 @@ html[data-asetra-theme='dark'] .asetra-coordinate-link{color:#a5b4fc!important}
   }
 }
 
-/* Workspace viewport: only the content and navigation regions scroll. */
+/* Workspace viewport: the shell follows the visible viewport, not document height. */
+html.asetra-workspace-root {
+  width:100%;
+  height:100%;
+  overflow:hidden;
+}
 body.asetra-dark.asetra-workspace {
+  width:100%;
+  height:100%;
+  min-height:0;
+  margin:0;
+  overflow:hidden;
+}
+.asetra-workspace .dark-shell {
+  position:fixed;
+  inset:0;
+  width:100%;
   height:100vh;
   height:100dvh;
   min-height:0;
   overflow:hidden;
-}
-.asetra-workspace .dark-shell {
-  height:100%;
-  min-height:0;
   grid-template-rows:minmax(0,1fr);
 }
 .asetra-workspace .dark-main {
-  display:flex;
-  flex-direction:column;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  min-width:0;
   min-height:0;
   height:100%;
+  overflow:hidden;
 }
 .asetra-workspace .dark-header,
-.asetra-workspace .dark-footer { flex:0 0 auto; }
+.asetra-workspace .dark-footer { min-width:0; overflow-wrap:anywhere; }
 .asetra-workspace .dark-content {
-  flex:1 1 auto;
+  min-width:0;
   min-height:0;
   width:100%;
+  max-width:1670px;
   margin:0 auto;
   overflow:auto;
+  overscroll-behavior:contain;
 }
 .asetra-workspace .dark-footer {
   margin:0;
@@ -241,6 +256,8 @@ body.asetra-dark.asetra-workspace {
 }
 @media(min-width:901px) {
   .asetra-workspace .dark-sidebar {
+    position:static;
+    align-self:stretch;
     height:100%;
     min-height:0;
     overflow:hidden;
@@ -255,18 +272,45 @@ body.asetra-dark.asetra-workspace {
   .asetra-workspace .dark-shell {
     display:grid;
     grid-template-columns:minmax(0,1fr);
-    grid-template-rows:auto minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr) auto;
   }
-  .asetra-workspace .dark-sidebar { min-height:0; max-height:45vh; max-height:45dvh; }
+  /* Header is the first viewport row; the collapsible menu is below it. */
+  .asetra-workspace .dark-main { display:contents; }
+  .asetra-workspace .dark-header { grid-row:1; grid-column:1; }
+  .asetra-workspace .dark-sidebar {
+    grid-row:2;
+    grid-column:1;
+    min-height:0;
+    max-height:40vh;
+    max-height:40dvh;
+    overflow:hidden;
+  }
   .asetra-workspace .dark-brand-row { flex:0 0 auto; }
   .asetra-workspace .dark-nav-content { min-height:0; overflow-y:auto; }
   .asetra-workspace .dark-nav-content > * { flex-shrink:0; }
-  .asetra-workspace .dark-footer { padding:8px 14px; }
+  .asetra-workspace .dark-content { grid-row:3; grid-column:1; }
+  .asetra-workspace .dark-footer {
+    grid-row:4;
+    grid-column:1;
+    padding:8px 14px;
+    padding-bottom:max(8px, env(safe-area-inset-bottom, 0px));
+  }
+}
+@media(max-width:900px) and (max-height:440px) {
+  .asetra-workspace .dark-header { min-height:44px; padding-block:6px; }
+  .asetra-workspace .dark-sidebar { padding-block:8px; max-height:30vh; max-height:30dvh; }
+  .asetra-workspace .dark-footer { padding-block:5px; gap:2px 8px; }
+}
+@media(min-width:901px) and (max-height:480px) {
+  .asetra-workspace .dark-sidebar { overflow-y:auto; }
+  .asetra-workspace .dark-nav-content { flex:0 0 auto; }
+  .asetra-workspace .dark-nav { flex:0 0 auto; overflow:visible; }
 }
 @media print {
+  html.asetra-workspace-root,
   body.asetra-dark.asetra-workspace,
   .asetra-workspace .dark-shell,
-  .asetra-workspace .dark-main { height:auto; overflow:visible; display:block; }
+  .asetra-workspace .dark-main { position:static; height:auto; width:auto; overflow:visible; display:block; }
   .asetra-workspace .dark-content { overflow:visible; }
   .asetra-workspace .dark-sidebar,
   .asetra-workspace .dark-header,
