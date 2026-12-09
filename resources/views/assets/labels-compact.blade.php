@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Stiker QR BMD · 25 × 25 mm</title>
-    <link rel="stylesheet" href="{{ asset('css/asset-labels.css') }}?v={{ config('asetra.version') }}-compact2">
-    <script src="{{ asset('js/asset-labels.js') }}?v={{ config('asetra.version') }}-compact2" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/asset-labels.css') }}?v={{ config('asetra.version') }}-qrfit3">
+    <script src="{{ asset('js/asset-labels.js') }}?v={{ config('asetra.version') }}-qrfit3" defer></script>
 </head>
 <body>
     <header class="label-toolbar">

@@ -38,9 +38,9 @@ body {
     --w: 70mm;
     --h: 40mm;
     --cols: 2;
-    --pad: 1.5mm;
+    --pad: 1.1mm;
     --qr: 20mm;
-    --logo: 8mm;
+    --logo: 7mm;
     width: max-content;
     margin: 0 auto 24px;
     max-width: 100%;
@@ -74,13 +74,13 @@ body {
     padding: var(--pad);
     display: grid;
     grid-template-rows: auto auto minmax(0, 1fr);
-    gap: .6mm;
+    gap: .4mm;
     min-width: 0;
     min-height: 0;
 }
 .label-head {
     border-bottom: .24mm solid #1f2937;
-    padding-bottom: .7mm;
+    padding-bottom: .45mm;
 }
 .label-head-grid {
     display: grid;
@@ -121,7 +121,7 @@ body {
 .label-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--qr);
-    gap: 1.6mm;
+    gap: 1.1mm;
     min-height: 0;
     align-items: start;
 }
@@ -130,12 +130,12 @@ body {
     margin: 0;
     display: flex;
     flex-direction: column;
-    gap: .45mm;
+    gap: .3mm;
     font-size: 7.4pt;
 }
 .meta-row {
     display: grid;
-    grid-template-columns: 10mm minmax(0, 1fr);
+    grid-template-columns: 8mm minmax(0, 1fr);
     align-items: start;
     min-width: 0;
 }
@@ -147,7 +147,7 @@ body {
 }
 .meta-row dd {
     display: grid;
-    grid-template-columns: 2.5mm minmax(0, 1fr);
+    grid-template-columns: 1.8mm minmax(0, 1fr);
     align-items: start;
 }
 .meta-colon { text-align: center; font-weight: 700; }
@@ -165,7 +165,7 @@ body {
     color: #273746;
     font-weight: 700;
 }
-.label-qr span { max-width: 100%; }
+.label-qr span { max-width: 100%; line-height: 1.05; min-width: 0; }
 .label-qr img {
     width: var(--qr);
     height: var(--qr);
@@ -186,6 +186,18 @@ body {
     border: .2mm dashed #b91c1c;
 }
 .asset-label[data-checked="no"] { outline: 1px dashed #b91c1c; }
+/* Only the typography changes during fitting; the QR remains 20 mm. */
+.label-sheet[data-size="official"] [data-density="medium"] .label-meta { font-size: 6.8pt; }
+.label-sheet[data-size="official"] [data-density="medium"] .label-government,
+.label-sheet[data-size="official"] [data-density="medium"] .label-agency,
+.label-sheet[data-size="official"] [data-density="medium"] .label-title-block h2 { font-size: 6.5pt; }
+.label-sheet[data-size="official"] [data-density="medium"] .label-qr { font-size: 5.5pt; }
+.label-sheet[data-size="official"] [data-density="dense"] .label-meta { font-size: 6.2pt; gap: .2mm; }
+.label-sheet[data-size="official"] [data-density="dense"] .label-government,
+.label-sheet[data-size="official"] [data-density="dense"] .label-agency,
+.label-sheet[data-size="official"] [data-density="dense"] .label-title-block h2 { font-size: 6pt; }
+.label-sheet[data-size="official"] [data-density="dense"] .label-qr { font-size: 5pt; }
+.label-sheet[data-size="official"] [data-density="dense"] .label-card { gap: .25mm; }
 /* The complete cut area is 25 × 25 mm, including the caption. */
 .label-sheet[data-size="compact"] {
     --w: 25mm;
@@ -202,7 +214,7 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: .15mm;
+    gap: .1mm;
 }
 .compact-caption,
 .compact-id {
@@ -210,7 +222,7 @@ body {
     flex: 0 0 auto;
     color: #000;
     font-size: 6pt;
-    line-height: 2.2mm;
+    line-height: 2mm;
     font-weight: 700;
     white-space: nowrap;
     max-width: 100%;

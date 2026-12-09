@@ -6,60 +6,94 @@
     if (!sheet || !printButton || !feedback) return;
     const compact = sheet.dataset.size === 'compact';
     const labels = Array.from(sheet.querySelectorAll('.asset-label'));
+    const tolerance = 0.8;
     const within = (inner, outer) => {
+        if (!inner || !outer) return false;
         const a = inner.getBoundingClientRect();
         const b = outer.getBoundingClientRect();
-        const tolerance = 0.6;
-        return a.top >= b.top - tolerance && a.bottom <= b.bottom + tolerance &&
+        return a.width > 0 && a.height > 0 &&
+            a.top >= b.top - tolerance && a.bottom <= b.bottom + tolerance &&
             a.left >= b.left - tolerance && a.right <= b.right + tolerance &&
-            inner.scrollWidth <= inner.clientWidth + 1 && inner.scrollHeight <= inner.clientHeight + 1;
+            (inner.tagName === 'IMG' ||
+                (inner.scrollWidth <= inner.clientWidth + 1 && inner.scrollHeight <= inner.clientHeight + 1));
+    };
+    const imageProblem = label => {
+        for (const image of label.querySelectorAll('img')) {
+            const name = image.classList.contains('label-crest') ? 'logo OPD' : 'gambar QR';
+            if (!image.complete) return name + ' sedang dimuat';
+            if (!image.naturalWidth || !image.naturalHeight) return name + ' gagal dimuat';
+        }
+        return '';
+    };
+    const compactProblem = (label, card) => {
+        const caption = label.querySelector('.compact-caption');
+        const qr = label.querySelector('.compact-qr');
+        const id = label.querySelector('.compact-id');
+        if (!id || !id.textContent.trim()) return 'ID aset kosong';
+        // Keep the full ID and retain the original 19 mm QR.
+        for (let size = 6; size >= 5; size -= 0.25) {
+            id.style.fontSize = size + 'pt';
+            if (within(id, card)) break;
+        }
+        if (!within(id, card)) return 'ID terlalu panjang (gunakan format resmi)';
+        if (!within(card, label) || !within(caption, card) || !within(qr, card)) return 'ruang stiker QR';
+        if (caption.getBoundingClientRect().bottom > qr.getBoundingClientRect().top + tolerance ||
+            qr.getBoundingClientRect().bottom > id.getBoundingClientRect().top + tolerance) return 'elemen stiker bertumpuk';
+        return '';
+    };
+    const officialProblem = (label, card) => {
+        const head = label.querySelector('.label-head');
+        const title = label.querySelector('.label-title-block');
+        const headCopy = label.querySelector('.label-head-copy');
+        const body = label.querySelector('.label-body');
+        const meta = label.querySelector('.label-meta');
+        const qr = label.querySelector('.label-qr');
+        if (!within(head, card) || !within(headCopy, head) ||
+            !within(label.querySelector('.label-crest'), head) ||
+            !within(label.querySelector('.label-government'), headCopy) ||
+            !within(label.querySelector('.label-agency'), headCopy)) return 'kop atau nama OPD terlalu panjang';
+        if (!within(title, card)) return 'judul kartu terlalu panjang';
+        if (!within(qr, body) || !within(qr.querySelector('img'), qr) ||
+            !within(qr.querySelector('span'), qr)) return 'ID atau ruang QR tidak muat';
+        if (!within(meta, body)) return 'rincian aset terlalu panjang';
+        for (const row of meta.querySelectorAll('.meta-row')) {
+            const key = row.querySelector('dt');
+            const value = row.querySelector('dd');
+            if (!within(row, meta) || !within(key, row) || !within(value, row) ||
+                !within(row.querySelector('.meta-value'), value) ||
+                key.getBoundingClientRect().right > value.getBoundingClientRect().left + tolerance)
+                return 'kolom ' + (key?.textContent || 'rincian') + ' terlalu panjang';
+        }
+        if (!within(body, card) || !within(card, label)) return 'isi kartu melebihi batas';
+        return '';
     };
     const validate = () => {
-        let invalid = 0;
+        const failures = [];
         for (const label of labels) {
             const card = label.querySelector('.label-card');
-            if (compact) {
-                const caption = label.querySelector('.compact-caption');
-                const qr = label.querySelector('.compact-qr');
-                const id = label.querySelector('.compact-id');
-                if (id) {
-                    // Keep the complete unique ID; never truncate it to fit.
-                    for (let size = 6; size >= 5; size -= 0.25) {
-                        id.style.fontSize = size + 'pt';
-                        if (id.scrollWidth <= id.clientWidth + 1) break;
-                    }
+            let problem = imageProblem(label);
+            if (!card) problem = 'struktur kartu tidak lengkap';
+            else if (!problem && compact) problem = compactProblem(label, card);
+            else if (!problem) {
+                // Reset on every measurement (screen/print/font/resize), then fit
+                // text progressively without changing the card or QR dimensions.
+                for (const density of ['normal', 'medium', 'dense']) {
+                    label.dataset.density = density;
+                    problem = officialProblem(label, card);
+                    if (!problem) break;
                 }
-                const valid = !!(card && caption && qr && id && id.textContent.trim() &&
-                    qr.complete && qr.naturalWidth > 0 &&
-                    within(card, label) && within(caption, card) && within(qr, card) && within(id, card) &&
-                    caption.getBoundingClientRect().bottom <= qr.getBoundingClientRect().top + 0.6 &&
-                    qr.getBoundingClientRect().bottom <= id.getBoundingClientRect().top + 0.6);
-                label.dataset.checked = valid ? 'yes' : 'no';
-                if (!valid) invalid++;
-                continue;
             }
-            const head = label.querySelector('.label-head');
-            const title = label.querySelector('.label-title-block');
-            const headCopy = label.querySelector('.label-head-copy');
-            const body = label.querySelector('.label-body');
-            const meta = label.querySelector('.label-meta');
-            const qr = label.querySelector('.label-qr');
-            const images = Array.from(label.querySelectorAll('img'));
-            const valid = images.every(img => img.complete && img.naturalWidth > 0) &&
-                within(head, card) && within(title, card) && within(body, card) &&
-                within(meta, body) && within(qr, body) && within(headCopy, head) &&
-                Array.from(meta.querySelectorAll('.meta-row')).every(row =>
-                    within(row.querySelector('dt'), row) && within(row.querySelector('dd'), row) &&
-                    within(row.querySelector('.meta-value'), row.querySelector('dd')) &&
-                    row.querySelector('dt').getBoundingClientRect().right <= row.querySelector('dd').getBoundingClientRect().left + 0.6);
-            label.dataset.checked = valid ? 'yes' : 'no';
-            if (!valid) invalid++;
+            label.dataset.checked = problem ? 'no' : 'yes';
+            if (problem) {
+                label.dataset.fitProblem = problem;
+                failures.push((label.dataset.inventory || 'Aset') + ': ' + problem);
+            } else delete label.dataset.fitProblem;
         }
-        feedback.dataset.error = invalid ? 'yes' : 'no';
-        feedback.textContent = invalid
-            ? `${invalid} dari ${labels.length} kartu tidak muat atau gambar belum tersedia. ${compact ? "Jika ID terlalu panjang, gunakan format resmi 70 × 40 mm. " : ""}Periksa data aset. Pencetakan diblokir.`
+        feedback.dataset.error = failures.length ? 'yes' : 'no';
+        feedback.textContent = failures.length
+            ? `${failures.length} dari ${labels.length} kartu belum siap: ${failures.slice(0, 4).join('; ')}${failures.length > 4 ? '; dan lainnya' : ''}. Pencetakan diblokir.`
             : `${labels.length} kartu inventaris siap dicetak pada ukuran ${compact ? '25 × 25 mm' : '70 × 40 mm'}.`;
-        printButton.disabled = invalid > 0 || labels.length === 0;
+        printButton.disabled = failures.length > 0 || labels.length === 0;
         return !printButton.disabled;
     };
     printButton.addEventListener('click', () => { if (validate()) window.print(); });
