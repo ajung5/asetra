@@ -89,7 +89,7 @@ class BastDocumentsReportTest extends TestCase
         $this->post(route('basts.evidence.photo',$bast), ['photo'=>$this->photo()])->assertRedirect();
         $this->assertDatabaseCount('bast_evidence',2);
         $this->post(route('basts.evidence.photo',$bast), ['photo'=>$this->photo()])->assertSessionHasErrors('photo');
-        $this->actingAs($admin)->delete(route('basts.destroy',$bast),['reason'=>'Koreksi data', 'confirmation'=>'HAPUS BAST'])->assertSessionHasErrors('ids');
+        $this->actingAs($admin)->delete(route('basts.destroy',$bast),['reason'=>'Koreksi data', 'confirmation'=>'HAPUS BAST','password'=>'TestingPassword123'])->assertSessionHasErrors('ids');
         $this->assertDatabaseCount('basts',1);
         $this->assertDatabaseCount('bast_evidence',2);
     }

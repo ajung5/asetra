@@ -8,6 +8,7 @@ use App\Models\Audit;
 use App\Models\Bast;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -133,11 +134,20 @@ class BastDeletion {
             if ($found !== count($ids)) {
                 $this->reject('Data BAST berubah selama proses. Muat ulang halaman.');
             }
+            $archivePayload = ['schema' => 1, 'assets' => []];
+            $refs = [];
             // All plans are validated before the first write. Any failure rolls back the batch.
             foreach ($plans as [$asset, $remove, $old, $new]) {
                 $removeIds = $remove->pluck('id')->all();
+                $entry = [
+                    'asset_id' => $asset->id,
+                    'holder_before' => $old,
+                    'basts' => DB::table('basts')->whereIn('id', $removeIds)->orderBy('id')->get()->all(),
+                    'histories' => DB::table('asset_histories')->whereIn('bast_id', $removeIds)->orderBy('id')->get()->all(),
+                ];
                 AssetHistory::whereIn('bast_id', $removeIds)->delete();
                 foreach ($remove as $record) {
+                    $refs[] = ['number' => $record->number, 'type' => $record->type, 'asset' => $asset->inventory_id];
                     Audit::create([
                         'actor_id' => $actor->id,
                         'action' => 'bast.deleted',
@@ -159,9 +169,113 @@ class BastDeletion {
                     $asset->holder_id = $new;
                     $asset->save();
                 }
+                $entry['after'] = $this->fingerprint($asset->id);
+                $archivePayload['assets'][] = $entry;
             }
+            $archiveId = DB::table('bast_deletion_archives')->insertGetId([
+                'actor_id' => $actor->id,
+                'reason' => trim($reason),
+                'document_count' => $found,
+                'document_refs' => json_encode($refs, JSON_THROW_ON_ERROR),
+                'payload' => Crypt::encryptString(json_encode($archivePayload, JSON_THROW_ON_ERROR)),
+                'created_at' => now(),
+            ]);
+            Audit::create([
+                'actor_id' => $actor->id,
+                'action' => 'bast.archived',
+                'data' => ['archive' => $archiveId, 'ids' => $ids, 'count' => $found],
+            ]);
 
             return $found;
+        }, 3);
+    }
+
+    /** Exact post-delete state: never overwrite a later asset or transaction change. */
+    private function fingerprint(int $assetId): string {
+        return hash('sha256', json_encode([
+            DB::table('assets')->where('id', $assetId)->first(),
+            DB::table('basts')->where('asset_id', $assetId)->orderBy('id')->get()->all(),
+            DB::table('asset_histories')->where('asset_id', $assetId)->orderBy('id')->get()->all(),
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    public function restore(User $actor, int $archiveId, string $reason): void {
+        $this->admin($actor);
+        if (mb_strlen(trim($reason)) < 5 || mb_strlen($reason) > 1000) {
+            $this->reject('Alasan pemulihan wajib diisi.');
+        }
+        DB::transaction(function () use ($actor, $archiveId, $reason) {
+            $archive = DB::table('bast_deletion_archives')->where('id', $archiveId)->lockForUpdate()->first();
+            abort_unless($archive, 404);
+            if ($archive->restored_at !== null) {
+                $this->reject('Arsip sudah dipulihkan.');
+            }
+            $payload = json_decode(Crypt::decryptString($archive->payload), true, 512, JSON_THROW_ON_ERROR);
+            if (($payload['schema'] ?? null) !== 1 || empty($payload['assets'])) {
+                $this->reject('Format arsip tidak didukung.');
+            }
+            $entries = collect($payload['assets'])->sortBy('asset_id');
+            $assets = Asset::whereIn('id', $entries->pluck('asset_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            foreach ($entries as $entry) {
+                $asset = $assets->get($entry['asset_id']);
+                if (!$asset || !$asset->isOperational() || !hash_equals($entry['after'], $this->fingerprint($asset->id))) {
+                    $this->reject('Data aset atau transaksi telah berubah sejak dihapus. Pemulihan otomatis ditolak.');
+                }
+                $rows = collect($entry['basts']);
+                if (DB::table('basts')->whereIn('id', $rows->pluck('id'))
+                    ->orWhereIn('number', $rows->pluck('number'))
+                    ->orWhereIn('uuid', $rows->pluck('uuid'))->exists()
+                    || DB::table('asset_histories')->whereIn('id', collect($entry['histories'])->pluck('id'))->exists()) {
+                    $this->reject('Nomor atau identitas transaksi/riwayat telah digunakan kembali.');
+                }
+                foreach ($rows as $row) {
+                    foreach (['user_id', 'manager_id', 'responsible_id'] as $field) {
+                        if ($row[$field] !== null && !User::whereKey($row[$field])->exists()) {
+                            $this->reject('Pengguna terkait arsip tidak lagi tersedia.');
+                        }
+                    }
+                    if ($row['status'] === 'pending') {
+                        $bast = (new Bast)->setRawAttributes($row);
+                        $person = User::find($bast->user_id);
+                        $responsible = User::find($bast->responsible_id);
+                        if (!$person || !$person->active || !$person->hasFunctionInOpd('holder', $bast->holderOpdId())
+                            || !filled($person->positionForOpd($bast->holderOpdId()))
+                            || !$responsible || !$responsible->active || !$responsible->hasFunctionInOpd('responsible', $asset->opd_id)
+                            || !filled($responsible->positionForOpd($asset->opd_id))) {
+                            $this->reject('Penugasan pihak pada transaksi pending sudah berubah.');
+                        }
+                    }
+                }
+                // Inserts preserve original IDs, timestamps, snapshots and approvals.
+                foreach ($entry['basts'] as $row) {
+                    DB::table('basts')->insert($row);
+                }
+                foreach ($entry['histories'] as $row) {
+                    DB::table('asset_histories')->insert($row);
+                }
+                [$holder, $opd] = $this->replay(Bast::where('asset_id', $asset->id)
+                    ->where('status', 'completed')->orderBy('occurred_at')->orderBy('id')->get());
+                if ($holder !== $entry['holder_before']) {
+                    $this->reject('Riwayat arsip tidak konsisten dengan pengguna aset sebelumnya.');
+                }
+                if ($holder !== null) {
+                    $person = User::find($holder);
+                    if (!$person || !$person->active || !$person->hasFunctionInOpd('holder', $opd)
+                        || !filled($person->positionForOpd($opd))) {
+                        $this->reject('Penugasan pengguna aset sebelumnya tidak lagi valid.');
+                    }
+                }
+                $asset->holder_id = $holder;
+                $asset->save();
+            }
+            DB::table('bast_deletion_archives')->where('id', $archiveId)->update([
+                'restored_at' => now(), 'restored_by' => $actor->id,
+            ]);
+            Audit::create([
+                'actor_id' => $actor->id,
+                'action' => 'bast.restored',
+                'data' => ['archive' => $archiveId, 'reason' => trim($reason), 'count' => $archive->document_count],
+            ]);
         }, 3);
     }
 

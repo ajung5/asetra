@@ -43,7 +43,7 @@ class BastDeletionTest extends TestCase
 
     private function confirmation(array $extra = []): array
     {
-        return array_replace(['reason'=>'Koreksi data uji', 'confirmation'=>'HAPUS BAST'], $extra);
+        return array_replace(['reason'=>'Koreksi data uji', 'confirmation'=>'HAPUS BAST', 'password'=>'TestingPassword123'], $extra);
     }
 
     public function test_admin_only_confirmation_pending_deletion_and_audit(): void
@@ -104,6 +104,59 @@ class BastDeletionTest extends TestCase
         $this->assertNull($asset->fresh()->holder_id);
         $this->assertDatabaseCount('basts',0);
         $this->assertDatabaseCount('asset_histories',1);
+    }
+
+    public function test_password_confirmation_is_mandatory_and_failed_attempts_are_limited(): void
+    {
+        $f = $this->fixture(); extract($f);
+        $b = app(BastWorkflow::class)->create($admin, $data);
+        $this->actingAs($admin)->delete(route('basts.destroy',$b), $this->confirmation(['password'=>null]))
+            ->assertSessionHasErrors('password');
+        for ($i = 0; $i < 5; $i++) {
+            $this->delete(route('basts.destroy',$b), $this->confirmation(['password'=>'wrong-secret']))
+                ->assertSessionHasErrors('password');
+            $this->assertNull(session()->getOldInput('password'));
+        }
+        $this->post(route('basts.bulk-delete'), $this->confirmation(['ids'=>[$b->id]]))->assertStatus(429);
+        $this->assertDatabaseHas('basts',['id'=>$b->id]);
+        $this->assertDatabaseCount('bast_deletion_archives',0);
+    }
+
+    public function test_archived_completed_return_can_be_restored_with_original_identity(): void
+    {
+        $f = $this->fixture(); extract($f);
+        $first = $this->complete($f);
+        $last = $this->complete($f, ['type'=>'return','number'=>'DEL/002','occurred_at'=>'2025-02-02']);
+        $this->actingAs($admin)->delete(route('basts.destroy',$last), $this->confirmation())->assertRedirect();
+        $archive = \Illuminate\Support\Facades\DB::table('bast_deletion_archives')->first();
+        $this->assertStringNotContainsString($last->number, $archive->payload);
+        $this->assertSame($holder->id, $asset->fresh()->holder_id);
+        $this->actingAs($responsible)->get(route('basts.archives'))->assertForbidden();
+        $restore = $this->confirmation(['confirmation'=>'PULIHKAN BAST']);
+        $this->post(route('basts.archives.restore',$archive->id),$restore)->assertForbidden();
+        $this->actingAs($admin)->get(route('basts.archives'))->assertOk()->assertSee('Arsip penghapusan BAST/BAP');
+        $this->post(route('basts.archives.restore',$archive->id),array_replace($restore,['password'=>'wrong']))
+            ->assertSessionHasErrors('password');
+        $this->post(route('basts.archives.restore',$archive->id),$restore)->assertRedirect(route('basts.archives'));
+        $this->assertDatabaseHas('basts',['id'=>$last->id,'uuid'=>$last->uuid,'number'=>$last->number]);
+        $this->assertDatabaseHas('asset_histories',['bast_id'=>$last->id]);
+        $this->assertNull($asset->fresh()->holder_id);
+        $this->assertDatabaseHas('audits',['action'=>'bast.restored','actor_id'=>$admin->id]);
+        $this->post(route('basts.archives.restore',$archive->id),$restore)->assertSessionHasErrors('ids');
+    }
+
+    public function test_restore_refuses_asset_that_changed_after_deletion(): void
+    {
+        $f = $this->fixture(); extract($f);
+        $b = $this->complete($f);
+        $this->actingAs($admin)->delete(route('basts.destroy',$b), $this->confirmation())->assertRedirect();
+        $archive = \Illuminate\Support\Facades\DB::table('bast_deletion_archives')->first();
+        $asset->fresh()->update(['location'=>'Ruang baru']);
+        $this->post(route('basts.archives.restore',$archive->id),$this->confirmation(['confirmation'=>'PULIHKAN BAST']))
+            ->assertSessionHasErrors('ids');
+        $this->assertDatabaseMissing('basts',['id'=>$b->id]);
+        $this->assertDatabaseHas('bast_deletion_archives',['id'=>$archive->id,'restored_at'=>null]);
+        $this->assertNull($asset->fresh()->holder_id);
     }
 
     public function test_reset_is_local_only_and_preserves_master_data_with_backup(): void

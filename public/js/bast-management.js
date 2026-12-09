@@ -18,7 +18,7 @@
     const open = (id) => {
         const dialog = document.getElementById(id);
         if (!dialog || typeof dialog.showModal !== 'function') return;
-        dialog.querySelectorAll('input[name="confirmation"], textarea[name="reason"]').forEach((el) => {
+        dialog.querySelectorAll('input[name="confirmation"], input[name="password"], textarea[name="reason"]').forEach((el) => {
             el.value = '';
         });
         dialog.showModal();

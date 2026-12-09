@@ -12,9 +12,13 @@
         </label>
         <label>Ketik <strong>{{ $phrase }}</strong><input name="confirmation" required autocomplete="off"
                 pattern="{{ $phrase }}"></label>
+        <label>Password Admin
+            <input type="password" name="password" required maxlength="1024" autocomplete="current-password">
+        </label>
+        <p class="text-sm text-slate-500">Password wajib diverifikasi ulang untuk setiap tindakan.</p>
         <div class="flex flex-wrap justify-end gap-2">
             <button type="button" class="btn" data-bast-close>Batal</button>
-            <button type="submit" class="btn bast-danger-solid">Konfirmasi hapus permanen</button>
+            <button type="submit" class="btn bast-danger-solid">{{ $dialogId === 'bast-reset-dialog' ? 'Konfirmasi reset lokal' : 'Konfirmasi penghapusan' }}</button>
         </div>
     </div>
 </dialog>

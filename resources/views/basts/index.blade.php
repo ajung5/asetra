@@ -10,6 +10,9 @@
         </div>
         <a class="btn" href="{{ route('basts.report', ['type' => $type, ...$filters]) }}"><x-icon name="download" />Ekspor
             laporan CSV</a>
+        @if ($admin)
+            <a class="btn" href="{{ route('basts.archives') }}">Arsip penghapusan BAST/BAP</a>
+        @endif
         @if ($canReset && $type === 'handover')
             <button type="button" class="btn bast-danger" data-bast-open="bast-reset-dialog">Reset seluruh BAST</button>
         @endif
@@ -110,7 +113,7 @@
                 'dialogTitle' => 'Hapus BAST terpilih',
                 'phrase' => 'HAPUS BAST',
                 'message' =>
-                    'Dokumen terpilih dan riwayat terkait akan dihapus permanen. Status aset dihitung ulang. Transaksi selesai yang memiliki transaksi lanjutan akan ditolak jika rangkaian terakhir tidak dipilih lengkap.',
+                    'Dokumen terpilih dan riwayat terkait akan disimpan dalam arsip terenkripsi dan dikeluarkan dari transaksi aktif. Status aset dihitung ulang. Transaksi selesai yang memiliki transaksi lanjutan akan ditolak jika rangkaian terakhir tidak dipilih lengkap.',
             ])
             </form>
         @endif

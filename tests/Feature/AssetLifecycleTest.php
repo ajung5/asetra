@@ -95,7 +95,7 @@ class AssetLifecycleTest extends TestCase
         $w->approve($manager,$return);
         $this->action($manager,$asset,'delete')->assertForbidden();
         $this->action($manager,$asset,'archive')->assertRedirect();
-        $this->actingAs($admin)->delete(route('basts.destroy',$return),['confirmation'=>'HAPUS BAST','reason'=>'Pengujian guard'])->assertSessionHasErrors();
+        $this->actingAs($admin)->delete(route('basts.destroy',$return),['confirmation'=>'HAPUS BAST','password'=>'TestingPassword123','reason'=>'Pengujian guard'])->assertSessionHasErrors();
         $this->assertDatabaseHas('basts',['id'=>$return->id,'status'=>'completed']);
         $this->assertNull($asset->fresh()->holder_id);
     }

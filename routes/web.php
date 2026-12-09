@@ -47,9 +47,11 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::get('/pengembalian', [BastController::class, 'index'])->name('basts.returns');
     Route::get('/basts/report/{type}', [BastController::class, 'report'])->whereIn('type', ['handover','return'])->name('basts.report');
     Route::post('/basts', [BastController::class, 'store'])->name('basts.store');
-    Route::post('/basts/bulk-delete', [BastDeletionController::class, 'bulk'])->name('basts.bulk-delete');
-    Route::post('/basts/reset', [BastDeletionController::class, 'reset'])->name('basts.reset');
-    Route::delete('/basts/{bast}', [BastDeletionController::class, 'destroy'])->name('basts.destroy');
+    Route::get('/basts/archives', [BastDeletionController::class, 'archives'])->name('basts.archives');
+    Route::post('/basts/archives/{archive}/restore', [BastDeletionController::class, 'restore'])->whereNumber('archive')->middleware('throttle:20,1,bast-sensitive')->name('basts.archives.restore');
+    Route::post('/basts/bulk-delete', [BastDeletionController::class, 'bulk'])->middleware('throttle:20,1,bast-sensitive')->name('basts.bulk-delete');
+    Route::post('/basts/reset', [BastDeletionController::class, 'reset'])->middleware('throttle:20,1,bast-sensitive')->name('basts.reset');
+    Route::delete('/basts/{bast}', [BastDeletionController::class, 'destroy'])->middleware('throttle:20,1,bast-sensitive')->name('basts.destroy');
     Route::get('/basts/{bast}', [BastController::class, 'show'])->name('basts.show');
     Route::post('/basts/{bast}/approve', [BastController::class, 'approve'])->name('basts.approve');
     Route::post('/basts/{bast}/cancel', [BastController::class, 'cancel'])->name('basts.cancel');
