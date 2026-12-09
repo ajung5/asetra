@@ -1,8 +1,12 @@
 @extends('layout') @section('content')
     <link rel="stylesheet" href="{{ asset('css/accessory-chips.css') }}?v={{ config('asetra.version') }}">
-    <h1>
-        {{ $asset->exists ? 'Edit aset' : 'Tambah aset' }}</h1>
-    <p class="mb-5 text-slate-500">Satu record untuk satu unit fisik, agar QR dan riwayat tidak bercampur.</p>
+    <div class="flex flex-wrap justify-between items-start gap-3 mb-5">
+        <div>
+            <h1>{{ $asset->exists ? 'Edit aset' : 'Tambah aset' }}</h1>
+            <p class="text-slate-500">Satu record untuk satu unit fisik, agar QR dan riwayat tidak bercampur.</p>
+        </div>
+        <a class="btn h-fit" href="{{ $asset->exists ? route('assets.show', $asset) : route('assets.index') }}"><x-icon name="arrow-left" />Kembali</a>
+    </div>
     <form class="panel" method="post" action="{{ $asset->exists ? route('assets.update', $asset) : route('assets.store') }}">
         @csrf
         @if ($asset->exists)

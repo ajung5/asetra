@@ -9,6 +9,9 @@
         </div>
     </div>
     <div class="asset-detail-actions">
+        @unless(request()->boolean('modal'))
+            <a class="btn" href="{{ route('assets.index') }}" data-back-to-inventory><x-icon name="arrow-left" />Kembali</a>
+        @endunless
         @if($canManage && $asset->isOperational())<a class="btn" target="_top" href="{{ route('assets.edit', $asset) }}"><x-icon name="edit" />Edit</a>@endif
         @if(App\Services\AssetLifecycle::canRead(auth()->user(), $asset))
             <a class="btn" target="_top" href="{{ route('assets.lifecycle', $asset) }}">Manajemen lifecycle</a>

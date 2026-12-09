@@ -3,7 +3,11 @@
         <div>
             <h1>BAST {{ $bast->number }}</h1>
             <p>{{ $bast->type === 'return' ? 'Pengembalian' : 'Serah terima' }} · {{ $bast->status }}</p>
-        </div><a class="btn primary h-fit" href="{{ route('basts.preview', $bast) }}"><x-icon name="eye" />Preview BAST</a>
+        </div>
+        <div class="flex flex-wrap gap-2 items-start">
+            <a class="btn h-fit" href="{{ route($bast->type === 'return' ? 'basts.returns' : 'basts.index') }}" data-back-to-transactions><x-icon name="arrow-left" />Kembali</a>
+            <a class="btn primary h-fit" href="{{ route('basts.preview', $bast) }}"><x-icon name="eye" />Preview BAST</a>
+        </div>
     </div>
     <div class="panel bast-detail-panel">
         @php

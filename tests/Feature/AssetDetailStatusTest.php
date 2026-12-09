@@ -66,7 +66,12 @@ final class AssetDetailStatusTest extends TestCase
                 $statusGroup = $status->item(0)->parentNode;
                 $this->assertSame($archived && $holderId !== null, str_contains($statusGroup->textContent, 'Masih dipegang pengguna'));
                 $actions = $xpath->query('.//div[@class="asset-detail-actions"]/a', $head->item(0));
-                $this->assertSame($asset->isOperational() ? 3 : 1, $actions->length);
+                $this->assertSame(($asset->isOperational() ? 3 : 1) + ($modal ? 0 : 1), $actions->length);
+                $back = $xpath->query('.//a[@data-back-to-inventory]', $head->item(0));
+                $this->assertSame($modal ? 0 : 1, $back->length);
+                if (!$modal) {
+                    $this->assertSame(route('assets.index'), $back->item(0)->getAttribute('href'));
+                }
                 $this->assertStringContainsString('Manajemen lifecycle', $head->item(0)->textContent);
                 if ($asset->isOperational()) {
                     $this->assertStringContainsString($holderId ? 'Buat pengembalian' : 'Buat BAST', $head->item(0)->textContent);

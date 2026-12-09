@@ -26,6 +26,10 @@ class DarkUiTest extends TestCase
             'basts.index',
             'basts.report',
             'assets.dashboard',
+            'assets.detail',
+            'assets.form',
+            'basts.show',
+            'auth.profile',
             'shared.transaction-chart',
             'shared.donut',
             'admin.pagination',
@@ -129,6 +133,10 @@ class DarkUiTest extends TestCase
         extract($this->fixture());
         $response = $this->actingAs($manager)->get(route('assets.index'))->assertOk()
             ->assertSee('asetra-dark.css')->assertSee('data-dashboard-chart', false)
+            ->assertSee('class="dark-stats asset-dashboard-stats"', false)
+            ->assertSee('class="asset-stat-currency">Rp.</span>', false)
+            ->assertSee('class="asset-stat-amount"', false)
+            ->assertSee('title="Rp. 2.000"', false)
             ->assertSee('Komposisi aset aktif')->assertSee('aria-current="page"', false)
             ->assertDontSee('DUI-B1');
         $response->assertViewHas('total', 2)->assertViewHas('inactiveTotal', 1)
@@ -149,6 +157,15 @@ class DarkUiTest extends TestCase
             ->assertSee('DUI-A-HANDOVER')->assertDontSee('DUI-A-PENDING')->assertDontSee('DUI-A-RETURN')->assertDontSee('DUI-B-PRIVATE');
         $this->get(route('basts.index', ['q' => 'OPD B']))->assertOk()->assertDontSee('DUI-B-PRIVATE');
         $this->get(route('basts.returns', ['q' => 'OPD A']))->assertOk()->assertSee('DUI-A-RETURN')->assertDontSee('DUI-A-HANDOVER');
+        foreach (['handover' => 'DUI-A-HANDOVER', 'return' => 'DUI-A-RETURN'] as $type => $number) {
+            $bast = Bast::where('number', $number)->firstOrFail();
+            $detail = $this->get(route('basts.show', $bast))->assertOk();
+            $dom = new \DOMDocument();
+            $this->assertTrue($dom->loadHTML('<?xml encoding="UTF-8">'.$detail->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING));
+            $links = (new \DOMXPath($dom))->query('//a[@data-back-to-transactions]');
+            $this->assertSame(1, $links->length);
+            $this->assertSame(route($type === 'return' ? 'basts.returns' : 'basts.index'), $links->item(0)->getAttribute('href'));
+        }
         $csv = $this->get(route('basts.report', ['type' => 'handover', 'q' => 'Router A']))->assertOk()->streamedContent();
         $this->assertStringContainsString('DUI-A-HANDOVER', $csv);
         $this->assertStringNotContainsString('DUI-B-PRIVATE', $csv);

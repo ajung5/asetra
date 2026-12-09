@@ -96,7 +96,7 @@
         <div class="dark-pagination">@include('admin.pagination', ['records'=>$assets])</div>
     </div>
     <dialog id="asset-detail-dialog" class="asset-detail-dialog" aria-labelledby="asset-detail-heading">
-        <div class="asset-dialog-header"><strong id="asset-detail-heading">Detail aset</strong><button type="button" class="btn" data-close-detail aria-label="Tutup detail aset">Tutup</button></div>
+        <div class="asset-dialog-header"><strong id="asset-detail-heading">Detail aset</strong><button type="button" class="btn" data-close-detail aria-label="Tutup detail aset"><x-icon name="arrow-left" />Kembali</button></div>
         <iframe id="asset-detail-frame" title="Detail aset dan riwayat pengguna"></iframe>
     </dialog>
     <link rel="stylesheet" href="{{ asset('css/asset-inventory.css') }}?v={{ config('asetra.version') }}-category2">

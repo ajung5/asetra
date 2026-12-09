@@ -1,5 +1,5 @@
 <p class="text-slate-400 mb-3" aria-live="polite">Ringkasan mengikuti filter inventaris · {{ number_format($assets->total(), 0, ',', '.') }} aset cocok. Pilih Semua lifecycle untuk melihat aset aktif dan nonaktif sekaligus.</p>
-<div class="dark-stats">
+<div class="dark-stats asset-dashboard-stats">
     <div class="panel dark-stat">
         <div class="dark-stat-top"><span>Aset aktif</span><span class="dark-iconbox"><x-icon name="box" /></span></div>
         <div class="dark-stat-value">{{ number_format($total, 0, ',', '.') }}</div>
@@ -7,7 +7,11 @@
     </div>
     <div class="panel dark-stat">
         <div class="dark-stat-top"><span>Nilai perolehan aktif</span><span class="dark-iconbox blue"><x-icon name="building" /></span></div>
-        <div class="dark-stat-value money" title="Rp {{ number_format($value, 0, ',', '.') }}">Rp{{ number_format($value, 0, ',', '.') }}</div>
+        @php($formattedActiveValue = number_format($value, 0, ',', '.'))
+        <div class="dark-stat-value money asset-stat-money" title="Rp. {{ $formattedActiveValue }}">
+            <span class="asset-stat-currency">Rp.</span>
+            <span class="asset-stat-amount" style="--amount-length: {{ strlen($formattedActiveValue) }}">{{ $formattedActiveValue }}</span>
+        </div>
         <p class="dark-stat-note">Nilai inventaris operasional</p>
     </div>
     <div class="panel dark-stat">
