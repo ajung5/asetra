@@ -48,7 +48,7 @@
             <p class="text-xs text-slate-500">Maksimal 2 MB per file. File asli disimpan tanpa konversi agar byte
                 dokumen bertanda tangan tidak berubah. Arsip tidak dapat ditimpa; periksa nomor BAST dan isi dokumen
                 sebelum mengunggah.</p>
-            <label class="flex items-center gap-3"><input type="checkbox" class="!w-auto" name="confirmed"
+            <label class="asetra-confirmation"><input type="checkbox" class="!w-auto" name="confirmed"
                     value="1" required>Saya memastikan dokumen ini sesuai dengan transaksi dan sudah ditandatangani
                 seluruh pihak yang diwajibkan.</label>
             <button class="btn primary" type="submit"><x-icon name="file" />Unggah arsip dokumen</button>

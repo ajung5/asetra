@@ -153,6 +153,35 @@ class DarkUiTest extends TestCase
         $this->actingAs($admin)->get(route('assets.index'))->assertOk()->assertViewHas('dashboard', fn ($data) => array_sum(array_column($data['months'], 'handover')) === 2);
     }
 
+    public function test_user_can_edit_own_name_without_modifying_access_or_recovery_identity(): void
+    {
+        extract($this->fixture());
+        $oldEmail = $manager->email;
+        $oldRole = $manager->role;
+        $oldOpd = $manager->opd_id;
+        $this->get(route('profile'))->assertRedirect(route('login'));
+        $this->actingAs($manager)->get(route('profile'))->assertOk()
+            ->assertSee('Informasi profil')->assertSee('Simpan profil')->assertSee('asetra-forms.js');
+        $this->put(route('profile.update'), ['name' => 'Nama baru', 'current_password' => 'wrong'])
+            ->assertSessionHasErrors('current_password');
+        $this->assertSame($manager->name, $manager->fresh()->name);
+        $this->put(route('profile.update'), [
+            'name' => 'Nama baru', 'current_password' => 'TestingPassword123',
+            'id' => $admin->id, 'role' => 'admin', 'opd_id' => $admin->opd_id,
+            'email' => 'other@example.test', 'nip' => '999', 'functions' => ['holder'], 'active' => false,
+        ])->assertRedirect(route('profile'));
+        $fresh = $manager->fresh();
+        $this->assertSame('Nama baru', $fresh->name);
+        $this->assertSame($oldEmail, $fresh->email);
+        $this->assertSame($oldRole, $fresh->role);
+        $this->assertSame($oldOpd, $fresh->opd_id);
+        $this->assertSame(['manager'], $fresh->functions);
+        $this->assertSame($manager->nip, $fresh->nip);
+        $this->assertTrue($fresh->active);
+        $this->assertSame($admin->name, $admin->fresh()->name);
+        $this->assertDatabaseHas('audits', ['actor_id' => $manager->id, 'action' => 'profile.updated']);
+    }
+
     public function test_transaction_search_preserves_scope_type_and_csv(): void
     {
         extract($this->fixture());

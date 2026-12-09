@@ -77,5 +77,6 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::post('/admin/users', [AdminController::class, 'user'])->name('admin.user');
     Route::post('/admin/opds', [AdminController::class, 'opd'])->name('admin.opd');
     Route::get('/profile', [AdminController::class, 'profile'])->name('profile');
+    Route::put('/profile/details', [AdminController::class, 'updateProfile'])->middleware('throttle:5,1,profile-edit')->name('profile.update');
     Route::put('/profile', [AdminController::class, 'password'])->name('profile.password');
 });

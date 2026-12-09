@@ -390,6 +390,34 @@ class AdminController extends Controller {
         return view('auth.profile');
     }
 
+    public function updateProfile(Request $r) {
+        $data = $r->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'current_password' => ['required', 'string', 'current_password'],
+        ]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($r, $data) {
+            $user = User::whereKey($r->user()->id)->lockForUpdate()->firstOrFail();
+            abort_unless($user->active, 403);
+            if (!\Illuminate\Support\Facades\Hash::check($data['current_password'], $user->password)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'current_password' => 'Kata sandi saat ini tidak sesuai.',
+                ]);
+            }
+            // Explicit allow-list: no role, assignment, recovery email or official NIP changes.
+            $previous = $user->name;
+            $user->name = trim($data['name']);
+            if ($user->isDirty('name')) {
+                $user->save();
+                Audit::create([
+                    'actor_id' => $user->id,
+                    'action' => 'profile.updated',
+                    'data' => ['user' => $user->id, 'field' => 'name', 'before' => $previous, 'after' => $user->name],
+                ]);
+            }
+        });
+        return redirect()->route('profile')->with('success', 'Profil berhasil diperbarui.');
+    }
+
     public function password(Request $r) {
         $d = $r->validate([
             'current_password' => 'required|current_password',

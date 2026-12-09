@@ -61,7 +61,7 @@
         <p class="text-sm text-slate-500">Tanggal transaksi: {{ $bast->occurred_at->format('d-m-Y') }}. Persetujuan akun adalah catatan workflow; dokumen dapat diunduh untuk penandatanganan para pihak.</p>
         @if (App\Services\Access::canApproveBast(auth()->user(), $bast))
             <form method="post" action="{{ route('basts.approve', $bast) }}" class="border-t mt-5 pt-5">@csrf<label
-                    class="flex items-center gap-3"><input class="!w-auto" type="checkbox" required name="confirmation"
+                    class="asetra-confirmation"><input class="!w-auto" type="checkbox" required name="confirmation"
                         value="1">Saya telah memeriksa rincian BAST dan menyetujui transaksi ini.</label><button
                     class="btn primary mt-4">Setujui BAST sebagai pengelola</button></form>
             @endif @if (

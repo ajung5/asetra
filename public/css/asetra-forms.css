@@ -1,0 +1,95 @@
+/* Native, keyboard-accessible checkboxes with a consistent Asetra appearance. */
+.asetra-dark input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    display: inline-block;
+    width: 19px !important;
+    height: 19px;
+    min-width: 19px;
+    flex: 0 0 19px;
+    margin: 0;
+    border: 1.5px solid var(--dark-muted, #9ba8bd);
+    border-radius: 5px;
+    background-color: var(--dark-control, #141a28);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 13px 13px;
+    vertical-align: middle;
+    cursor: pointer;
+}
+.asetra-dark input[type="checkbox"]:checked,
+.asetra-dark input[type="checkbox"]:indeterminate {
+    border-color: #4f46e5;
+    background-color: #4f46e5;
+}
+.asetra-dark input[type="checkbox"]:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3 3 7-7' fill='none' stroke='white' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.asetra-dark input[type="checkbox"]:indeterminate {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8h10' fill='none' stroke='white' stroke-width='2.3' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.asetra-dark input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--dark-accent, #818cf8);
+    outline-offset: 3px;
+}
+.asetra-dark input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
+.asetra-dark label.asetra-confirmation {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 13px;
+    border: 1px solid var(--dark-border);
+    border-radius: 9px;
+    background: var(--dark-control);
+    color: var(--dark-text);
+    line-height: 1.5;
+    cursor: pointer;
+}
+.asetra-confirmation:has(input:checked) { border-color: var(--dark-accent); }
+.asetra-confirmation input { margin-top: 1px !important; }
+
+.asetra-password-field {
+    display: block;
+    position: relative;
+    margin-top: 6px;
+    min-width: 0;
+}
+.asetra-dark .asetra-password-field > input {
+    display: block;
+    width: 100%;
+    margin: 0 !important;
+    padding-right: 48px !important;
+}
+.asetra-dark .asetra-password-toggle {
+    position: absolute;
+    right: 3px;
+    top: 0;
+    bottom: 0;
+    width: 42px;
+    min-height: 36px;
+    border: 0;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    color: var(--dark-muted);
+    cursor: pointer;
+    padding: 0;
+}
+.asetra-password-toggle svg { width: 19px; height: 19px; pointer-events: none; }
+.asetra-password-toggle:hover, .asetra-password-toggle[aria-pressed="true"] { color: var(--dark-text); }
+
+.asetra-account-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; align-items: start; }
+.asetra-account-heading { display: flex; align-items: center; gap: 12px; }
+.asetra-account-heading h2 { margin: 0; font-size: 17px; font-weight: 650; }
+.asetra-account-heading p, .asetra-account-meta p { font-size: 12px; color: var(--dark-muted); }
+.asetra-account-meta { border-top: 1px solid var(--dark-border); padding-top: 15px; }
+.asetra-account-meta h3 { font-size: 13px; font-weight: 650; }
+.asetra-account-meta dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 12px; }
+.asetra-account-meta dt { color: var(--dark-muted); font-size: 11px; }
+.asetra-account-meta dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+@media(max-width: 760px) { .asetra-account-grid { grid-template-columns: minmax(0,1fr); } }
+@media(forced-colors: active) {
+    .asetra-dark input[type="checkbox"] { appearance: auto; -webkit-appearance: auto; background: none; }
+}

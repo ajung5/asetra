@@ -67,7 +67,7 @@
             <legend class="font-semibold">Peta QR publik</legend>
             <p class="text-sm text-slate-500">Lokasi peta otomatis mengikuti Unit Kerja pemilik atau pengguna setelah BAST disetujui.</p>
             <input type="hidden" name="show_map_on_qr" value="0">
-            <label class="flex items-center gap-3 mt-4">
+            <label class="asetra-confirmation mt-4">
                 <input type="checkbox" name="show_map_on_qr" value="1" class="!w-auto"
                     aria-describedby="asset-coordinate-public-help"
                     @checked((string) old('show_map_on_qr', $asset->show_map_on_qr) === '1')>
