@@ -135,7 +135,10 @@ class DarkUiTest extends TestCase
             ->assertSee('asetra-dark.css')->assertSee('data-dashboard-chart', false)
             ->assertSee('class="dark-stats asset-dashboard-stats"', false)
             ->assertSee('class="asset-stat-currency">Rp.</span>', false)
-            ->assertSee('class="asset-stat-amount"', false)
+            ->assertSee('class="asset-stat-amount" data-kpi-fit', false)
+            ->assertSee('data-kpi-fit-text>2.000</span>', false)
+            ->assertSee('asset-kpi-fit.js')
+            ->assertSee('asset-kpi-main', false)
             ->assertSee('title="Rp. 2.000"', false)
             ->assertSee('Komposisi aset aktif')->assertSee('aria-current="page"', false)
             ->assertDontSee('DUI-B1');
