@@ -74,7 +74,8 @@ class AssetLabelTest extends TestCase
             ->assertSee('data-print-size="25mm"', false)
             ->assertSee('BMD Kab Subang')->assertSee('25 × 25 mm')
             ->assertSee('data:image/svg+xml;base64,'.base64_encode(Qr::svg('https://qr.example.com/track/'.$asset->uuid)), false)
-            ->assertDontSee($asset->inventory_id)->assertDontSee($asset->serial)
+            ->assertSee('<span class="compact-id">'.e($asset->inventory_id).'</span>', false)
+            ->assertDontSee($asset->serial)
             ->assertDontSee('images/subang.png');
         $this->post(route('assets.labels'), ['ids' => [$asset->id], 'format' => 'invalid'])
             ->assertSessionHasErrors('format');

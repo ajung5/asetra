@@ -78,7 +78,11 @@ class InventoryTest extends TestCase
         $m->update(['opd_id' => $o->id]);
         $this->actingAs($m)->get(route('assets.show', $a))->assertForbidden();
         $this->post(route('assets.labels'), ['ids' => [$a->id]])->assertForbidden();
-        $this->get(route('track', $a->uuid))->assertOk()->assertSee($a->inventory_id)->assertDontSee($a->serial);
+        $this->get(route('track', $a->uuid))->assertOk()->assertSee($a->inventory_id)
+            ->assertSee('Serial Number')->assertSee('IMEI')
+            ->assertSee(str_repeat('•', strlen($a->serial) - 4).substr($a->serial, -4))
+            ->assertSee(str_repeat('•', strlen($a->imei) - 4).substr($a->imei, -4))
+            ->assertDontSee($a->serial)->assertDontSee($a->imei);
         $this->get(route('assets.show', $a))->assertForbidden();
     }
 

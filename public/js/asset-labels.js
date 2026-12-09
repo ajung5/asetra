@@ -21,9 +21,19 @@
             if (compact) {
                 const caption = label.querySelector('.compact-caption');
                 const qr = label.querySelector('.compact-qr');
-                const valid = !!(card && caption && qr && qr.complete && qr.naturalWidth > 0 &&
-                    within(card, label) && within(caption, card) && within(qr, card) &&
-                    caption.getBoundingClientRect().bottom <= qr.getBoundingClientRect().top + 0.6);
+                const id = label.querySelector('.compact-id');
+                if (id) {
+                    // Keep the complete unique ID; never truncate it to fit.
+                    for (let size = 6; size >= 5; size -= 0.25) {
+                        id.style.fontSize = size + 'pt';
+                        if (id.scrollWidth <= id.clientWidth + 1) break;
+                    }
+                }
+                const valid = !!(card && caption && qr && id && id.textContent.trim() &&
+                    qr.complete && qr.naturalWidth > 0 &&
+                    within(card, label) && within(caption, card) && within(qr, card) && within(id, card) &&
+                    caption.getBoundingClientRect().bottom <= qr.getBoundingClientRect().top + 0.6 &&
+                    qr.getBoundingClientRect().bottom <= id.getBoundingClientRect().top + 0.6);
                 label.dataset.checked = valid ? 'yes' : 'no';
                 if (!valid) invalid++;
                 continue;
@@ -47,7 +57,7 @@
         }
         feedback.dataset.error = invalid ? 'yes' : 'no';
         feedback.textContent = invalid
-            ? `${invalid} dari ${labels.length} kartu tidak muat atau gambar belum tersedia. Periksa data aset. Pencetakan diblokir.`
+            ? `${invalid} dari ${labels.length} kartu tidak muat atau gambar belum tersedia. ${compact ? "Jika ID terlalu panjang, gunakan format resmi 70 × 40 mm. " : ""}Periksa data aset. Pencetakan diblokir.`
             : `${labels.length} kartu inventaris siap dicetak pada ukuran ${compact ? '25 × 25 mm' : '70 × 40 mm'}.`;
         printButton.disabled = invalid > 0 || labels.length === 0;
         return !printButton.disabled;

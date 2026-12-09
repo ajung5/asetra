@@ -246,12 +246,23 @@ class AssetController extends Controller {
         $verification = null;
         if (Str::isUuid($uuid)) {
             $asset = Asset::query()->with('opd:id,name')->where('uuid', strtolower($uuid))->first([
-                'inventory_id', 'code', 'name', 'brand', 'model', 'acquired_at', 'opd_id', 'archived', 'lifecycle_state',
+                'inventory_id', 'code', 'name', 'brand', 'model', 'serial', 'imei', 'acquired_at', 'opd_id', 'archived', 'lifecycle_state',
                 'id', 'holder_id', 'show_map_on_qr',
             ]);
             if ($asset !== null) {
                 $showLocation = $asset->isOperational() && $asset->show_map_on_qr;
                 $location = $showLocation ? AssetCoordinates::currentOpd($asset) : null;
+                // Public tracking is unauthenticated: never disclose complete device identifiers.
+                $maskIdentifier = static function ($value): string {
+                    $value = trim((string) $value);
+                    if ($value === '') {
+                        return '—';
+                    }
+                    $length = mb_strlen($value);
+                    return $length > 4
+                        ? str_repeat('•', $length - 4) . mb_substr($value, -4)
+                        : str_repeat('•', $length);
+                };
                 $verification = [
                     'name' => $asset->name,
                     'active' => $asset->isOperational(),
@@ -261,6 +272,8 @@ class AssetController extends Controller {
                         'Kode barang' => $asset->code,
                         'Merek' => $asset->brand ?: '—',
                         'Type' => $asset->model ?: '—',
+                        'Serial Number' => $maskIdentifier($asset->serial),
+                        'IMEI' => $maskIdentifier($asset->imei),
                         'Tahun perolehan' => $asset->acquired_at?->year ?? '—',
                         'Unit Kerja pemilik' => $asset->opd?->name ?? '—',
                         ...($location ? ['Lokasi aset saat ini' => $location->name] : []),

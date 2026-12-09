@@ -30,6 +30,10 @@ class PublicAssetTrackingTest extends TestCase
         $response = $this->get(route('track', $asset->uuid))->assertOk()
             ->assertSee('Terdaftar · Aktif')->assertSee($asset->name)->assertSee('PUB-190')
             ->assertSee($asset->code)->assertSee('MikroTik')->assertSee('RB750Gr3')->assertSee('2025')->assertSee('Unit Kerja pemilik')->assertSee('OPD Publik Contoh')
+            ->assertSee('Serial Number')->assertSee('IMEI')
+            ->assertViewHas('verification', fn ($verification) =>
+                $verification['fields']['Serial Number'] === str_repeat('•', strlen($asset->serial) - 4).substr($asset->serial, -4)
+                && $verification['fields']['IMEI'] === str_repeat('•', strlen($asset->imei) - 4).substr($asset->imei, -4))
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
             ->assertHeader('Referrer-Policy', 'no-referrer')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
@@ -43,6 +47,23 @@ class PublicAssetTrackingTest extends TestCase
         $this->get(route('track', (string) Str::uuid()))->assertNotFound()->assertSee('Aset tidak ditemukan');
         $asset->update(['archived' => true, 'lifecycle_state' => 'archived']);
         $this->get(route('track', $asset->uuid))->assertOk()->assertSee('Tidak aktif')->assertDontSee('Terdaftar · Aktif');
+    }
+
+    public function test_public_device_identifiers_handle_empty_and_short_values(): void
+    {
+        [$asset] = $this->specimen();
+        $asset->update(['serial' => null, 'imei' => null]);
+        $this->get(route('track', $asset->uuid))->assertOk()
+            ->assertViewHas('verification', fn ($verification) =>
+                $verification['fields']['Serial Number'] === '—'
+                && $verification['fields']['IMEI'] === '—');
+
+        $asset->update(['serial' => 'AB12', 'imei' => '987']);
+        $this->get(route('track', $asset->uuid))->assertOk()
+            ->assertViewHas('verification', fn ($verification) =>
+                $verification['fields']['Serial Number'] === '••••'
+                && $verification['fields']['IMEI'] === '•••')
+            ->assertDontSee('AB12')->assertDontSee('987');
     }
 
     public function test_asset_coordinates_only_appear_on_operational_opted_in_qr_pages(): void

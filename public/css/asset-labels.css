@@ -191,7 +191,7 @@ body {
     --w: 25mm;
     --h: 25mm;
     --cols: 6;
-    --pad: 0.35mm;
+    --pad: 0.25mm;
 }
 .label-sheet[data-size="compact"] .asset-label {
     border: .15mm solid #111;
@@ -202,20 +202,28 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: .25mm;
+    gap: .15mm;
 }
-.compact-caption {
+.compact-caption,
+.compact-id {
+    display: block;
+    flex: 0 0 auto;
     color: #000;
-    font-size: 6.5pt;
-    line-height: 1.1;
+    font-size: 6pt;
+    line-height: 2.2mm;
     font-weight: 700;
     white-space: nowrap;
+    max-width: 100%;
+    text-align: center;
+}
+.compact-id {
+    width: 100%;
 }
 .compact-qr {
     display: block;
     flex: 0 0 auto;
-    width: 21mm;
-    height: 21mm;
+    width: 19mm;
+    height: 19mm;
     object-fit: contain;
     background: #fff;
 }
