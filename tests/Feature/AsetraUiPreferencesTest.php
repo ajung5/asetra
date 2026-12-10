@@ -37,6 +37,9 @@ class AsetraUiPreferencesTest extends TestCase
             ->assertSeeInOrder(['<header class="dark-header">', '<main class="dark-content" id="workspace-main">', '</main>', '<footer class="dark-footer">'], false)
             ->assertSee('asetra-theme-init.js')
             ->assertSee('asset-detail-dialog')
+            ->assertSee('asset-filter-toolbar', false)
+            ->assertSee('class="asset-filter-search"', false)
+            ->assertSee('-opd3-wrap1', false)
             ->assertSee('Nama Aset')
             ->assertSee('UI-LIST-001')
             ->assertSee('data-label="Nama Aset"', false);

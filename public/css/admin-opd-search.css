@@ -98,3 +98,31 @@
         flex-basis: 100%;
     }
 }
+
+/* Wrap asset filters by available content width, not the viewport width.
+   The global label rule sets min-width: 0, so a zero flex basis can collapse
+   the search field when the sidebar consumes the remaining desktop space. */
+.dark-filter.asset-filter-toolbar > label {
+    flex: 1 1 130px;
+    min-width: min(100%, 130px);
+    max-width: 100%;
+}
+.dark-filter.asset-filter-toolbar > .asset-filter-search {
+    flex: 2 1 240px;
+    min-width: min(100%, 240px);
+}
+.dark-filter.asset-filter-toolbar > .opd-filter-field {
+    flex: 2 1 220px;
+    min-width: min(100%, 220px);
+}
+.dark-filter.asset-filter-toolbar > label > :is(input, select),
+.dark-filter.asset-filter-toolbar > .opd-filter-field > :is(select, .opd-dropdown-trigger) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+@media (max-width: 640px) {
+    .dark-filter.asset-filter-toolbar > :is(.asset-filter-search, .opd-filter-field) {
+        flex-basis: 100%;
+    }
+}

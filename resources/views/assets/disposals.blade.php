@@ -25,8 +25,8 @@
         <div class="dark-table-head">
             <div><h2>Daftar usulan BMD</h2><p>Usulan aktif dan riwayat. Ringkasan di atas mencakup seluruh usulan yang boleh Anda akses.</p></div>
         </div>
-        <form method="get" action="{{ route('assets.disposals.index') }}" class="dark-filter flex flex-wrap items-end gap-3">
-            <label class="flex-1 min-w-48">Pencarian<input type="search" name="q" maxlength="150" value="{{ $q }}" placeholder="Nama aset, ID, IMEI, kategori, Unit Kerja"></label>
+        <form method="get" action="{{ route('assets.disposals.index') }}" class="dark-filter asset-filter-toolbar flex flex-wrap items-end gap-3">
+            <label class="asset-filter-search">Pencarian<input type="search" name="q" maxlength="150" value="{{ $q }}" placeholder="Nama aset, ID, IMEI, kategori, Unit Kerja"></label>
             <label>Jenis usulan<select name="kind">
                 <option value="">Semua jenis</option>
                 @foreach($kinds as $value => $label)

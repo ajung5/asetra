@@ -1,5 +1,5 @@
-<form method="get" action="{{ route($filterRoute) }}" class="dark-filter flex flex-wrap items-end gap-3">
-    <label class="flex-1 min-w-48">Pencarian
+<form method="get" action="{{ route($filterRoute) }}" class="dark-filter asset-filter-toolbar flex flex-wrap items-end gap-3">
+    <label class="asset-filter-search">Pencarian
         <input name="q" placeholder="Nama, ID, serial, IMEI, kategori, pengguna" value="{{ request('q') }}">
     </label>
     <div class="opd-filter-field" data-opd-picker>
