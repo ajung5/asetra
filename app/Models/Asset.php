@@ -7,9 +7,34 @@ use Illuminate\Database\Eloquent\Model;
 class Asset extends Model {
     protected $guarded = ['id'];
 
+    protected static function booted(): void {
+        static::saving(function (Asset $asset): void {
+            if ($asset->exists && !$asset->isDirty(['category', 'category_id'])) {
+                return;
+            }
+            $name = trim((string) $asset->category);
+            if ($name === '') {
+                throw new \InvalidArgumentException('Kategori aset wajib diisi.');
+            }
+            // HTTP and Excel paths validate against the master before saving.
+            // Trusted internal seeders and model writes can register a legacy label.
+            $category = AssetCategory::firstOrCreate(
+                ['name_key' => AssetCategory::key($name)],
+                ['name' => $name]
+            );
+            $asset->category_id = $category->id;
+            $asset->category = $category->name;
+        });
+    }
+
+    public function assetCategory() {
+        return $this->belongsTo(AssetCategory::class, 'category_id');
+    }
+
     protected function casts(): array {
         return [
             'acquired_at' => 'date',
+            'category_id' => 'integer',
             'archived' => 'boolean',
             'ever_bast' => 'boolean',
             'price' => 'decimal:2',

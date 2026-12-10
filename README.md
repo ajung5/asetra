@@ -1,8 +1,27 @@
-# Asetra v1.11.0
+# Asetra v1.14.0
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 **Workflow saat ini:** Persetujuan aplikasi untuk seluruh transaksi pending hanya dilakukan oleh pengelola aktif Unit Kerja pemilik aset. Pemegang aset dan penanggung jawab tetap menjadi pihak dokumen; riwayat transaksi selesai memakai skema persetujuan asal. Persetujuan aplikasi bukan TTE.
+
+## Pembaruan v1.14.0 — integritas skema dan arsip
+
+- Kategori aset menggunakan `assets.category_id` (NOT NULL, foreign key ke `asset_categories.id`, RESTRICT saat penghapusan). Migration menambah referensi untuk seluruh aset lama, termasuk kategori historis yang belum tercatat, tanpa mengubah label asli, timestamp, ID aset, atau snapshot dokumen. Field `assets.category` tetap dipertahankan untuk kompatibilitas form, ekspor, dan PDF; penggantian nama kategori memperbarui mirror berdasarkan FK.
+- Endpoint dan impor Excel tetap memvalidasi kategori dari master data. Penulisan internal melalui model Asset menyelaraskan ID dan label. Jangan melakukan INSERT/UPDATE kategori menggunakan raw SQL atau bulk query tanpa menyelaraskan keduanya.
+- Arsip BAST/BAP menyimpan FK nullable `actor_user_id` dan `restored_user_id` dengan SET NULL ketika akun dihapus, serta snapshot identitas (ID, nama, peran) pada saat aksi. Kolom ID historis lama tidak diubah. Arsip lama tidak diberi nama atau hubungan pengguna retrospektif tanpa bukti identitas; snapshot baru dibuat untuk aksi pemulihannya.
+- Format arsip baru schema 2 memasukkan category_id ke fingerprint; pemulihan schema 1 mengabaikan hanya kolom baru ini agar arsip lama tetap dapat dipulihkan jika aset/BAST/riwayat tidak berubah. Proteksi password, otorisasi, enkripsi, dan penolakan ketika keadaan aset berubah tetap berlaku.
+- Dokumen tetap disimpan privat, transaksional di database; batas 2 MiB dan verifikasi SHA-256 tidak dihapus. Tidak ada pemindahan file otomatis, penghapusan dokumen, atau perubahan byte PDF/TTE. Command read-only baru:
+
+  ```bash
+  php artisan asetra:document-storage
+  php artisan asetra:document-storage --verify --warn-mib=256
+  ```
+
+  Command mengukur ukuran payload logis (base64 dan arsip terenkripsi, bukan ukuran file DB), jumlah record, dan opsional verifikasi hash/ukuran dokumen serta dekripsi/struktur arsip. Exit 0 = normal, 1 = kesalahan integritas/input, 2 = ambang kapasitas tercapai. Sesuaikan ambang dengan kapasitas dan kebijakan instansi; jalankan verifikasi berkala di luar jam sibuk. Backup DB secara terenkripsi, simpan APP_KEY dan konfigurasi secara aman, dan uji restore di lingkungan terisolasi. Tidak melakukan verifikasi kriptografis TTE atau membuktikan kelengkapan histori terhadap sumber eksternal.
+- Upgrade dari v1.13.2: hentikan akses dan worker, siapkan backup database yang dapat dipulihkan serta APP_KEY, jalankan test pada staging, lalu `php artisan migrate --force` dan `php artisan optimize:clear`. Dua migration additive diperlukan. Jangan menjalankan migrate:fresh, db:seed atau reset. Kategori kosong akan membuat migrasi ditolak sebelum DDL; perbaiki data secara terotorisasi dahulu. Pada MySQL DDL tidak selalu transaksional: jika upgrade gagal setelah DDL, hentikan aplikasi dan gunakan backup terverifikasi, jangan mencoba menjalankan ulang secara buta. Rollback produksi harus melalui backup konsisten source + DB, bukan penghapusan kolom secara manual.
+
+### Riwayat v1.13.2 (sebelum upgrade)
+Dashboard dan daftar aset dipisahkan; pencarian mendukung IMEI, KPI mengikuti filter, sidebar accordion dan tema terang olive, pengaturan profil, validasi cetak stiker QR dinamis dengan SN dan margin. Master kategori dan arsip penghapusan BAST/BAP diperkenalkan pada versi ini.
 
 ## Pembaruan v1.11.0
 

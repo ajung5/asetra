@@ -27,7 +27,7 @@ class BastDeletionController extends Controller {
     public function archives(Request $request) {
         abort_unless($request->user()->admin(), 403);
         $archives = DB::table('bast_deletion_archives')
-            ->select('id', 'actor_id', 'reason', 'document_count', 'document_refs', 'created_at', 'restored_at')
+            ->select('id', 'actor_id', 'reason', 'document_count', 'document_refs', 'created_at', 'restored_at', 'restored_by', 'actor_snapshot', 'restored_actor_snapshot')
             ->orderByDesc('id')->paginate(25);
         return view('basts.deletion-archives', compact('archives'));
     }

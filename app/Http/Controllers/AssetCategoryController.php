@@ -52,11 +52,8 @@ class AssetCategoryController extends Controller {
                 $record->fill(['name' => $name, 'name_key' => $key])->save();
                 $affected = 0;
                 if ($old !== null && $old !== $name) {
-                    // Include historical spellings of the same master category, without touching snapshots.
-                    $labels = Asset::distinct()->pluck('category')
-                        ->filter(fn($label) => AssetCategory::key($label) === AssetCategory::key($old))
-                        ->values()->all();
-                    $affected = Asset::whereIn('category', $labels)->update(['category' => $name]);
+                    // The FK is stable; update the display mirror, never historical snapshots.
+                    $affected = Asset::where('category_id', $record->id)->update(['category' => $name]);
                 }
                 Audit::create([
                     'actor_id' => $r->user()->id,

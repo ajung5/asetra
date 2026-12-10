@@ -134,7 +134,7 @@ class BastDeletion {
             if ($found !== count($ids)) {
                 $this->reject('Data BAST berubah selama proses. Muat ulang halaman.');
             }
-            $archivePayload = ['schema' => 1, 'assets' => []];
+            $archivePayload = ['schema' => 2, 'assets' => []];
             $refs = [];
             // All plans are validated before the first write. Any failure rolls back the batch.
             foreach ($plans as [$asset, $remove, $old, $new]) {
@@ -174,6 +174,8 @@ class BastDeletion {
             }
             $archiveId = DB::table('bast_deletion_archives')->insertGetId([
                 'actor_id' => $actor->id,
+                'actor_user_id' => $actor->id,
+                'actor_snapshot' => $this->actorSnapshot($actor),
                 'reason' => trim($reason),
                 'document_count' => $found,
                 'document_refs' => json_encode($refs, JSON_THROW_ON_ERROR),
@@ -190,10 +192,21 @@ class BastDeletion {
         }, 3);
     }
 
+    private function actorSnapshot(User $actor): string {
+        return json_encode([
+            'id' => $actor->id, 'name' => $actor->name, 'role' => $actor->role,
+        ], JSON_THROW_ON_ERROR);
+    }
+
     /** Exact post-delete state: never overwrite a later asset or transaction change. */
-    private function fingerprint(int $assetId): string {
+    private function fingerprint(int $assetId, int $schema = 2): string {
+        $asset = DB::table('assets')->where('id', $assetId)->first();
+        if ($schema === 1 && $asset !== null) {
+            // Schema 1 hashes predate category_id. Preserve original column order and values.
+            unset($asset->category_id);
+        }
         return hash('sha256', json_encode([
-            DB::table('assets')->where('id', $assetId)->first(),
+            $asset,
             DB::table('basts')->where('asset_id', $assetId)->orderBy('id')->get()->all(),
             DB::table('asset_histories')->where('asset_id', $assetId)->orderBy('id')->get()->all(),
         ], JSON_THROW_ON_ERROR));
@@ -211,14 +224,14 @@ class BastDeletion {
                 $this->reject('Arsip sudah dipulihkan.');
             }
             $payload = json_decode(Crypt::decryptString($archive->payload), true, 512, JSON_THROW_ON_ERROR);
-            if (($payload['schema'] ?? null) !== 1 || empty($payload['assets'])) {
+            if (!in_array($payload['schema'] ?? null, [1, 2], true) || empty($payload['assets'])) {
                 $this->reject('Format arsip tidak didukung.');
             }
             $entries = collect($payload['assets'])->sortBy('asset_id');
             $assets = Asset::whereIn('id', $entries->pluck('asset_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             foreach ($entries as $entry) {
                 $asset = $assets->get($entry['asset_id']);
-                if (!$asset || !$asset->isOperational() || !hash_equals($entry['after'], $this->fingerprint($asset->id))) {
+                if (!$asset || !$asset->isOperational() || !hash_equals($entry['after'], $this->fingerprint($asset->id, $payload['schema']))) {
                     $this->reject('Data aset atau transaksi telah berubah sejak dihapus. Pemulihan otomatis ditolak.');
                 }
                 $rows = collect($entry['basts']);
@@ -270,6 +283,7 @@ class BastDeletion {
             }
             DB::table('bast_deletion_archives')->where('id', $archiveId)->update([
                 'restored_at' => now(), 'restored_by' => $actor->id,
+                'restored_user_id' => $actor->id, 'restored_actor_snapshot' => $this->actorSnapshot($actor),
             ]);
             Audit::create([
                 'actor_id' => $actor->id,

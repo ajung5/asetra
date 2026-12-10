@@ -12,7 +12,17 @@
         @forelse ($archives as $archive)
             <article class="border rounded p-4 space-y-2">
                 <h2 class="font-semibold">Arsip #{{ $archive->id }} · {{ $archive->document_count }} dokumen</h2>
-                <p>{{ $archive->created_at }} · ID Admin {{ $archive->actor_id }}</p>
+                @php
+                    $deletedBy = json_decode($archive->actor_snapshot ?? 'null', true);
+                    $restoredBy = json_decode($archive->restored_actor_snapshot ?? 'null', true);
+                @endphp
+                <p>{{ $archive->created_at }} · ID Admin {{ $archive->actor_id }}
+                    @if (filled($deletedBy['name'] ?? null))
+                        · {{ $deletedBy['name'] }}
+                    @else
+                        · Identitas historis tidak tersedia
+                    @endif
+                </p>
                 <ul class="text-sm list-disc pl-5">
                     @foreach (json_decode($archive->document_refs, true) ?? [] as $document)
                         <li>{{ $document['type'] === 'return' ? 'BAP' : 'BAST' }} {{ $document['number'] }} · Aset {{ $document['asset'] }}</li>
@@ -20,7 +30,13 @@
                 </ul>
                 <p>Alasan: {{ $archive->reason }}</p>
                 @if ($archive->restored_at)
-                    <p>Dipulihkan: {{ $archive->restored_at }}</p>
+                    <p>Dipulihkan: {{ $archive->restored_at }} · ID Admin {{ $archive->restored_by ?? '—' }}
+                        @if (filled($restoredBy['name'] ?? null))
+                            · {{ $restoredBy['name'] }}
+                        @else
+                            · Identitas historis tidak tersedia
+                        @endif
+                    </p>
                 @else
                     <details>
                         <summary class="cursor-pointer font-semibold">Pulihkan kelompok dokumen</summary>

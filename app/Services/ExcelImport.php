@@ -182,6 +182,7 @@ class ExcelImport {
                             throw ValidationException::withMessages(['category' => 'Kategori berubah saat impor. Gunakan master kategori terbaru.']);
                         }
                         $data['category'] = $category->name;
+                        $data['category_id'] = $category->id;
                         $asset = Asset::create([
                             ...$data,
                             'uuid' => (string) Str::uuid(),

@@ -16,6 +16,6 @@ class AssetCategory extends Model {
     }
 
     public function assets() {
-        return $this->hasMany(Asset::class, 'category', 'name');
+        return $this->hasMany(Asset::class, 'category_id');
     }
 }

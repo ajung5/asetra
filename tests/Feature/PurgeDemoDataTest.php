@@ -20,7 +20,7 @@ class PurgeDemoDataTest extends TestCase
         foreach (['holder' => 'pengguna', 'manager' => 'pengelola', 'responsible' => 'penanggungjawab'] as $function => $label) {
             $users[$function] = DB::table('users')->insertGetId(['name' => 'Fixture', 'email' => $label.'01.bapenda@asetra.example.test', 'password' => 'hash', 'role' => 'user', 'nip' => 'DUMMY-BAPENDA-'.strtoupper($function).'-01', 'opd_id' => $demoOpd]);
         }
-        $common = ['code' => 'K', 'name' => 'Aset', 'category' => 'Elektronik', 'brand' => 'Merek', 'acquired_at' => '2025-01-01', 'condition' => 'Baik', 'location' => 'Ruang'];
+        $common = ['code' => 'K', 'name' => 'Aset', 'category' => 'Elektronik', 'category_id' => DB::table('asset_categories')->where('name_key', 'elektronik')->value('id'), 'brand' => 'Merek', 'acquired_at' => '2025-01-01', 'condition' => 'Baik', 'location' => 'Ruang'];
         $real = DB::table('assets')->insertGetId([...$common, 'uuid' => (string) Str::uuid(), 'inventory_id' => 'REAL-1', 'opd_id' => $opd]);
         $asset = DB::table('assets')->insertGetId([...$common, 'uuid' => (string) Str::uuid(), 'inventory_id' => 'DEMO-BAPENDA-001', 'serial' => 'DEMO-SN-BAPENDA-001', 'opd_id' => $demoOpd, 'holder_id' => $users['holder']]);
         $bast = DB::table('basts')->insertGetId(['uuid' => (string) Str::uuid(), 'number' => 'DEMO/BAST/BAPENDA-001', 'type' => 'handover', 'occurred_at' => '2025-02-01', 'asset_id' => $asset, 'manager_id' => $users['manager'], 'user_id' => $users['holder'], 'responsible_id' => $users['responsible'], 'status' => 'completed', 'snapshot' => '{}', 'approvals' => '{}']);

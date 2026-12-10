@@ -79,7 +79,7 @@ class AssetController extends Controller {
         }
         $category = $r->input('category');
         if (is_string($category) && $category !== '') {
-            $q->where('category', $category);
+            $q->whereHas('assetCategory', fn($query) => $query->where('name_key', AssetCategory::key($category)));
         }
         if ($r->filled('condition')) {
             $q->where('condition', $r->input('condition'));
@@ -185,6 +185,7 @@ class AssetController extends Controller {
             $registered = AssetCategory::where('name_key', AssetCategory::key($d['category']))->lockForUpdate()->first();
             if ($registered) {
                 $d['category'] = $registered->name;
+                $d['category_id'] = $registered->id;
             } elseif (!$asset || $asset->fresh()?->category !== $d['category']) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['category' => 'Kategori tidak tersedia. Pilih kategori dari master data.']);
             }

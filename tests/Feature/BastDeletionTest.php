@@ -130,6 +130,8 @@ class BastDeletionTest extends TestCase
         $this->actingAs($admin)->delete(route('basts.destroy',$last), $this->confirmation())->assertRedirect();
         $archive = \Illuminate\Support\Facades\DB::table('bast_deletion_archives')->first();
         $this->assertStringNotContainsString($last->number, $archive->payload);
+        $this->assertSame($admin->id, (int) $archive->actor_user_id);
+        $this->assertSame($admin->name, json_decode($archive->actor_snapshot, true)['name']);
         $this->assertSame($holder->id, $asset->fresh()->holder_id);
         $this->actingAs($responsible)->get(route('basts.archives'))->assertForbidden();
         $restore = $this->confirmation(['confirmation'=>'PULIHKAN BAST']);
@@ -142,7 +144,51 @@ class BastDeletionTest extends TestCase
         $this->assertDatabaseHas('asset_histories',['bast_id'=>$last->id]);
         $this->assertNull($asset->fresh()->holder_id);
         $this->assertDatabaseHas('audits',['action'=>'bast.restored','actor_id'=>$admin->id]);
+        $this->assertDatabaseHas('bast_deletion_archives', ['id' => $archive->id, 'restored_user_id' => $admin->id]);
+        $this->artisan('asetra:document-storage', ['--verify' => true])->assertSuccessful();
         $this->post(route('basts.archives.restore',$archive->id),$restore)->assertSessionHasErrors('ids');
+    }
+
+    public function test_legacy_archive_fingerprint_remains_restorable(): void
+    {
+        $f = $this->fixture(); extract($f);
+        $b = $this->complete($f);
+        $this->actingAs($admin)->delete(route('basts.destroy', $b), $this->confirmation())->assertRedirect();
+        $archive = \Illuminate\Support\Facades\DB::table('bast_deletion_archives')->first();
+        $crypt = \Illuminate\Support\Facades\Crypt::class;
+        $payload = json_decode($crypt::decryptString($archive->payload), true, 512, JSON_THROW_ON_ERROR);
+        $row = \Illuminate\Support\Facades\DB::table('assets')->where('id', $asset->id)->first();
+        unset($row->category_id);
+        $payload['schema'] = 1;
+        $payload['assets'][0]['after'] = hash('sha256', json_encode([
+            $row,
+            \Illuminate\Support\Facades\DB::table('basts')->where('asset_id', $asset->id)->orderBy('id')->get()->all(),
+            \Illuminate\Support\Facades\DB::table('asset_histories')->where('asset_id', $asset->id)->orderBy('id')->get()->all(),
+        ], JSON_THROW_ON_ERROR));
+        \Illuminate\Support\Facades\DB::table('bast_deletion_archives')->where('id', $archive->id)->update([
+            'payload' => $crypt::encryptString(json_encode($payload, JSON_THROW_ON_ERROR)),
+            'actor_user_id' => null, 'actor_snapshot' => null,
+        ]);
+        $this->post(route('basts.archives.restore', $archive->id), $this->confirmation(['confirmation' => 'PULIHKAN BAST']))
+            ->assertRedirect(route('basts.archives'));
+        $this->assertDatabaseHas('basts', ['id' => $b->id]);
+        $this->assertDatabaseHas('bast_deletion_archives', ['id' => $archive->id, 'actor_user_id' => null, 'restored_user_id' => $admin->id]);
+    }
+
+    public function test_document_storage_health_detects_corrupt_evidence_without_mutating_it(): void
+    {
+        $f = $this->fixture(); extract($f);
+        $b = app(BastWorkflow::class)->create($admin, $data);
+        $bytes = '%PDF-1.4 fixture';
+        $id = \Illuminate\Support\Facades\DB::table('bast_evidence')->insertGetId([
+            'bast_id' => $b->id, 'kind' => 'draft', 'uploaded_by' => $admin->id,
+            'mime' => 'application/pdf', 'size' => strlen($bytes), 'sha256' => hash('sha256', $bytes),
+            'content' => base64_encode($bytes),
+        ]);
+        $this->artisan('asetra:document-storage', ['--verify' => true])->assertSuccessful();
+        \Illuminate\Support\Facades\DB::table('bast_evidence')->where('id', $id)->update(['content' => 'corrupt!']);
+        $this->artisan('asetra:document-storage', ['--verify' => true])->assertExitCode(1);
+        $this->assertDatabaseHas('bast_evidence', ['id' => $id, 'content' => 'corrupt!']);
     }
 
     public function test_restore_refuses_asset_that_changed_after_deletion(): void
