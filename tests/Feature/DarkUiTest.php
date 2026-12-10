@@ -167,6 +167,15 @@ class DarkUiTest extends TestCase
             $links = (new \DOMXPath($dom))->query('//nav[@aria-label="Navigasi utama"]//a[@aria-current="page"]');
             $this->assertSame(1, $links->length);
             $this->assertSame(route($i === 0 ? 'dashboard' : 'assets.index'), $links->item(0)->getAttribute('href'));
+            $xpath = new \DOMXPath($dom);
+            $firstMenu = $xpath->query('//nav[@aria-label="Navigasi utama"]/*[1]');
+            $this->assertSame(1, $firstMenu->length);
+            $this->assertSame('a', $firstMenu->item(0)->nodeName);
+            $this->assertSame(route('dashboard'), $firstMenu->item(0)->getAttribute('href'));
+            $workspaceLinks = $xpath->query('//*[@id="asetra-nav-workspace"]//a');
+            foreach ($workspaceLinks as $link) {
+                $this->assertNotSame(route('dashboard'), $link->getAttribute('href'));
+            }
         }
         $this->get(route('assets.show', ['asset' => $available, 'modal' => 1]))->assertOk()->assertSee('asetra-dark.css');
         $this->get(route('assets.show', ['asset' => $foreign, 'modal' => 1]))->assertForbidden();

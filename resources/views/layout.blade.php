@@ -95,12 +95,12 @@
             </div>
             <div class="dark-nav-content" id="asetra-nav-content">
                 <nav aria-label="Navigasi utama" class="dark-nav">
+                    <a class="nav {{ $menu === 'dashboard' ? 'active' : '' }}"
+                        @if ($menu === 'dashboard') aria-current="page" @endif
+                        href="{{ route('dashboard') }}"><x-icon name="grid" /><span>Dashboard</span></a>
                     <div class="asetra-nav-group" data-nav-group="workspace">
                         <button type="button" class="dark-nav-title asetra-nav-group-toggle" aria-expanded="true" aria-controls="asetra-nav-workspace"><span>Workspace</span><span class="asetra-nav-chevron" aria-hidden="true"></span></button>
                         <div class="asetra-nav-group-items" id="asetra-nav-workspace">
-                            <a class="nav {{ $menu === 'dashboard' ? 'active' : '' }}"
-                                @if ($menu === 'dashboard') aria-current="page" @endif
-                                href="{{ route('dashboard') }}"><x-icon name="grid" /><span>Dashboard</span></a>
                             <a class="nav {{ $menu === 'inventory' ? 'active' : '' }}"
                                 @if ($menu === 'inventory') aria-current="page" @endif
                                 href="{{ route('assets.index') }}"><x-icon name="box" /><span>Daftar Aset</span></a>
