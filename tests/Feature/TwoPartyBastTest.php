@@ -89,6 +89,7 @@ class TwoPartyBastTest extends TestCase
         $this->get(route('assets.show', $asset))->assertOk()->assertSee('class="asset-usage-history"', false)
             ->assertSee('<time datetime="2025-02-01">01-02-2025</time>', false);
         $this->actingAs($other)->get(route('assets.show',['asset'=>$asset,'modal'=>1]))->assertForbidden();
+        $this->get(route('assets.show',['asset'=>$asset,'modal'=>1,'fragment'=>1]))->assertForbidden();
         $workflow=app(BastWorkflow::class);
         $returned=$workflow->create($responsible,array_replace($data,['type'=>'return','number'=>'TWO/002','occurred_at'=>'2025-02-02']));
         $workflow->approve($manager,$returned);

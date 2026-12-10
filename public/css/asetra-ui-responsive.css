@@ -212,7 +212,7 @@ html[data-asetra-theme='light'] .asetra-dark dialog::backdrop {
 html[data-asetra-theme='light'] .asetra-dark .asset-dialog-header {
     background: var(--dark-bg);
 }
-html[data-asetra-theme='light'] .asetra-dark #asset-detail-frame {
+html[data-asetra-theme='light'] .asetra-dark #asset-detail-content {
     background: var(--dark-panel);
 }
 html[data-asetra-theme='light'] .asetra-dark .asset-usage-history th {

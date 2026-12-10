@@ -366,7 +366,7 @@
     border-color: var(--dark-border);
     background: var(--dark-sidebar);
 }
-.asetra-dark #asset-detail-frame {
+.asetra-dark #asset-detail-content {
     background: var(--dark-bg);
 }
 .asetra-dark .bast-pdf-frame {

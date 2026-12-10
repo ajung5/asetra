@@ -48,8 +48,14 @@ final class AssetDetailStatusTest extends TestCase
         }
         foreach ($cases as [$state, $holderId, $archived, $label, $colorClass]) {
             $asset->update(['lifecycle_state' => $state, 'holder_id' => $holderId, 'archived' => $archived]);
-            foreach ([0, 1] as $modal) {
-                $response = $this->get(route('assets.show', ['asset' => $asset, 'modal' => $modal]))->assertOk();
+            foreach ([[0, 0], [1, 0], [1, 1]] as [$modal, $fragment]) {
+                $response = $this->get(route('assets.show', ['asset' => $asset, 'modal' => $modal, 'fragment' => $fragment]))->assertOk();
+                if ($fragment) {
+                    $response->assertSee('data-asset-detail-fragment', false)
+                        ->assertDontSee('<!DOCTYPE html>', false)
+                        ->assertDontSee('asset-inventory.css', false);
+                    $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+                }
                 $dom = new \DOMDocument();
                 $this->assertTrue($dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING));
                 $xpath = new \DOMXPath($dom);
@@ -80,6 +86,8 @@ final class AssetDetailStatusTest extends TestCase
         }
         $asset->update(['lifecycle_state' => 'active', 'archived' => false, 'holder_id' => null]);
         $this->get(route('assets.index'))->assertOk()->assertSee('asset-state-free', false)
+            ->assertSee('id="asset-detail-content"', false)
+            ->assertDontSee('id="asset-detail-frame"', false)
             ->assertDontSee('class="asset-detail-head"', false);
     }
 }

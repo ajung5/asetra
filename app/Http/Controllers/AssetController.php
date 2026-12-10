@@ -260,7 +260,9 @@ class AssetController extends Controller {
                 ->limit(30)
                 ->get()
             : collect();
-        $view = $r->boolean('modal') ? 'assets.modal' : 'assets.show';
+        $view = $r->boolean('modal')
+            ? ($r->boolean('fragment') ? 'assets.modal-fragment' : 'assets.modal')
+            : 'assets.show';
         return response()
             ->view($view, compact('asset', 'usageHistory', 'changes'))
             ->header('Cache-Control', 'private, no-store');

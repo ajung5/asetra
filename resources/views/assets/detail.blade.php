@@ -1,4 +1,6 @@
-<link rel="stylesheet" href="{{ asset('css/asset-inventory.css') }}?v={{ config('asetra.version') }}">
+@unless(request()->boolean('modal') && request()->boolean('fragment'))
+    <link rel="stylesheet" href="{{ asset('css/asset-inventory.css') }}?v={{ config('asetra.version') }}">
+@endunless
 @php($canManage = auth()->user()->admin() || auth()->user()->hasFunctionInOpd('manager', (int) $asset->opd_id))
 <div class="asset-detail-head">
     <div class="asset-detail-identity">
@@ -94,7 +96,7 @@
             </tbody>
         </table>
     </div>
-    @if($usageHistory->hasPages())<div class="mt-4">{{ $usageHistory->links() }}</div>@endif
+    @if($usageHistory->hasPages())<div class="mt-4" data-asset-history-pagination>{{ $usageHistory->links() }}</div>@endif
 </section>
 @if($changes->isNotEmpty())
     <h2 class="text-xl font-semibold mt-8 mb-4">Riwayat administrasi aset</h2>

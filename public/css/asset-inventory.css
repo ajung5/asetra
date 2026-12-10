@@ -62,11 +62,13 @@
     padding: 12px 18px;
     border-bottom: 1px solid #e2e8f0;
 }
-#asset-detail-frame {
+#asset-detail-content {
     display: block;
     border: 0;
     width: 100%;
     height: min(76vh, 820px);
+    overflow: auto;
+    box-sizing: border-box;
     background: #f8fafc;
 }
 @media (max-width: 640px) {
@@ -257,7 +259,7 @@
     padding: 20px 10px;
     color: #64748b;
 }
-/* Container width (including the iframe modal), not viewport width, decides layout. */
+/* Container width (including the detail modal), not viewport width, decides layout. */
 @container (max-width: 720px) {
     .asset-usage-history,
     .asset-usage-history tbody {

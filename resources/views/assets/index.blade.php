@@ -41,7 +41,7 @@
                                 <td data-label="Unit Kerja"><span class="asetra-clip-two" title="{{ $a->opd->name }}">{{ $a->opd->name }}</span></td>
                                 <td data-label="Status">@include('assets.status', ['asset' => $a])
                                     @if($a->holder)<small class="asetra-cell-note">{{ $a->holder->name }}</small>@endif</td>
-                                <td data-label="Aksi" class="asetra-action-col"><a class="btn" data-asset-detail href="{{ route('assets.show', $a) }}">Detail</a></td>
+                                <td data-label="Aksi" class="asetra-action-col"><a class="btn" data-asset-detail href="{{ route('assets.show', $a, false) }}">Detail</a></td>
                             </tr>
                         @empty
                             <tr class="asetra-empty-row"><td colspan="7" class="text-center">Tidak ada aset sesuai filter.</td></tr>
@@ -72,9 +72,9 @@
     </div>
     <dialog id="asset-detail-dialog" class="asset-detail-dialog" aria-labelledby="asset-detail-heading">
         <div class="asset-dialog-header"><strong id="asset-detail-heading">Detail aset</strong><button type="button" class="btn" data-close-detail aria-label="Tutup detail aset"><x-icon name="arrow-left" />Kembali</button></div>
-        <iframe id="asset-detail-frame" title="Detail aset dan riwayat pengguna"></iframe>
+        <div id="asset-detail-content" class="p-5" aria-busy="false"></div>
     </dialog>
-    <link rel="stylesheet" href="{{ asset('css/asset-inventory.css') }}?v={{ config('asetra.version') }}-serial1">
-    <script src="{{ asset('js/asset-detail.js') }}?v={{ config('asetra.version') }}" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/asset-inventory.css') }}?v={{ config('asetra.version') }}-serial1-detail2">
+    <script src="{{ asset('js/asset-detail.js') }}?v={{ config('asetra.version') }}-detail2" defer></script>
     <script src="{{ asset('js/asset-selection.js') }}?v={{ config('asetra.version') }}" defer></script>
 @endsection
