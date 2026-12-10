@@ -1,10 +1,19 @@
 <form method="get" action="{{ route($filterRoute) }}" class="dark-filter flex flex-wrap items-end gap-3">
-    @if (request()->filled('opd_id'))
-        <input type="hidden" name="opd_id" value="{{ request()->integer('opd_id') }}">
-    @endif
     <label class="flex-1 min-w-48">Pencarian
         <input name="q" placeholder="Nama, ID, serial, IMEI, kategori, pengguna" value="{{ request('q') }}">
     </label>
+    <div class="opd-filter-field" data-opd-picker>
+        <label for="inventory-filter-opd" data-opd-label>Unit Kerja pemilik</label>
+        <select id="inventory-filter-opd" name="opd_id" data-opd-select>
+            <option value="">Semua Unit Kerja</option>
+            @if (request()->filled('opd_id') && !$filterOpds->contains('id', request()->integer('opd_id')))
+                <option value="{{ request()->integer('opd_id') }}" selected hidden>Unit Kerja tidak tersedia</option>
+            @endif
+            @foreach ($filterOpds as $opd)
+                <option value="{{ $opd->id }}" @selected(request()->integer('opd_id') === (int) $opd->id)>{{ $opd->name }}</option>
+            @endforeach
+        </select>
+    </div>
     <label>Kategori<select name="category">
         <option value="">Semua kategori</option>
         @foreach ($categories as $category)

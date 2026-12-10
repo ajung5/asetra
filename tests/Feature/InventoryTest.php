@@ -34,6 +34,37 @@ class InventoryTest extends TestCase
         return ['asset_id' => $a->id, 'manager_id' => $m->id, 'user_id' => $u->id, 'responsible_id' => $p->id, 'number' => $number, 'type' => $type, 'occurred_at' => '2026-06-02'];
     }
 
+    public function test_searchable_inventory_opd_filter_and_owner_form_follow_access_scope(): void
+    {
+        [$asset, $manager] = $this->fixture();
+        $other = Opd::create(['name' => 'Unit Kerja Rahasia Uji', 'address' => 'Alamat']);
+        $foreign = $asset->replicate();
+        $foreign->uuid = (string) Str::uuid();
+        $foreign->inventory_id = 'INV-OTHER-OPD';
+        $foreign->serial = null;
+        $foreign->imei = null;
+        $foreign->opd_id = $other->id;
+        $foreign->save();
+
+        $this->actingAs($manager);
+        foreach (['dashboard', 'assets.index'] as $route) {
+            $this->get(route($route))->assertOk()
+                ->assertSee('id="inventory-filter-opd"', false)->assertSee('Semua Unit Kerja')
+                ->assertSee($asset->opd->name)->assertDontSee($other->name)
+                ->assertSee('admin-opd-search.js');
+            $this->get(route($route, ['opd_id' => $other->id]))->assertOk()
+                ->assertSee('Unit Kerja tidak tersedia')->assertDontSee($other->name)
+                ->assertDontSee($foreign->inventory_id);
+        }
+        $this->get(route('assets.create'))->assertOk()
+            ->assertSee('id="asset-owner-opd"', false)->assertDontSee($other->name);
+        $this->get(route('assets.edit', $asset))->assertOk()
+            ->assertSee('id="asset-owner-opd"', false)->assertDontSee($other->name);
+        $manager->update(['role' => 'admin']);
+        $this->actingAs($manager)->get(route('assets.index', ['opd_id' => $other->id]))
+            ->assertOk()->assertSee($other->name)->assertSee($foreign->inventory_id);
+    }
+
     public function test_manager_approval_then_return_and_immutable_snapshot(): void
     {
         [$a,$m,$u,$p] = $this->fixture();

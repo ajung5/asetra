@@ -83,3 +83,18 @@
 .opd-dropdown-option[aria-pressed='true'] {
     font-weight: 600;
 }
+
+/* Filter toolbars are flex layouts; allow the popup to extend outside the list panel. */
+.dark-filter .opd-filter-field {
+    flex: 1 1 175px;
+    min-width: 0;
+    max-width: 100%;
+}
+.asetra-dark .dark-list-panel:has(.opd-dropdown-trigger[aria-expanded='true']) {
+    overflow: visible;
+}
+@media (max-width: 640px) {
+    .dark-filter .opd-filter-field {
+        flex-basis: 100%;
+    }
+}

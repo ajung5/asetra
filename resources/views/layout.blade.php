@@ -11,6 +11,8 @@
     <link rel="stylesheet" href="{{ asset('css/asetra-ui-responsive.css') }}?v={{ config('asetra.version') }}-workspace3-olive2-groups1">
     <link rel="stylesheet" href="{{ asset('css/asetra-forms.css') }}?v={{ config('asetra.version') }}-forms1">
     <script src="{{ asset('js/asetra-forms.js') }}?v={{ config('asetra.version') }}-forms1" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/admin-opd-search.css') }}?v={{ config('asetra.version') }}-opd3">
+    <script src="{{ asset('js/admin-opd-search.js') }}?v={{ config('asetra.version') }}-opd3" defer></script>
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     {{-- Leaflet hanya dimuat pada formulir Unit Kerja, bukan halaman publik QR. --}}
     @if (request()->routeIs('admin.opds.create', 'admin.opds.edit'))

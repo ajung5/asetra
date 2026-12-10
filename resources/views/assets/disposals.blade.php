@@ -39,12 +39,15 @@
                     <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
                 @endforeach
             </select></label>
-            <label>Unit Kerja<select name="opd_id">
-                <option value="">Semua Unit Kerja</option>
-                @foreach($opds as $opd)
-                    <option value="{{ $opd->id }}" @selected($opdId === (int)$opd->id)>{{ $opd->name }}</option>
-                @endforeach
-            </select></label>
+            <div class="opd-filter-field" data-opd-picker>
+                <label for="disposal-opd" data-opd-label>Unit Kerja</label>
+                <select id="disposal-opd" name="opd_id" data-opd-select>
+                    <option value="">Semua Unit Kerja</option>
+                    @foreach($opds as $opd)
+                        <option value="{{ $opd->id }}" @selected($opdId === (int)$opd->id)>{{ $opd->name }}</option>
+                    @endforeach
+                </select>
+            </div>
             <label>Per halaman<select name="per_page">
                 @foreach([10,25,50,100] as $size)
                     <option value="{{ $size }}" @selected($perPage === $size)>{{ $size }}</option>

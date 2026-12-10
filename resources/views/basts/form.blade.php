@@ -38,7 +38,9 @@
             <p role="alert" class="text-sm text-red-700">Belum ada tanggal BAST yang valid. Periksa data perolehan dan
                 riwayat transaksi sebelum mengajukan BAST.</p>
         @endif
-        <label>Unit Kerja pengguna / tujuan<select id="holder-opd" name="holder_opd_id" required>
+        <div data-opd-picker>
+            <label for="holder-opd" data-opd-label>Unit Kerja pengguna / tujuan</label>
+            <select id="holder-opd" name="holder_opd_id" data-opd-select required>
                 <option value="">Pilih Unit Kerja pengguna</option>
                 @foreach ($opds as $opd)
                     @if (isset($recipients[$opd->id]))
@@ -47,7 +49,7 @@
                     @endif
                 @endforeach
             </select>
-        </label>
+        </div>
         <label>Pengguna aset<select id="holder-user" name="user_id" required>
                 <option value="">Pilih pengguna</option>
                 @foreach ($recipients as $opdId => $persons)

@@ -40,7 +40,9 @@ class CrossOpdHandoverTest extends TestCase
     public function test_cross_opd_handover_return_and_ownership(): void
     {
         $f=$this->fixture(); extract($f);
-        $this->actingAs($manager)->get(route('basts.create',$asset))->assertOk()->assertSee('Penerima')->assertSee('Plt. Camat');
+        $this->actingAs($manager)->get(route('basts.create',$asset))->assertOk()->assertSee('Penerima')->assertSee('Plt. Camat')
+            ->assertSee('id="holder-opd" name="holder_opd_id" data-opd-select', false)
+            ->assertSee('admin-opd-search.js');
         $workflow=app(BastWorkflow::class);
         $b=$workflow->create($manager,$this->payload($f));
         $this->assertSame($target->id,$b->holderOpdId());

@@ -42,7 +42,7 @@
 
         function sync() {
             const selected = select.selectedOptions[0];
-            const title = selected?.value ? selected.textContent.trim() : 'Pilih Unit Kerja';
+            const title = selected?.textContent.trim() || 'Pilih Unit Kerja';
             trigger.textContent = title;
             trigger.setAttribute('aria-label', label.textContent.trim() + ': ' + title);
             if (select.validity.valid) trigger.removeAttribute('aria-invalid');
@@ -50,7 +50,9 @@
 
         function render() {
             const query = normalize(search.value);
-            const options = Array.from(select.options).filter(option => option.value && !option.disabled &&
+            const options = Array.from(select.options).filter(option => !option.disabled && !option.hidden &&
+                !(option.parentElement?.tagName === 'OPTGROUP' && option.parentElement.disabled) &&
+                (option.value !== '' || !select.required) &&
                 (normalize(option.textContent).includes(query) || normalize(option.value) === query));
             list.replaceChildren();
             for (const option of options) {
@@ -62,12 +64,14 @@
                 button.textContent = option.textContent.trim();
                 button.addEventListener('click', () => {
                     select.value = option.value;
+                    select.dispatchEvent(new Event('input', { bubbles: true }));
                     select.dispatchEvent(new Event('change', { bubbles: true }));
                     close(true);
                 });
                 list.append(button);
             }
-            status.textContent = options.length ? options.length + ' Unit Kerja' : 'Unit Kerja tidak ditemukan.';
+            const count = options.filter(option => option.value !== '').length;
+            status.textContent = count ? count + ' Unit Kerja' : 'Unit Kerja tidak ditemukan.';
             list.scrollTop = 0;
         }
 
@@ -144,7 +148,9 @@
         if (root.matches('[data-opd-picker]')) enhance(root);
         root.querySelectorAll('[data-opd-picker]').forEach(enhance);
     }
-    document.querySelectorAll('[data-opd-picker]').forEach(enhance);
+    const initial = document.querySelectorAll('[data-opd-picker]');
+    if (!initial.length) return;
+    initial.forEach(enhance);
     new MutationObserver(records => {
         for (const record of records) for (const node of record.addedNodes) scan(node);
         if (opened && !opened.wrapper.isConnected) opened = null;

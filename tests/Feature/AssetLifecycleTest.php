@@ -40,6 +40,14 @@ class AssetLifecycleTest extends TestCase
         return $this->actingAs($u)->post(route('assets.lifecycle.update',[$a,$action]),array_merge(['reason'=>'Alasan pengujian lifecycle','revision'=>$a->fresh()->lifecycle_revision,'proposal_id'=>$proposal?->id],$data));
     }
 
+    public function test_disposal_unit_filter_uses_searchable_dropdown(): void
+    {
+        extract($this->fixture());
+        $this->actingAs($manager)->get(route('assets.disposals.index'))->assertOk()
+            ->assertSee('id="disposal-opd" name="opd_id" data-opd-select', false)
+            ->assertSee('Semua Unit Kerja')->assertSee('admin-opd-search.js');
+    }
+
     public function test_archive_filters_and_restore_without_destroying_identity(): void
     {
         extract($this->fixture());

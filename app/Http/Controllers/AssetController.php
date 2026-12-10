@@ -111,6 +111,7 @@ class AssetController extends Controller {
         return view('assets.overview', [
             'dashboard' => $dashboard,
             'categories' => $this->categories($r),
+            'filterOpds' => $this->filterOpds($r),
             'total' => $dashboard['total'],
             'inactiveTotal' => $dashboard['inactive'],
             'value' => $dashboard['value'],
@@ -122,9 +123,18 @@ class AssetController extends Controller {
 
         return view('assets.index', [
             'categories' => $this->categories($r),
+            'filterOpds' => $this->filterOpds($r),
             'assets' => $this->query($r)->paginate($per)->withQueryString(),
             'fields' => ['inventory_id', 'name', 'opd_id', 'holder_id', 'condition'],
         ]);
+    }
+
+    private function filterOpds(Request $r) {
+        $actor = $r->user();
+        // Match existing inventory visibility, including assets held across OPDs.
+        return Opd::query()
+            ->when(!$actor->admin(), fn($q) => $q->whereIn('id', Access::assets($actor)->select('opd_id')))
+            ->orderBy('name')->get(['id', 'name']);
     }
 
     private function categories(Request $r) {
