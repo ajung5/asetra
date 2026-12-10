@@ -251,13 +251,15 @@ body {
     --w: 25mm;
     --h: 25mm;
     --cols: 6;
-    --pad: 0.25mm;
+    --pad: 0.5mm;
 }
 .label-sheet[data-size='compact'] .asset-label {
     border: 0.15mm solid #111;
     border-radius: 0;
 }
 .compact-card {
+    /* Keep the cut area unchanged and leave clearance inside the border. */
+    padding: var(--pad) 1mm;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -280,6 +282,7 @@ body {
     width: 100%;
 }
 .compact-sn[data-wrap='yes'] {
+    line-height: 1.05;
     white-space: normal;
     overflow-wrap: anywhere;
 }

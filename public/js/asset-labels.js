@@ -37,17 +37,28 @@
         if (!caption || !qr || !sn || !sn.textContent.trim()) return 'struktur stiker QR tidak lengkap';
         // Prefer the largest QR and one line. Only reduce QR after trying smaller text.
         // The complete serial is never truncated; QR remains square.
+        const insidePadding = (element) => {
+            if (!within(element, card)) return false;
+            const a = element.getBoundingClientRect();
+            const b = card.getBoundingClientRect();
+            const padding = window.getComputedStyle(card);
+            const rounding = 0.25; // fractional CSS pixel allowance
+            return a.top >= b.top + parseFloat(padding.paddingTop) - rounding &&
+                a.bottom <= b.bottom - parseFloat(padding.paddingBottom) + rounding &&
+                a.left >= b.left + parseFloat(padding.paddingLeft) - rounding &&
+                a.right <= b.right - parseFloat(padding.paddingRight) + rounding;
+        };
         const fits = () => {
             const lineHeight = parseFloat(window.getComputedStyle(sn).lineHeight);
-            return within(card, label) && within(caption, card) && within(qr, card) &&
-                within(sn, card) &&
+            return within(card, label) && insidePadding(caption) && insidePadding(qr) &&
+                insidePadding(sn) &&
                 sn.getBoundingClientRect().height <= 2 * lineHeight + tolerance &&
                 caption.getBoundingClientRect().bottom <= qr.getBoundingClientRect().top + tolerance &&
                 qr.getBoundingClientRect().bottom <= sn.getBoundingClientRect().top + tolerance;
         };
         for (const wrap of [false, true]) {
             sn.dataset.wrap = wrap ? 'yes' : 'no';
-            for (let qrSize = 19; qrSize >= (wrap ? 17.5 : 19); qrSize -= 0.5) {
+            for (let qrSize = 19; qrSize >= 17.5; qrSize -= 0.5) {
                 qr.style.width = qr.style.height = qrSize + 'mm';
                 for (let size = 6; size >= 5; size -= 0.25) {
                     sn.style.fontSize = size + 'pt';
