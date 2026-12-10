@@ -320,107 +320,139 @@
 
 /* v1.13.1: keep the select column physically separated from the asset identity.
    This file loads after asetra-ui-responsive.css on the inventory page. */
-#asset-label-form .asetra-asset-table { width:100%; table-layout:fixed; }
+#asset-label-form .asetra-asset-table {
+    width: 100%;
+    table-layout: fixed;
+}
 #asset-label-form .asetra-asset-table > thead > tr > th.asetra-choice-col,
 #asset-label-form .asetra-asset-table > tbody > tr > td.asetra-choice-col {
-    box-sizing:border-box;
-    width:64px!important;
-    min-width:64px!important;
-    max-width:64px!important;
-    padding:11px 15px!important;
-    text-align:center;
-    vertical-align:middle;
+    box-sizing: border-box;
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+    padding: 11px 15px !important;
+    text-align: center;
+    vertical-align: middle;
 }
 #asset-label-form .asetra-asset-table .asetra-choice-col input[type='checkbox'] {
-    display:block;
-    width:18px!important;
-    height:18px;
-    min-width:18px;
-    margin:0 auto!important;
+    display: block;
+    width: 18px !important;
+    height: 18px;
+    min-width: 18px;
+    margin: 0 auto !important;
 }
 #asset-label-form .asetra-asset-table > thead > tr > th:nth-child(2),
 #asset-label-form .asetra-asset-table > tbody > tr > td:nth-child(2) {
-    padding-left:20px!important;
+    padding-left: 20px !important;
 }
-#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(2) { width:auto!important; }
-#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(3) { width:16%!important; }
-#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(4) { width:26%!important; }
-#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(5) { width:18%!important; }
-#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(6) { width:90px!important; }
-@media (max-width:760px) {
+#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(2) {
+    width: auto !important;
+}
+#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(3) {
+    width: 16% !important;
+}
+#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(4) {
+    width: 26% !important;
+}
+#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(5) {
+    width: 18% !important;
+}
+#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(6) {
+    width: 90px !important;
+}
+@media (max-width: 760px) {
     #asset-label-form .asetra-asset-table > tbody > tr > td.asetra-choice-col {
-        width:auto!important;
-        min-width:0!important;
-        max-width:100%!important;
-        padding:4px 0!important;
-        text-align:right;
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        padding: 4px 0 !important;
+        text-align: right;
     }
     #asset-label-form .asetra-asset-table > tbody > tr > td:nth-child(2) {
-        padding-left:0!important;
+        padding-left: 0 !important;
     }
 }
 
 /* Inventory categories and bulk sticker controls. */
 .asset-category-badge {
-    display:inline-block;
-    max-width:100%;
-    justify-self:start;
-    padding:2px 7px;
-    border:1px solid var(--dark-border);
-    border-radius:5px;
-    background:var(--dark-bg);
-    color:var(--dark-text);
-    font-size:11px;
-    font-weight:600;
-    line-height:1.4;
-    overflow-wrap:anywhere;
+    display: inline-block;
+    max-width: 100%;
+    justify-self: start;
+    padding: 2px 7px;
+    border: 1px solid var(--dark-border);
+    border-radius: 5px;
+    background: var(--dark-bg);
+    color: var(--dark-text);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
 }
 .asset-label-toolbar {
-    display:flex;
-    align-items:flex-end;
-    justify-content:space-between;
-    flex-wrap:wrap;
-    gap:14px 24px;
-    padding:16px 18px;
-    border-top:1px solid var(--dark-border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    padding: 16px 18px;
+    border-top: 1px solid var(--dark-border);
 }
 .asset-label-controls {
-    display:flex;
-    flex-wrap:wrap;
-    align-items:flex-end;
-    gap:10px;
-    max-width:100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    max-width: 100%;
 }
 #asset-label-form .asset-label-format {
-    display:flex;
-    flex-direction:column;
-    gap:5px;
-    min-width:0;
-    max-width:100%;
-    font-size:12px;
-    font-weight:600;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 12px;
+    font-weight: 600;
 }
 #asset-label-form .asset-label-format select,
 #asset-label-form #print-selected-assets {
-    box-sizing:border-box;
-    height:40px;
-    margin:0;
+    box-sizing: border-box;
+    height: 40px;
+    margin: 0;
 }
-#asset-label-form .asset-label-format select { width:100%; }
-#asset-label-form #print-selected-assets { justify-content:center; }
+#asset-label-form .asset-label-format select {
+    width: 100%;
+}
+#asset-label-form #print-selected-assets {
+    justify-content: center;
+}
 .asset-label-summary {
-    display:flex;
-    flex-direction:column;
-    justify-content:center;
-    gap:3px;
-    min-height:40px;
-    min-width:0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 40px;
+    min-width: 0;
 }
-#selected-asset-count { font-size:13px;font-weight:600;color:var(--dark-text); }
-.asset-label-hint { font-size:11px;color:var(--dark-muted);line-height:1.4; }
-@media (max-width:640px) {
-    .asset-label-toolbar { padding:14px; }
-    .asset-label-controls { flex:1 1 100%; }
+#selected-asset-count {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--dark-text);
+}
+.asset-label-hint {
+    font-size: 11px;
+    color: var(--dark-muted);
+    line-height: 1.4;
+}
+@media (max-width: 640px) {
+    .asset-label-toolbar {
+        padding: 14px;
+    }
+    .asset-label-controls {
+        flex: 1 1 100%;
+    }
     #asset-label-form .asset-label-format,
-    #asset-label-form #print-selected-assets { flex:1 1 100%;width:100%; }
+    #asset-label-form #print-selected-assets {
+        flex: 1 1 100%;
+        width: 100%;
+    }
 }

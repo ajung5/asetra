@@ -1,17 +1,29 @@
-.disposal-table th:nth-child(1) { width:24%; }
-.disposal-table th:nth-child(2) { width:21%; }
-.disposal-table th:nth-child(3) { width:23%; }
-.disposal-table th:nth-child(4) { width:17%; }
-.disposal-table th:nth-child(5) { width:15%; }
+.disposal-table th:nth-child(1) {
+    width: 24%;
+}
+.disposal-table th:nth-child(2) {
+    width: 21%;
+}
+.disposal-table th:nth-child(3) {
+    width: 23%;
+}
+.disposal-table th:nth-child(4) {
+    width: 17%;
+}
+.disposal-table th:nth-child(5) {
+    width: 15%;
+}
 .asetra-dark .disposal-table .dark-pill {
-    white-space:normal;
-    max-width:100%;
-    overflow-wrap:anywhere;
+    white-space: normal;
+    max-width: 100%;
+    overflow-wrap: anywhere;
 }
 .disposal-table .asetra-row-actions {
-    align-items:flex-start;
-    flex-direction:column;
+    align-items: flex-start;
+    flex-direction: column;
 }
-@media (max-width:760px) {
-    .disposal-table .asetra-row-actions { flex-direction:row; }
+@media (max-width: 760px) {
+    .disposal-table .asetra-row-actions {
+        flex-direction: row;
+    }
 }

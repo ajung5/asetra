@@ -11,13 +11,18 @@
         if (!inner || !outer) return false;
         const a = inner.getBoundingClientRect();
         const b = outer.getBoundingClientRect();
-        return a.width > 0 && a.height > 0 &&
-            a.top >= b.top - tolerance && a.bottom <= b.bottom + tolerance &&
-            a.left >= b.left - tolerance && a.right <= b.right + tolerance &&
+        return (
+            a.width > 0 &&
+            a.height > 0 &&
+            a.top >= b.top - tolerance &&
+            a.bottom <= b.bottom + tolerance &&
+            a.left >= b.left - tolerance &&
+            a.right <= b.right + tolerance &&
             (inner.tagName === 'IMG' ||
-                (inner.scrollWidth <= inner.clientWidth + 1 && inner.scrollHeight <= inner.clientHeight + 1));
+                (inner.scrollWidth <= inner.clientWidth + 1 && inner.scrollHeight <= inner.clientHeight + 1))
+        );
     };
-    const imageProblem = label => {
+    const imageProblem = (label) => {
         for (const image of label.querySelectorAll('img')) {
             const name = image.classList.contains('label-crest') ? 'logo OPD' : 'gambar QR';
             if (!image.complete) return name + ' sedang dimuat';
@@ -37,8 +42,11 @@
         }
         if (!within(id, card)) return 'ID terlalu panjang (gunakan format resmi)';
         if (!within(card, label) || !within(caption, card) || !within(qr, card)) return 'ruang stiker QR';
-        if (caption.getBoundingClientRect().bottom > qr.getBoundingClientRect().top + tolerance ||
-            qr.getBoundingClientRect().bottom > id.getBoundingClientRect().top + tolerance) return 'elemen stiker bertumpuk';
+        if (
+            caption.getBoundingClientRect().bottom > qr.getBoundingClientRect().top + tolerance ||
+            qr.getBoundingClientRect().bottom > id.getBoundingClientRect().top + tolerance
+        )
+            return 'elemen stiker bertumpuk';
         return '';
     };
     const officialProblem = (label, card) => {
@@ -48,20 +56,28 @@
         const body = label.querySelector('.label-body');
         const meta = label.querySelector('.label-meta');
         const qr = label.querySelector('.label-qr');
-        if (!within(head, card) || !within(headCopy, head) ||
+        if (
+            !within(head, card) ||
+            !within(headCopy, head) ||
             !within(label.querySelector('.label-crest'), head) ||
             !within(label.querySelector('.label-government'), headCopy) ||
-            !within(label.querySelector('.label-agency'), headCopy)) return 'kop atau nama OPD terlalu panjang';
+            !within(label.querySelector('.label-agency'), headCopy)
+        )
+            return 'kop atau nama OPD terlalu panjang';
         if (!within(title, card)) return 'judul kartu terlalu panjang';
-        if (!within(qr, body) || !within(qr.querySelector('img'), qr) ||
-            !within(qr.querySelector('span'), qr)) return 'ID atau ruang QR tidak muat';
+        if (!within(qr, body) || !within(qr.querySelector('img'), qr) || !within(qr.querySelector('span'), qr))
+            return 'ID atau ruang QR tidak muat';
         if (!within(meta, body)) return 'rincian aset terlalu panjang';
         for (const row of meta.querySelectorAll('.meta-row')) {
             const key = row.querySelector('dt');
             const value = row.querySelector('dd');
-            if (!within(row, meta) || !within(key, row) || !within(value, row) ||
+            if (
+                !within(row, meta) ||
+                !within(key, row) ||
+                !within(value, row) ||
                 !within(row.querySelector('.meta-value'), value) ||
-                key.getBoundingClientRect().right > value.getBoundingClientRect().left + tolerance)
+                key.getBoundingClientRect().right > value.getBoundingClientRect().left + tolerance
+            )
                 return 'kolom ' + (key?.textContent || 'rincian') + ' terlalu panjang';
         }
         if (!within(body, card) || !within(card, label)) return 'isi kartu melebihi batas';
@@ -96,7 +112,9 @@
         printButton.disabled = failures.length > 0 || labels.length === 0;
         return !printButton.disabled;
     };
-    printButton.addEventListener('click', () => { if (validate()) window.print(); });
+    printButton.addEventListener('click', () => {
+        if (validate()) window.print();
+    });
     window.addEventListener('beforeprint', validate);
     window.addEventListener('afterprint', validate);
     window.addEventListener('resize', validate);

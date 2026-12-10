@@ -34,7 +34,7 @@
 
     if ('ResizeObserver' in window) {
         const observer = new ResizeObserver(schedule);
-        lanes.forEach(lane => observer.observe(lane));
+        lanes.forEach((lane) => observer.observe(lane));
     }
     window.addEventListener('resize', schedule);
     window.addEventListener('pageshow', schedule);
