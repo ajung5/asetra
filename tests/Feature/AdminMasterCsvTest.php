@@ -52,8 +52,8 @@ class AdminMasterCsvTest extends TestCase
             $user->additionalAssignments()->create(['opd_id' => $extra->id, 'position' => 'Plt. Kepala', 'functions' => ['holder']]);
         }
         $this->get(route('admin.users.create'))->assertOk()
-            ->assertSee('Cari Unit Kerja utama')->assertSee('Cari Unit Kerja tambahan')->assertSee('admin-opd-search.js');
-        $this->get(route('admin.users.edit', $admin))->assertOk()->assertSee('Cari Unit Kerja utama');
+            ->assertSee('Unit Kerja utama')->assertSee('Unit Kerja tambahan')->assertSee('data-opd-picker', false)->assertSee('admin-opd-search.js')->assertSee('admin-opd-search.css');
+        $this->get(route('admin.users.edit', $admin))->assertOk()->assertSee('Unit Kerja utama')->assertSee('data-opd-select', false);
         $this->get(route('admin.users.index'))->assertOk()->assertSee('Ekspor CSV');
         $this->get(route('admin.opds.index'))->assertOk()->assertSee('Ekspor CSV');
 

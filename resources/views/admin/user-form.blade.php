@@ -11,13 +11,12 @@
             <option value="user" @selected(old('role', $person->role ?? 'user') === 'user')>User</option>
             <option value="admin" @selected(old('role', $person->role) === 'admin')>Admin</option>
         </select></label><div data-opd-picker>
-        <label>Cari Unit Kerja utama<input type="search" data-opd-search placeholder="Ketik nama atau ID Unit Kerja" autocomplete="off"></label>
-        <label>Unit Kerja utama<select name="opd_id" data-opd-select required>
+        <label for="primary-opd" data-opd-label>Unit Kerja utama</label>
+        <select id="primary-opd" name="opd_id" data-opd-select required>
             @foreach ($opds as $o)
                 <option value="{{ $o->id }}" @selected((string) old('opd_id', $person->opd_id) === (string) $o->id)>{{ $o->name }}</option>
             @endforeach
         </select>
-        </label><small class="text-slate-500" data-opd-status role="status" aria-live="polite"></small>
     </div><label>Status<select name="active">
             <option value="1" @selected((string) old('active', $person->exists ? (int) $person->active : 1) === '1')>Aktif</option>
             <option value="0" @selected((string) old('active', $person->exists ? (int) $person->active : 1) === '0')>Nonaktif</option>
