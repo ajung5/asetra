@@ -37,12 +37,27 @@ class AsetraUiPreferencesTest extends TestCase
             ->assertSeeInOrder(['<header class="dark-header">', '<main class="dark-content" id="workspace-main">', '</main>', '<footer class="dark-footer">'], false)
             ->assertSee('asetra-theme-init.js')
             ->assertSee('asset-detail-dialog')
-            ->assertSee('asset-filter-toolbar', false)
-            ->assertSee('class="asset-filter-search"', false)
-            ->assertSee('-opd3-wrap1', false)
             ->assertSee('Nama Aset')
             ->assertSee('UI-LIST-001')
             ->assertSee('data-label="Nama Aset"', false);
+    }
+
+    public function test_all_list_filters_use_shared_responsive_toolbar(): void
+    {
+        $opd = Opd::create(['name' => 'Unit Kerja Filter UI', 'address' => 'Kantor']);
+        $admin = User::create(['name' => 'Admin Filter UI', 'email' => 'filter-ui@example.test',
+            'password' => 'TestingPassword123!', 'role' => 'admin', 'active' => true, 'opd_id' => $opd->id]);
+
+        $this->actingAs($admin);
+        foreach (['dashboard', 'assets.index', 'assets.disposals.index', 'basts.index',
+            'basts.returns', 'admin.users.index', 'admin.opds.index', 'admin.categories.index'] as $route) {
+            $this->get(route($route))->assertOk()
+                ->assertSee('asetra-filters.css')
+                ->assertSee('asetra-filter-toolbar', false)
+                ->assertSee('asetra-filter-search', false)
+                ->assertSee('asetra-filter-actions', false)
+                ->assertSee('name="q"', false);
+        }
     }
 
     public function test_coordinates_are_clickable_from_authorized_asset_detail(): void

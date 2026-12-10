@@ -25,8 +25,8 @@
         <div class="dark-table-head">
             <div><h2>Daftar usulan BMD</h2><p>Usulan aktif dan riwayat. Ringkasan di atas mencakup seluruh usulan yang boleh Anda akses.</p></div>
         </div>
-        <form method="get" action="{{ route('assets.disposals.index') }}" class="dark-filter asset-filter-toolbar flex flex-wrap items-end gap-3">
-            <label class="asset-filter-search">Pencarian<input type="search" name="q" maxlength="150" value="{{ $q }}" placeholder="Nama aset, ID, IMEI, kategori, Unit Kerja"></label>
+        <form method="get" action="{{ route('assets.disposals.index') }}" class="dark-filter asetra-filter-toolbar">
+            <label class="asetra-filter-search">Pencarian<input type="search" name="q" maxlength="150" value="{{ $q }}" placeholder="Nama aset, ID, IMEI, kategori, Unit Kerja"></label>
             <label>Jenis usulan<select name="kind">
                 <option value="">Semua jenis</option>
                 @foreach($kinds as $value => $label)
@@ -48,13 +48,15 @@
                     @endforeach
                 </select>
             </div>
-            <label>Per halaman<select name="per_page">
+            <label class="asetra-filter-page-size">Per halaman<select name="per_page">
                 @foreach([10,25,50,100] as $size)
                     <option value="{{ $size }}" @selected($perPage === $size)>{{ $size }}</option>
                 @endforeach
             </select></label>
-            <button type="submit" class="btn primary">Terapkan</button>
-            <a class="btn" href="{{ route('assets.disposals.index') }}">Reset</a>
+            <div class="asetra-filter-actions">
+                <button type="submit" class="btn primary">Terapkan</button>
+                <a class="btn" href="{{ route('assets.disposals.index') }}">Reset</a>
+            </div>
         </form>
         <div class="asetra-table-wrap">
             <table class="w-full asetra-fit-table disposal-table">

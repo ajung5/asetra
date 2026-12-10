@@ -10,7 +10,8 @@ Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, d
 - Pilihan Unit Kerja menggunakan dropdown yang dapat dicari; filter Unit Kerja pada inventaris, dashboard, dan usulan pemusnahan juga menggunakan pencarian.
 - Daftar inventaris menampilkan Serial Number dan mendukung pengurutan kolom tersebut.
 - Detail aset dimuat dalam modal menggunakan fragmen HTML dengan penanganan kegagalan dan timeout serta pilihan membuka halaman detail langsung; otorisasi tetap berlaku.
-- Layout filter inventaris, dashboard, dan pemusnahan menyesuaikan lebar area konten agar kolom pencarian dan filter tidak bertumpuk.
+- Seluruh toolbar pencarian dan filter daftar menggunakan satu stylesheet responsif, `public/css/asetra-filters.css`: Dashboard, Daftar Aset, Serah Terima, Pengembalian, Pemusnahan & Penghapusan, serta master data Pengguna, Unit Kerja, dan Kategori Aset.
+- Filter menyesuaikan lebar konten saat sidebar dibuka/ditutup, jendela split-screen, tablet, dan mobile. Kolom pencarian (240 px), Unit Kerja (220 px), tanggal (170 px), filter umum (130 px), dan jumlah per halaman (100 px) mempunyai lebar minimum yang dibatasi oleh ruang tersedia; filter otomatis pindah baris dan tombol Terapkan/Reset dikelompokkan. Parameter pencarian, hak akses, dan fungsi dropdown tidak berubah.
 - Visibilitas kategori inventaris disesuaikan dengan ruang lingkup akses pengguna.
 - PDF BAST: spasi antarbaris narasi ditargetkan 1,5 (kompensasi metrik Dompdf), jarak setelah paragraf 6 pt, satu baris kosong setelah blok identitas penyerah/penerima, narasi tanpa indentasi baris pertama, serta indentasi daftar bernomor dan rincian barang tetap dipertahankan.
 - Ketentuan peminjaman poin 1 bersifat umum untuk semua kategori barang inventaris dan kegiatan kedinasan sesuai peruntukannya.

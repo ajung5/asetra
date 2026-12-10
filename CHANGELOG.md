@@ -19,7 +19,8 @@ Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
 ### Fixed
 - Penanganan pemuatan detail aset dengan timeout dan fallback halaman penuh.
-- Layout pencarian dan filter pada inventaris, dashboard, dan pemusnahan agar menyesuaikan ruang konten.
+- Responsivitas global seluruh toolbar pencarian dan filter daftar pada delapan halaman: Dashboard, Daftar Aset, Serah Terima, Pengembalian, Pemusnahan & Penghapusan, Pengguna, Unit Kerja, dan Kategori Aset.
+- Kolom pencarian dan filter memiliki lebar minimum adaptif, otomatis pindah baris ketika ruang tidak cukup, serta mengelompokkan tombol Terapkan/Reset. Aturan CSS dipusatkan pada `asetra-filters.css` dengan pengujian struktural untuk delapan halaman; parameter filter dan hak akses tetap utuh.
 
 ### Compatibility
 - Tidak ada migration atau dependency baru dibanding v1.14.0.

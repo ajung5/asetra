@@ -1,0 +1,50 @@
+/* Shared GET search/filter toolbars. Flex wrapping uses the available
+   content width, including when the sidebar is expanded or the window split. */
+.asetra-dark .asetra-filter-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    min-width: 0;
+}
+.asetra-dark .asetra-filter-toolbar > label {
+    flex: 1 1 130px;
+    min-width: min(100%, 130px);
+    max-width: 100%;
+}
+.asetra-dark .asetra-filter-toolbar > label.asetra-filter-search {
+    flex: 2 1 240px;
+    min-width: min(100%, 240px);
+}
+.asetra-dark .asetra-filter-toolbar > .opd-filter-field {
+    flex: 2 1 220px;
+    min-width: min(100%, 220px);
+    max-width: 100%;
+}
+.asetra-dark .asetra-filter-toolbar > .asetra-filter-date {
+    flex: 1 1 170px;
+    min-width: min(100%, 170px);
+}
+.asetra-dark .asetra-filter-toolbar > .asetra-filter-page-size {
+    flex: 0 1 100px;
+    min-width: min(100%, 100px);
+}
+.asetra-dark .asetra-filter-toolbar > label > :is(input, select),
+.asetra-dark .asetra-filter-toolbar > .opd-filter-field > :is(select, .opd-dropdown-trigger) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+.asetra-dark .asetra-filter-toolbar > .asetra-filter-actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+}
+@media (max-width: 640px) {
+    .asetra-dark .asetra-filter-toolbar > :is(label.asetra-filter-search, .opd-filter-field) {
+        flex-basis: 100%;
+    }
+}

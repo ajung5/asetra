@@ -25,11 +25,11 @@
                 <p>Kelola transaksi dan dokumen pendukung.</p>
             </div>
         </div>
-        <form method="get" class="dark-filter dark-report-filter flex flex-wrap items-end gap-3">
-            <label>Pencarian<input type="search" name="q" maxlength="150" placeholder="Cari nomor, aset, Unit Kerja..."
+        <form method="get" class="dark-filter dark-report-filter asetra-filter-toolbar">
+            <label class="asetra-filter-search">Pencarian<input type="search" name="q" maxlength="150" placeholder="Cari nomor, aset, Unit Kerja..."
                     value="{{ $filters['q'] ?? '' }}"></label>
-            <label>Dari tanggal<input type="date" name="from" value="{{ $filters['from'] ?? '' }}"></label>
-            <label>Sampai tanggal<input type="date" name="to" value="{{ $filters['to'] ?? '' }}"></label>
+            <label class="asetra-filter-date">Dari tanggal<input type="date" name="from" value="{{ $filters['from'] ?? '' }}"></label>
+            <label class="asetra-filter-date">Sampai tanggal<input type="date" name="to" value="{{ $filters['to'] ?? '' }}"></label>
             <label>Status<select name="status">
                     <option value="">Semua status</option>
                     @foreach (App\Services\BastReport::STATUS as $value => $label)
@@ -42,14 +42,17 @@
                     <option value="signed" @selected(($filters['document'] ?? '') === 'signed')>Sudah diunggah</option>
                     <option value="missing" @selected(($filters['document'] ?? '') === 'missing')>Selesai, belum diunggah</option>
                 </select></label>
-            <label>Per halaman<select name="per_page">
+            <label class="asetra-filter-page-size">Per halaman<select name="per_page">
                     @foreach ([10, 25, 50, 100] as $size)
                         <option value="{{ $size }}" @selected($basts->perPage() === $size)>{{ $size }}</option>
                     @endforeach
                 </select>
             </label>
-            <button class="btn" type="submit">Terapkan</button><a class="btn"
+            <div class="asetra-filter-actions">
+                <button class="btn" type="submit">Terapkan</button>
+                <a class="btn"
                 href="{{ route($type === 'return' ? 'basts.returns' : 'basts.index') }}">Reset filter</a>
+            </div>
         </form>
         @if ($admin)
             <form id="bast-bulk-form" method="post" action="{{ route('basts.bulk-delete') }}">@csrf<input type="hidden"

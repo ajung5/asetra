@@ -1,5 +1,5 @@
-<form method="get" action="{{ route($filterRoute) }}" class="dark-filter asset-filter-toolbar flex flex-wrap items-end gap-3">
-    <label class="asset-filter-search">Pencarian
+<form method="get" action="{{ route($filterRoute) }}" class="dark-filter asetra-filter-toolbar">
+    <label class="asetra-filter-search">Pencarian
         <input name="q" placeholder="Nama, ID, serial, IMEI, kategori, pengguna" value="{{ request('q') }}">
     </label>
     <div class="opd-filter-field" data-opd-picker>
@@ -38,12 +38,14 @@
         @endforeach
     </select></label>
     @if ($showPerPage)
-        <label>Per halaman<select name="per_page">
+        <label class="asetra-filter-page-size">Per halaman<select name="per_page">
             @foreach ([10, 25, 50, 100] as $n)
                 <option @selected(request('per_page', 10) == $n)>{{ $n }}</option>
             @endforeach
         </select></label>
     @endif
-    <button class="btn primary" type="submit">Terapkan</button>
-    <a class="btn" href="{{ route($filterRoute) }}">Reset</a>
+    <div class="asetra-filter-actions">
+        <button class="btn primary" type="submit">Terapkan</button>
+        <a class="btn" href="{{ route($filterRoute) }}">Reset</a>
+    </div>
 </form>
