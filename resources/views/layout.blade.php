@@ -190,7 +190,7 @@
                     Unit Kerja</span><span>Pemerintah Kabupaten Subang · v{{ config('asetra.version') }}</span></footer>
         </div>
     </div>
-    <script src="{{ asset('js/asetra-dark.js') }}?v={{ config('asetra.version') }}-groups1" defer></script>
+    <script src="{{ asset('js/asetra-dark.js') }}?v={{ config('asetra.version') }}-groups2" defer></script>
 </body>
 
 </html>

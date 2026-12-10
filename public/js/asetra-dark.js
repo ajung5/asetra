@@ -37,21 +37,23 @@
         }
     }
 
-    for (const group of sidebar.querySelectorAll('[data-nav-group]')) {
-        const button = group.querySelector('.asetra-nav-group-toggle');
-        if (!button) continue;
-        const key = 'asetra.nav-group.' + user + '.' + group.dataset.navGroup;
-        const setExpanded = (expanded) => {
+    const groups = Array.from(sidebar.querySelectorAll('[data-nav-group]'))
+        .map(group => ({ group, button: group.querySelector('.asetra-nav-group-toggle') }))
+        .filter(item => item.button);
+    const openGroup = (selected) => {
+        for (const { group, button } of groups) {
+            const expanded = group === selected;
             group.dataset.collapsed = String(!expanded);
             button.setAttribute('aria-expanded', String(expanded));
-        };
-        const saved = getSaved(key);
-        const active = !!group.querySelector('a[aria-current="page"]');
-        setExpanded(active || (saved === null ? group.dataset.navGroup === 'workspace' : saved === 'open'));
+        }
+    };
+    // The current route determines the initial group; Dashboard is outside all groups.
+    // Previous independently saved group states must not reopen unrelated menus.
+    const activeGroup = groups.find(({ group }) => group.querySelector('a[aria-current="page"]'));
+    openGroup(activeGroup?.group ?? null);
+    for (const { group, button } of groups) {
         button.addEventListener('click', () => {
-            const expanded = button.getAttribute('aria-expanded') !== 'true';
-            setExpanded(expanded);
-            save(key, expanded ? 'open' : 'closed');
+            openGroup(button.getAttribute('aria-expanded') === 'true' ? null : group);
         });
     }
 
