@@ -34,20 +34,28 @@
         const caption = label.querySelector('.compact-caption');
         const qr = label.querySelector('.compact-qr');
         const sn = label.querySelector('.compact-sn');
-        if (!sn || !sn.textContent.trim()) return 'keterangan SN tidak tersedia';
-        // Keep the full serial number and retain the original 19 mm QR.
-        for (let size = 6; size >= 5; size -= 0.25) {
-            sn.style.fontSize = size + 'pt';
-            if (within(sn, card)) break;
+        if (!caption || !qr || !sn || !sn.textContent.trim()) return 'struktur stiker QR tidak lengkap';
+        // Prefer the largest QR and one line. Only reduce QR after trying smaller text.
+        // The complete serial is never truncated; QR remains square.
+        const fits = () => {
+            const lineHeight = parseFloat(window.getComputedStyle(sn).lineHeight);
+            return within(card, label) && within(caption, card) && within(qr, card) &&
+                within(sn, card) &&
+                sn.getBoundingClientRect().height <= 2 * lineHeight + tolerance &&
+                caption.getBoundingClientRect().bottom <= qr.getBoundingClientRect().top + tolerance &&
+                qr.getBoundingClientRect().bottom <= sn.getBoundingClientRect().top + tolerance;
+        };
+        for (const wrap of [false, true]) {
+            sn.dataset.wrap = wrap ? 'yes' : 'no';
+            for (let qrSize = 19; qrSize >= (wrap ? 17.5 : 19); qrSize -= 0.5) {
+                qr.style.width = qr.style.height = qrSize + 'mm';
+                for (let size = 6; size >= 5; size -= 0.25) {
+                    sn.style.fontSize = size + 'pt';
+                    if (fits()) return '';
+                }
+            }
         }
-        if (!within(sn, card)) return 'SN terlalu panjang (gunakan format resmi)';
-        if (!within(card, label) || !within(caption, card) || !within(qr, card)) return 'ruang stiker QR';
-        if (
-            caption.getBoundingClientRect().bottom > qr.getBoundingClientRect().top + tolerance ||
-            qr.getBoundingClientRect().bottom > sn.getBoundingClientRect().top + tolerance
-        )
-            return 'elemen stiker bertumpuk';
-        return '';
+        return 'SN atau ruang QR tidak muat (gunakan format resmi)';
     };
     const officialProblem = (label, card) => {
         const head = label.querySelector('.label-head');

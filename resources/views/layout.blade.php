@@ -8,7 +8,7 @@
     <script src="{{ asset('js/asetra-theme-init.js') }}?v={{ config('asetra.version') }}"></script>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ config('asetra.version') }}">
     <link rel="stylesheet" href="{{ asset('css/asetra-dark.css') }}?v={{ config('asetra.version') }}-asset-kpi3">
-    <link rel="stylesheet" href="{{ asset('css/asetra-ui-responsive.css') }}?v={{ config('asetra.version') }}-workspace3-olive2">
+    <link rel="stylesheet" href="{{ asset('css/asetra-ui-responsive.css') }}?v={{ config('asetra.version') }}-workspace3-olive2-groups1">
     <link rel="stylesheet" href="{{ asset('css/asetra-forms.css') }}?v={{ config('asetra.version') }}-forms1">
     <script src="{{ asset('js/asetra-forms.js') }}?v={{ config('asetra.version') }}-forms1" defer></script>
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
@@ -95,43 +95,55 @@
             </div>
             <div class="dark-nav-content" id="asetra-nav-content">
                 <nav aria-label="Navigasi utama" class="dark-nav">
-                    <p class="dark-nav-title">Workspace</p>
-                    <a class="nav {{ $menu === 'dashboard' ? 'active' : '' }}"
-                        @if ($menu === 'dashboard') aria-current="page" @endif
-                        href="{{ route('dashboard') }}"><x-icon name="grid" /><span>Dashboard</span></a>
-                    <a class="nav {{ $menu === 'inventory' ? 'active' : '' }}"
-                        @if ($menu === 'inventory') aria-current="page" @endif
-                        href="{{ route('assets.index') }}"><x-icon name="box" /><span>Daftar Aset</span></a>
-                    <a class="nav {{ $menu === 'handover' ? 'active' : '' }}"
-                        @if ($menu === 'handover') aria-current="page" @endif
-                        href="{{ route('basts.index') }}"><x-icon name="external" /><span>Serah Terima</span></a>
-                    <a class="nav {{ $menu === 'returns' ? 'active' : '' }}"
-                        @if ($menu === 'returns') aria-current="page" @endif
-                        href="{{ route('basts.returns') }}"><x-icon name="arrow-left" /><span>Pengembalian</span></a>
-                    @if (App\Services\AssetLifecycle::canList($actor))
-                        <a class="nav {{ $menu === 'disposals' ? 'active' : '' }}"
-                            @if ($menu === 'disposals') aria-current="page" @endif
-                            href="{{ route('assets.disposals.index') }}"><x-icon name="history" /><span>Pemusnahan &amp; Penghapusan</span></a>
-                    @endif
+                    <div class="asetra-nav-group" data-nav-group="workspace">
+                        <button type="button" class="dark-nav-title asetra-nav-group-toggle" aria-expanded="true" aria-controls="asetra-nav-workspace"><span>Workspace</span><span class="asetra-nav-chevron" aria-hidden="true"></span></button>
+                        <div class="asetra-nav-group-items" id="asetra-nav-workspace">
+                            <a class="nav {{ $menu === 'dashboard' ? 'active' : '' }}"
+                                @if ($menu === 'dashboard') aria-current="page" @endif
+                                href="{{ route('dashboard') }}"><x-icon name="grid" /><span>Dashboard</span></a>
+                            <a class="nav {{ $menu === 'inventory' ? 'active' : '' }}"
+                                @if ($menu === 'inventory') aria-current="page" @endif
+                                href="{{ route('assets.index') }}"><x-icon name="box" /><span>Daftar Aset</span></a>
+                            <a class="nav {{ $menu === 'handover' ? 'active' : '' }}"
+                                @if ($menu === 'handover') aria-current="page" @endif
+                                href="{{ route('basts.index') }}"><x-icon name="external" /><span>Serah Terima</span></a>
+                            <a class="nav {{ $menu === 'returns' ? 'active' : '' }}"
+                                @if ($menu === 'returns') aria-current="page" @endif
+                                href="{{ route('basts.returns') }}"><x-icon name="arrow-left" /><span>Pengembalian</span></a>
+                            @if (App\Services\AssetLifecycle::canList($actor))
+                                <a class="nav {{ $menu === 'disposals' ? 'active' : '' }}"
+                                    @if ($menu === 'disposals') aria-current="page" @endif
+                                    href="{{ route('assets.disposals.index') }}"><x-icon name="history" /><span>Pemusnahan &amp; Penghapusan</span></a>
+                            @endif
+                        </div>
+                    </div>
                     @if ($actor->admin())
-                        <p class="dark-nav-title">Master data</p>
-                        <a class="nav {{ $menu === 'users' ? 'active' : '' }}"
-                            @if ($menu === 'users') aria-current="page" @endif
-                            href="{{ route('admin.users.index') }}"><x-icon name="users" /><span>Pengguna</span></a>
-                        <a class="nav {{ $menu === 'opds' ? 'active' : '' }}"
-                            @if ($menu === 'opds') aria-current="page" @endif
-                            href="{{ route('admin.opds.index') }}"><x-icon name="building" /><span>Unit Kerja</span></a>
-                        <a class="nav {{ $menu === 'categories' ? 'active' : '' }}"
-                            @if ($menu === 'categories') aria-current="page" @endif
-                            href="{{ route('admin.categories.index') }}"><x-icon name="grid" /><span>Kategori Aset</span></a>
-                        <a class="nav {{ $menu === 'audit' ? 'active' : '' }}"
-                            @if ($menu === 'audit') aria-current="page" @endif
-                            href="{{ route('admin') }}"><x-icon name="history" /><span>Audit log</span></a>
+                        <div class="asetra-nav-group" data-nav-group="master">
+                            <button type="button" class="dark-nav-title asetra-nav-group-toggle" aria-expanded="true" aria-controls="asetra-nav-master"><span>Master data</span><span class="asetra-nav-chevron" aria-hidden="true"></span></button>
+                            <div class="asetra-nav-group-items" id="asetra-nav-master">
+                                <a class="nav {{ $menu === 'users' ? 'active' : '' }}"
+                                    @if ($menu === 'users') aria-current="page" @endif
+                                    href="{{ route('admin.users.index') }}"><x-icon name="users" /><span>Pengguna</span></a>
+                                <a class="nav {{ $menu === 'opds' ? 'active' : '' }}"
+                                    @if ($menu === 'opds') aria-current="page" @endif
+                                    href="{{ route('admin.opds.index') }}"><x-icon name="building" /><span>Unit Kerja</span></a>
+                                <a class="nav {{ $menu === 'categories' ? 'active' : '' }}"
+                                    @if ($menu === 'categories') aria-current="page" @endif
+                                    href="{{ route('admin.categories.index') }}"><x-icon name="grid" /><span>Kategori Aset</span></a>
+                                <a class="nav {{ $menu === 'audit' ? 'active' : '' }}"
+                                    @if ($menu === 'audit') aria-current="page" @endif
+                                    href="{{ route('admin') }}"><x-icon name="history" /><span>Audit log</span></a>
+                            </div>
+                        </div>
                     @endif
-                    <p class="dark-nav-title">Akun</p>
-                    <a class="nav {{ $menu === 'profile' ? 'active' : '' }}"
-                        @if ($menu === 'profile') aria-current="page" @endif
-                        href="{{ route('profile') }}"><x-icon name="shield" /><span>Profil & kata sandi</span></a>
+                    <div class="asetra-nav-group" data-nav-group="account">
+                        <button type="button" class="dark-nav-title asetra-nav-group-toggle" aria-expanded="true" aria-controls="asetra-nav-account"><span>Akun</span><span class="asetra-nav-chevron" aria-hidden="true"></span></button>
+                        <div class="asetra-nav-group-items" id="asetra-nav-account">
+                            <a class="nav {{ $menu === 'profile' ? 'active' : '' }}"
+                                @if ($menu === 'profile') aria-current="page" @endif
+                                href="{{ route('profile') }}"><x-icon name="shield" /><span>Profil & kata sandi</span></a>
+                        </div>
+                    </div>
                 </nav>
                 <div class="asetra-sidebar-tools">
                     <button type="button" id="asetra-theme-toggle" class="asetra-sidebar-tool"
@@ -178,7 +190,7 @@
                     Unit Kerja</span><span>Pemerintah Kabupaten Subang · v{{ config('asetra.version') }}</span></footer>
         </div>
     </div>
-    <script src="{{ asset('js/asetra-dark.js') }}?v={{ config('asetra.version') }}" defer></script>
+    <script src="{{ asset('js/asetra-dark.js') }}?v={{ config('asetra.version') }}-groups1" defer></script>
 </body>
 
 </html>

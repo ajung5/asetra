@@ -142,6 +142,9 @@ class DarkUiTest extends TestCase
             ->assertSee('class="asset-stat-amount" data-kpi-fit', false)
             ->assertSee('data-kpi-fit-text>2.000</span>', false)
             ->assertSee('asset-kpi-fit.js')
+            ->assertSee('aria-controls="asetra-nav-workspace"', false)
+            ->assertSee('aria-controls="asetra-nav-account"', false)
+            ->assertDontSee('aria-controls="asetra-nav-master"', false)
             ->assertSee('asset-kpi-main', false)
             ->assertSee('title="Rp. 2.000"', false)
             ->assertSee('Komposisi aset aktif')->assertSee('aria-current="page"', false)
@@ -161,13 +164,14 @@ class DarkUiTest extends TestCase
         foreach ([$response, $list] as $i => $page) {
             $dom = new \DOMDocument();
             $this->assertTrue($dom->loadHTML('<?xml encoding="UTF-8">'.$page->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING));
-            $links = (new \DOMXPath($dom))->query('//nav[@aria-label="Navigasi utama"]/a[@aria-current="page"]');
+            $links = (new \DOMXPath($dom))->query('//nav[@aria-label="Navigasi utama"]//a[@aria-current="page"]');
             $this->assertSame(1, $links->length);
             $this->assertSame(route($i === 0 ? 'dashboard' : 'assets.index'), $links->item(0)->getAttribute('href'));
         }
         $this->get(route('assets.show', ['asset' => $available, 'modal' => 1]))->assertOk()->assertSee('asetra-dark.css');
         $this->get(route('assets.show', ['asset' => $foreign, 'modal' => 1]))->assertForbidden();
-        $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertViewHas('dashboard', fn ($data) => array_sum(array_column($data['months'], 'handover')) === 2);
+        $this->actingAs($admin)->get(route('dashboard'))->assertOk()
+            ->assertSee('aria-controls="asetra-nav-master"', false)->assertViewHas('dashboard', fn ($data) => array_sum(array_column($data['months'], 'handover')) === 2);
     }
 
     public function test_user_can_edit_own_name_without_modifying_access_or_recovery_identity(): void

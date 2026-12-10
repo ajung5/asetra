@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Stiker QR BMD · 25 × 25 mm</title>
-    <link rel="stylesheet" href="{{ asset('css/asset-labels.css') }}?v={{ config('asetra.version') }}-qrfit4-sn">
-    <script src="{{ asset('js/asset-labels.js') }}?v={{ config('asetra.version') }}-qrfit4-sn" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/asset-labels.css') }}?v={{ config('asetra.version') }}-qrfit5-dynamic">
+    <script src="{{ asset('js/asset-labels.js') }}?v={{ config('asetra.version') }}-qrfit5-dynamic" defer></script>
 </head>
 <body>
     <header class="label-toolbar">
@@ -15,7 +15,7 @@
         </div>
         <button type="button" id="label-print" disabled>Cetak / Simpan PDF</button>
         <p class="label-help">A4 · Skala 100% / Actual size · Nonaktifkan header/footer browser. Ukur hasil cetak dan uji scan sebelum mencetak banyak.</p>
-        <p class="label-help">Origin QR permanen: {{ App\Services\AssetTracking::baseUrl() }}</p>
+        <p class="label-help">SN menyesuaikan ruang (maksimal dua baris). Origin QR permanen: {{ App\Services\AssetTracking::baseUrl() }}</p>
         <p id="label-feedback" role="status" aria-live="polite">Memeriksa ruang teks dan gambar…</p>
         <noscript><p>Aktifkan JavaScript untuk validasi ukuran dan pencetakan.</p></noscript>
     </header>

@@ -37,6 +37,24 @@
         }
     }
 
+    for (const group of sidebar.querySelectorAll('[data-nav-group]')) {
+        const button = group.querySelector('.asetra-nav-group-toggle');
+        if (!button) continue;
+        const key = 'asetra.nav-group.' + user + '.' + group.dataset.navGroup;
+        const setExpanded = (expanded) => {
+            group.dataset.collapsed = String(!expanded);
+            button.setAttribute('aria-expanded', String(expanded));
+        };
+        const saved = getSaved(key);
+        const active = !!group.querySelector('a[aria-current="page"]');
+        setExpanded(active || (saved === null ? group.dataset.navGroup === 'workspace' : saved === 'open'));
+        button.addEventListener('click', () => {
+            const expanded = button.getAttribute('aria-expanded') !== 'true';
+            setExpanded(expanded);
+            save(key, expanded ? 'open' : 'closed');
+        });
+    }
+
     function applyTheme(theme, remember = false) {
         const next = theme === 'dark' ? 'dark' : 'light';
         html.dataset.asetraTheme = next;

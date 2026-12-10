@@ -279,6 +279,10 @@ body {
 .compact-sn {
     width: 100%;
 }
+.compact-sn[data-wrap='yes'] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
 .compact-qr {
     display: block;
     flex: 0 0 auto;
