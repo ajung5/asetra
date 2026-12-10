@@ -217,6 +217,11 @@ class BastPdfGeometryTest extends TestCase
         $html = view('basts.pdf', ['bast' => $handover])->render();
         $returnHtml = view('basts.pdf', ['bast' => $returned])->render();
         $this->assertStringContainsString('Dengan ketentuan sebagai berikut :', preg_replace('/[ \t\r\n\f]+/', ' ', $html));
+        $clauseOne = 'Barang Inventaris yang dipinjamkan tersebut merupakan Barang Milik Daerah Pemerintah Kabupaten Subang yang dipergunakan untuk menunjang pelaksanaan tugas, fungsi, dan kegiatan operasional kedinasan sesuai dengan peruntukannya.';
+        $normalizedHtml = preg_replace('/\s+/', ' ', $html);
+        $this->assertStringContainsString($clauseOne, $normalizedHtml);
+        $this->assertStringNotContainsString('hubungan komunikasi sandi antar perangkat daerah', $normalizedHtml);
+        $this->assertStringNotContainsString($clauseOne, preg_replace('/\s+/', ' ', $returnHtml));
         $this->assertStringContainsString('<strong>tidak diperbolehkan</strong>', $html);
         $this->assertStringContainsString('pemeliharaan kehilangan atas Barang Inventaris/BMD', preg_replace('/[ \t\r\n\f]+/', ' ', $html));
         $this->assertStringContainsString('Tuntutan Ganti Rugi (TGR)', preg_replace('/[ \t\r\n\f]+/', ' ', $html));

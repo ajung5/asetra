@@ -496,8 +496,8 @@
         <div class="loan-terms">
             <p class="loan-terms-heading" data-layout="loan-terms-heading">Dengan ketentuan sebagai berikut :</p>
             <p class="loan-clause" data-layout="loan-clause-1">1. Barang Inventaris yang dipinjamkan tersebut merupakan
-                Barang Milik Daerah Pemerintah Kabupaten Subang untuk dipergunakan sebagai operasional pelaksanaan pola
-                hubungan komunikasi sandi antar perangkat daerah.</p>
+                Barang Milik Daerah Pemerintah Kabupaten Subang yang dipergunakan untuk menunjang pelaksanaan tugas,
+                fungsi, dan kegiatan operasional kedinasan sesuai dengan peruntukannya.</p>
             <p class="loan-clause" data-layout="loan-clause-2">2. Sejak Berita Acara Serah Terima Peminjaman ini
                 ditandatangani, segala bentuk pengamanan, pengurusan dan pemeliharaan kehilangan atas Barang
                 Inventaris/BMD yang menjadi objek peminjaman tersebut diatas sepenuhnya menjadi tanggung jawab Peminjam.
