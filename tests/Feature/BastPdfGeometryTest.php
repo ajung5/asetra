@@ -135,8 +135,12 @@ class BastPdfGeometryTest extends TestCase
             $this->assertSame(5, substr_count($html, 'class="accessory-box"'));
             $this->assertSame(1, substr_count($html, '<table class="accessory-columns">'));
             $this->assertStringContainsString('Kabel 1,5 m', $html);
-            $this->assertStringContainsString('text-indent: 12.7mm;', $html);
-            $this->assertStringContainsString('p { margin: 0 0 6pt; text-indent: 12.7mm; text-align: justify; line-height: 15.65pt;', preg_replace('/[ \t\r\n\f]+/', ' ', $html));
+            $this->assertStringContainsString('text-indent: 0;', $html);
+            $this->assertStringContainsString('p { margin: 0 0 6pt; text-indent: 0; text-align: justify; line-height: 15.65pt;', preg_replace('/[ \t\r\n\f]+/', ' ', $html));
+            $normalized = preg_replace('/\s+/', ' ', $html);
+            $this->assertStringContainsString('.loan-clause { margin-left: 12.7mm; padding-left: 6mm; text-indent: -6mm;', $normalized);
+            $this->assertStringContainsString('.loan-subclause { margin-left: 18.7mm; padding-left: 6mm; text-indent: -6mm;', $normalized);
+            $this->assertStringContainsString('.goods { margin-left: 12.7mm; width: 147.3mm;', $normalized);
             $this->assertStringContainsString('.identity { margin-bottom: 18pt;', preg_replace('/[ \t\r\n\f]+/', ' ', $html));
             $this->assertStringNotContainsString('Persetujuan akun bukan', $html);
             $this->assertStringContainsString('Dokumen '.$bast->uuid, $html);

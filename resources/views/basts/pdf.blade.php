@@ -160,7 +160,7 @@
            effective leading (1.5 x 12pt), without reducing the font size. */
         p {
             margin: 0 0 6pt;
-            text-indent: 12.7mm;
+            text-indent: 0;
             text-align: justify;
             line-height: 15.65pt;
         }

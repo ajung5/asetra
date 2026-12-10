@@ -1,0 +1,41 @@
+# Changelog
+
+Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
+
+## [1.15.0] - 2026-12-10
+
+### Added
+- Ekspor CSV master data pengguna dan Unit Kerja.
+- Dropdown Unit Kerja dengan pencarian nama atau ID pada formulir dan filter yang mendukung pemilihan Unit Kerja.
+- Kolom Serial Number pada daftar inventaris dengan pengurutan.
+
+### Changed
+- Visibilitas kategori inventaris mengikuti ruang lingkup akses masing-masing pengguna.
+- Detail aset menggunakan modal berbasis fragmen HTML, bukan iframe; halaman detail penuh tetap tersedia.
+- PDF BAST menggunakan jarak setelah paragraf 6 pt, target spasi 1,5 dengan kompensasi metrik Dompdf, dan jarak 18 pt setelah blok identitas penyerah/penerima.
+- Narasi BAST rata kiri pada awal paragraf, tanpa indentasi baris pertama; penjajaran justify, indentasi poin dan rincian barang, kop, serta ruang tanda tangan dipertahankan.
+- Ketentuan BAST Penyerahan poin 1 berlaku universal untuk inventaris kedinasan sesuai peruntukannya.
+- Versi aplikasi dan dokumentasi diperbarui menjadi 1.15.0.
+
+### Fixed
+- Penanganan pemuatan detail aset dengan timeout dan fallback halaman penuh.
+- Layout pencarian dan filter pada inventaris, dashboard, dan pemusnahan agar menyesuaikan ruang konten.
+
+### Compatibility
+- Tidak ada migration atau dependency baru dibanding v1.14.0.
+- PDF unggahan dan arsip bertanda tangan yang telah tersimpan tidak ditulis ulang.
+- Pengujian geometri BAST tetap menargetkan dua halaman A4 untuk penyerahan dan satu halaman A4 untuk pengembalian pada data normal.
+
+## [1.14.0] - 2026-12-10
+
+### Added
+- Command read-only `asetra:document-storage` untuk memantau ukuran payload dan integritas penyimpanan dokumen.
+- Snapshot identitas pelaku dan pemulih pada arsip penghapusan BAST/BAP.
+
+### Changed
+- Normalisasi kategori aset dengan foreign key `assets.category_id`; label kategori tetap tersedia untuk kompatibilitas.
+- Format arsip schema 2 dengan kompatibilitas pemulihan schema 1.
+
+### Compatibility
+- Upgrade dari v1.13.2 memerlukan dua migration additive. Lihat README untuk prosedur backup dan upgrade.
+- Riwayat versi sebelumnya tetap tercatat di README.

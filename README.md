@@ -1,8 +1,33 @@
-# Asetra v1.14.0
+# Asetra v1.15.0
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 **Workflow saat ini:** Persetujuan aplikasi untuk seluruh transaksi pending hanya dilakukan oleh pengelola aktif Unit Kerja pemilik aset. Pemegang aset dan penanggung jawab tetap menjadi pihak dokumen; riwayat transaksi selesai memakai skema persetujuan asal. Persetujuan aplikasi bukan TTE.
+
+## Pembaruan v1.15.0 — inventaris, kemudahan penggunaan, dan dokumen
+
+- Master data pengguna dan Unit Kerja mendukung ekspor CSV sesuai hak akses.
+- Pilihan Unit Kerja menggunakan dropdown yang dapat dicari; filter Unit Kerja pada inventaris, dashboard, dan usulan pemusnahan juga menggunakan pencarian.
+- Daftar inventaris menampilkan Serial Number dan mendukung pengurutan kolom tersebut.
+- Detail aset dimuat dalam modal menggunakan fragmen HTML dengan penanganan kegagalan dan timeout serta pilihan membuka halaman detail langsung; otorisasi tetap berlaku.
+- Layout filter inventaris, dashboard, dan pemusnahan menyesuaikan lebar area konten agar kolom pencarian dan filter tidak bertumpuk.
+- Visibilitas kategori inventaris disesuaikan dengan ruang lingkup akses pengguna.
+- PDF BAST: spasi antarbaris narasi ditargetkan 1,5 (kompensasi metrik Dompdf), jarak setelah paragraf 6 pt, satu baris kosong setelah blok identitas penyerah/penerima, narasi tanpa indentasi baris pertama, serta indentasi daftar bernomor dan rincian barang tetap dipertahankan.
+- Ketentuan peminjaman poin 1 bersifat umum untuk semua kategori barang inventaris dan kegiatan kedinasan sesuai peruntukannya.
+- PDF BAST yang dihasilkan dari template mengikuti format baru; file PDF unggahan dan arsip bertanda tangan yang telah tersimpan tidak ditulis ulang.
+
+### Upgrade dari v1.14.0
+
+Tidak ada migration atau dependency baru pada rilis ini. Pastikan database sudah memenuhi migration v1.14.0. Setelah memperbarui source, uji dahulu pada staging:
+
+```bash
+php artisan optimize:clear
+php artisan test
+```
+
+Setelah pengujian berhasil dan deployment selesai, jalankan `php artisan optimize` pada production. Jangan menjalankan reset atau seeding database production untuk pembaruan ini.
+
+Riwayat perubahan: [CHANGELOG.md](CHANGELOG.md).
 
 ## Pembaruan v1.14.0 — integritas skema dan arsip
 
