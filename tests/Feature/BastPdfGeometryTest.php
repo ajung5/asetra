@@ -79,6 +79,11 @@ class BastPdfGeometryTest extends TestCase
         foreach (['sender-name', 'sender-nip', 'sender-position', 'recipient-name', 'recipient-nip', 'recipient-position'] as $id) {
             $this->assertEqualsWithDelta(59.5 * $mm, $one($id)['x'], 3 * $mm, $id);
         }
+        foreach (['sender', 'recipient'] as $party) {
+            $last = $one($party.'-row-position');
+            $next = $one('after-'.$party);
+            $this->assertGreaterThanOrEqual(17.0, $next['y'] - ($last['y'] + $last['h']), 'Blank line after '.$party);
+        }
         for ($i = 1; $i <= 10; $i++) {
             $this->assertEqualsWithDelta(86.2 * $mm, $one('goods-'.$i)['x'], 3 * $mm, 'Goods value column '.$i);
             $this->assertEqualsWithDelta(37.7 * $mm, $one('goods-label-'.$i)['x'], 2 * $mm, 'Goods label indent '.$i);
@@ -131,7 +136,8 @@ class BastPdfGeometryTest extends TestCase
             $this->assertSame(1, substr_count($html, '<table class="accessory-columns">'));
             $this->assertStringContainsString('Kabel 1,5 m', $html);
             $this->assertStringContainsString('text-indent: 12.7mm;', $html);
-            $this->assertStringContainsString('p { margin: 0 0 1.5pt;', preg_replace('/[ \t\r\n\f]+/', ' ', $html));
+            $this->assertStringContainsString('p { margin: 0 0 6pt; text-indent: 12.7mm; text-align: justify; line-height: 15.65pt;', preg_replace('/[ \t\r\n\f]+/', ' ', $html));
+            $this->assertStringContainsString('.identity { margin-bottom: 18pt;', preg_replace('/[ \t\r\n\f]+/', ' ', $html));
             $this->assertStringNotContainsString('Persetujuan akun bukan', $html);
             $this->assertStringContainsString('Dokumen '.$bast->uuid, $html);
             $this->assertSame($text, $bast->snapshot['asset']['accessories']);

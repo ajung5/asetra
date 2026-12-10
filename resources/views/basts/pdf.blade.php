@@ -155,11 +155,14 @@
             page-break-after: avoid;
         }
 
+        /* Dompdf's native font metrics scale the CSS line-height by about 1.15
+           (18pt CSS rendered as 20.7pt in QA). Compensate to target 18pt
+           effective leading (1.5 x 12pt), without reducing the font size. */
         p {
-            margin: 0 0 1.5pt;
+            margin: 0 0 6pt;
             text-indent: 12.7mm;
             text-align: justify;
-            line-height: 12.96pt;
+            line-height: 15.65pt;
         }
 
         /* No table sizing or hidden guide rows for the sixteen data rows.
@@ -171,6 +174,11 @@
             margin: 0 0 .8mm;
             font-size: 12pt;
             line-height: 12.96pt;
+        }
+
+        /* One blank paragraph line after each party's compact identity block. */
+        .identity {
+            margin-bottom: 18pt;
         }
 
         .field-row {
@@ -428,7 +436,7 @@
             </div>
         @endforeach
     </div>
-    <p>{{ $return ? 'Menyerahkan pengembalian' : 'Menyerahkan' }} barang inventaris milik Pemerintah Daerah Kabupaten
+    <p data-layout="after-sender">{{ $return ? 'Menyerahkan pengembalian' : 'Menyerahkan' }} barang inventaris milik Pemerintah Daerah Kabupaten
         Subang pada {{ $s['opd']['name'] }}, kepada:</p>
     <div class="identity">
         @foreach (['name' => 'Nama', 'nip' => 'NIP', 'position' => 'Jabatan'] as $key => $label)
@@ -440,7 +448,7 @@
             </div>
         @endforeach
     </div>
-    <p>
+    <p data-layout="after-recipient">
         Dengan identitas barang sebagai berikut:</p>
     <div class="goods">
         @foreach (['Kode Barang' => $a['code'], 'ID Barang' => $a['inventory_id'], 'Nama Barang' => $a['name'], 'Merek/Type' => $a['brand'] . ' / ' . ($a['model'] ?? ''), 'IMEI' => $a['imei'] ?? '-', 'Serial Number' => $a['serial'] ?? '-', 'Tahun Perolehan' => substr($a['acquired_at'], 0, 4), 'Jumlah' => '1 ' . $a['unit'], 'Kelengkapan' => $a['accessories'] ?? '-', 'Kondisi' => $a['condition']] as $label => $value)
