@@ -243,31 +243,35 @@ class InventoryTest extends TestCase
             'opd_id' => Opd::create(['name' => 'OPD Filter Lain', 'address' => 'Alamat'])->id])->save();
 
         $this->actingAs($manager)->get(route('assets.index', ['q' => '1234567890123', 'lifecycle' => 'all']))
-            ->assertOk()->assertViewHas('assets', fn ($rows) => $rows->total() === 1 && $rows->first()->id === $asset->id)
+            ->assertOk()->assertViewHas('assets', fn ($rows) => $rows->total() === 1 && $rows->first()->id === $asset->id);
+        $this->get(route('dashboard', ['q' => '1234567890123', 'lifecycle' => 'all']))->assertOk()
             ->assertViewHas('dashboard', fn ($d) => $d['total'] === 1 && (float) $d['value'] === 5000000.0
                 && $d['available'] === 1 && $d['used'] === 0 && $d['inactive'] === 0);
         $this->get(route('assets.index', ['category' => 'Komunikasi', 'lifecycle' => 'all']))
-            ->assertOk()->assertViewHas('assets', fn ($rows) => $rows->total() === 3)
+            ->assertOk()->assertViewHas('assets', fn ($rows) => $rows->total() === 3);
+        $this->get(route('dashboard', ['category' => 'Komunikasi', 'lifecycle' => 'all']))->assertOk()
             ->assertViewHas('dashboard', fn ($d) => $d['total'] === 2 && (float) $d['value'] === 7000000.0
                 && $d['available'] === 1 && $d['used'] === 1 && $d['inactive'] === 1);
-        $this->get(route('assets.index', ['category' => 'Komunikasi', 'lifecycle' => 'all', 'status' => 'used']))
+        $this->get(route('dashboard', ['category' => 'Komunikasi', 'lifecycle' => 'all', 'status' => 'used']))
             ->assertOk()->assertViewHas('dashboard', fn ($d) => $d['total'] === 1 && $d['used'] === 1
                 && $d['available'] === 0 && $d['inactive'] === 0 && (float) $d['value'] === 2000000.0);
-        $this->get(route('assets.index', ['category' => 'Komunikasi', 'lifecycle' => 'archived']))
+        $this->get(route('dashboard', ['category' => 'Komunikasi', 'lifecycle' => 'archived']))
             ->assertOk()->assertViewHas('dashboard', fn ($d) => $d['total'] === 0 && $d['inactive'] === 1
                 && (float) $d['value'] === 0.0);
         // Reset links to the unfiltered inventory; both lifecycle groups are visible.
         $this->get(route('assets.index'))->assertOk()
             ->assertSee('value="all" selected', false)
-            ->assertViewHas('assets', fn ($rows) => $rows->total() === 4)
+            ->assertViewHas('assets', fn ($rows) => $rows->total() === 4);
+        $this->get(route('dashboard'))->assertOk()->assertSee('value="all" selected', false)
             ->assertViewHas('dashboard', fn ($d) => $d['total'] === 3 && $d['inactive'] === 1
                 && $d['available'] === 2 && $d['used'] === 1 && (float) $d['value'] === 10000000.0);
         $this->get(route('assets.index', ['category' => 'Komunikasi']))
-            ->assertOk()->assertViewHas('assets', fn ($rows) => $rows->total() === 3)
+            ->assertOk()->assertViewHas('assets', fn ($rows) => $rows->total() === 3);
+        $this->get(route('dashboard', ['category' => 'Komunikasi']))->assertOk()
             ->assertViewHas('dashboard', fn ($d) => $d['total'] === 2 && $d['inactive'] === 1);
-        $this->get(route('assets.index', ['category' => 'Komunikasi', 'lifecycle' => 'active']))
+        $this->get(route('dashboard', ['category' => 'Komunikasi', 'lifecycle' => 'active']))
             ->assertOk()->assertViewHas('dashboard', fn ($d) => $d['total'] === 2 && $d['inactive'] === 0);
-        $this->get(route('assets.index', ['q' => 'missing-asset-filter', 'lifecycle' => 'all']))
+        $this->get(route('dashboard', ['q' => 'missing-asset-filter', 'lifecycle' => 'all']))
             ->assertOk()->assertViewHas('dashboard', fn ($d) => $d['total'] === 0 && $d['inactive'] === 0
                 && $d['available'] === 0 && $d['used'] === 0 && (float) $d['value'] === 0.0);
         for ($i = 1; $i <= 10; $i++) {
@@ -276,7 +280,8 @@ class InventoryTest extends TestCase
                 'serial' => 'FILTER-SN-PAGE-'.$i, 'imei' => null])->save();
         }
         $this->get(route('assets.index', ['category' => 'Komunikasi', 'per_page' => 10, 'page' => 2]))
-            ->assertOk()->assertViewHas('assets', fn ($rows) => $rows->total() === 13 && $rows->count() === 3)
+            ->assertOk()->assertViewHas('assets', fn ($rows) => $rows->total() === 13 && $rows->count() === 3);
+        $this->get(route('dashboard', ['category' => 'Komunikasi', 'per_page' => 10, 'page' => 2]))->assertOk()
             ->assertViewHas('dashboard', fn ($d) => $d['total'] === 12 && $d['available'] === 11
                 && $d['used'] === 1 && $d['inactive'] === 1 && (float) $d['value'] === 57000000.0);
     }
@@ -289,9 +294,9 @@ class InventoryTest extends TestCase
             'occurred_at' => now()->toDateString()]);
         $workflow->approve($manager, $bast);
 
-        $this->actingAs($manager)->get(route('assets.index', ['category' => 'Komunikasi', 'lifecycle' => 'all']))
+        $this->actingAs($manager)->get(route('dashboard', ['category' => 'Komunikasi', 'lifecycle' => 'all']))
             ->assertOk()->assertViewHas('dashboard', fn ($d) => array_sum(array_column($d['months'], 'handover')) === 1);
-        $this->get(route('assets.index', ['category' => 'Jaringan', 'lifecycle' => 'all']))
+        $this->get(route('dashboard', ['category' => 'Jaringan', 'lifecycle' => 'all']))
             ->assertOk()->assertViewHas('dashboard', fn ($d) => array_sum(array_column($d['months'], 'handover')) === 0);
     }
 

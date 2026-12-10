@@ -1,4 +1,4 @@
-<p class="text-slate-400 mb-3" aria-live="polite">Ringkasan mengikuti filter inventaris · {{ number_format($assets->total(), 0, ',', '.') }} aset cocok. Pilih Semua lifecycle untuk melihat aset aktif dan nonaktif sekaligus.</p>
+<p class="text-slate-400 mb-3" aria-live="polite">Ringkasan mengikuti filter inventaris · {{ number_format($total + $inactiveTotal, 0, ',', '.') }} aset cocok. Pilih Semua lifecycle untuk melihat aset aktif dan nonaktif sekaligus.</p>
 @php
     $formattedActiveValue = number_format($value, 0, ',', '.');
     $assetStats = [

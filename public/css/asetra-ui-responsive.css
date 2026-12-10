@@ -2,7 +2,7 @@
 html[data-asetra-theme='light'] body.asetra-dark {
     color-scheme: light;
     --dark-bg: #eae2d6;
-    --dark-sidebar: #8b9a6e;
+    --dark-sidebar: #7a8a60;
     --dark-panel: #f7f2eb;
     --dark-border: #d1c9ba;
     --dark-text: #293126;
@@ -63,20 +63,21 @@ html[data-asetra-theme='light'] .asetra-dark :is(.dark-header, .dark-footer) {
     background: var(--dark-panel);
 }
 html[data-asetra-theme='light'] .asetra-dark .dark-sidebar {
-    border-color: #74835b;
-    --dark-text: #252c22;
-    --dark-muted: #252c22;
-    --dark-border: #74835b;
+    border-color: #66764e;
+    --dark-text: #131b10;
+    --dark-muted: #131b10;
+    --dark-border: #66764e;
+    --dark-accent: #435237;
 }
 html[data-asetra-theme='light'] .asetra-dark .dark-nav-title {
-    color: #252c22;
+    color: #131b10;
 }
 html[data-asetra-theme='light'] .asetra-dark .nav {
-    color: #252c22;
+    color: #131b10;
 }
 html[data-asetra-theme='light'] .asetra-dark .nav:hover {
-    color: #252c22;
-    background: #a8b393;
+    color: #131b10;
+    background: #96a37e;
 }
 html[data-asetra-theme='light'] .asetra-dark .nav.active {
     color: #f7f2eb;
@@ -84,8 +85,16 @@ html[data-asetra-theme='light'] .asetra-dark .nav.active {
     box-shadow: inset 3px 0 #dce4d3;
 }
 html[data-asetra-theme='light'] .asetra-dark .dark-workspace {
-    background: #a8b393;
-    border-color: #74835b;
+    background: #96a37e;
+    border-color: #66764e;
+}
+html[data-asetra-theme='light'] .asetra-dark .dark-sidebar .dark-workspace .btn {
+    background: #536442;
+    border-color: #536442;
+    color: #f7f2eb;
+}
+html[data-asetra-theme='light'] .asetra-dark .dark-sidebar .dark-workspace .btn:hover {
+    background: #435237;
 }
 html[data-asetra-theme='light'] .asetra-dark :is(.dark-crumb strong, .dark-profile-text strong) {
     color: var(--dark-text);

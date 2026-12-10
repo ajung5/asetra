@@ -8,7 +8,7 @@
     <script src="{{ asset('js/asetra-theme-init.js') }}?v={{ config('asetra.version') }}"></script>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ config('asetra.version') }}">
     <link rel="stylesheet" href="{{ asset('css/asetra-dark.css') }}?v={{ config('asetra.version') }}-asset-kpi3">
-    <link rel="stylesheet" href="{{ asset('css/asetra-ui-responsive.css') }}?v={{ config('asetra.version') }}-workspace3-olive1">
+    <link rel="stylesheet" href="{{ asset('css/asetra-ui-responsive.css') }}?v={{ config('asetra.version') }}-workspace3-olive2">
     <link rel="stylesheet" href="{{ asset('css/asetra-forms.css') }}?v={{ config('asetra.version') }}-forms1">
     <script src="{{ asset('js/asetra-forms.js') }}?v={{ config('asetra.version') }}-forms1" defer></script>
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
@@ -44,6 +44,9 @@
     ) {
         $menu = 'opds';
     }
+    if (request()->routeIs('dashboard')) {
+        $menu = 'dashboard';
+    }
     if (request()->routeIs('assets.disposals.*', 'assets.lifecycle', 'assets.lifecycle.*')) {
         $menu = 'disposals';
     }
@@ -57,7 +60,8 @@
         $menu = 'profile';
     }
     $menuLabels = [
-        'inventory' => 'Inventaris & Dashboard',
+        'dashboard' => 'Dashboard',
+        'inventory' => 'Daftar Aset',
         'handover' => 'Serah Terima',
         'returns' => 'Pengembalian',
         'disposals' => 'Pemusnahan & Penghapusan',
@@ -78,7 +82,7 @@
     <div class="dark-shell">
         <aside class="dark-sidebar" id="asetra-sidebar">
             <div class="dark-brand-row">
-                <a href="{{ route('assets.index') }}" class="brand dark-brand"><span class="brand-mark"><x-icon
+                <a href="{{ route('dashboard') }}" class="brand dark-brand"><span class="brand-mark"><x-icon
                             name="box" /></span><span><strong>asetra.</strong><small>MANAJEMEN ASET
                             UNIT KERJA</small></span></a>
                 <button type="button" id="asetra-sidebar-collapse" class="asetra-collapse-toggle"
@@ -92,10 +96,12 @@
             <div class="dark-nav-content" id="asetra-nav-content">
                 <nav aria-label="Navigasi utama" class="dark-nav">
                     <p class="dark-nav-title">Workspace</p>
+                    <a class="nav {{ $menu === 'dashboard' ? 'active' : '' }}"
+                        @if ($menu === 'dashboard') aria-current="page" @endif
+                        href="{{ route('dashboard') }}"><x-icon name="grid" /><span>Dashboard</span></a>
                     <a class="nav {{ $menu === 'inventory' ? 'active' : '' }}"
                         @if ($menu === 'inventory') aria-current="page" @endif
-                        href="{{ route('assets.index') }}"><x-icon name="grid" /><span>Inventaris &
-                            Dashboard</span></a>
+                        href="{{ route('assets.index') }}"><x-icon name="box" /><span>Daftar Aset</span></a>
                     <a class="nav {{ $menu === 'handover' ? 'active' : '' }}"
                         @if ($menu === 'handover') aria-current="page" @endif
                         href="{{ route('basts.index') }}"><x-icon name="external" /><span>Serah Terima</span></a>

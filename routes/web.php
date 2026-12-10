@@ -29,7 +29,7 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::get('/imports/{kind}', [ImportController::class, 'form'])->whereIn('kind', ['assets', 'users', 'opds'])->name('imports.form');
     Route::get('/imports/{kind}/template', [ImportController::class, 'template'])->whereIn('kind', ['assets', 'users', 'opds'])->name('imports.template');
     Route::post('/imports/{kind}', [ImportController::class, 'store'])->whereIn('kind', ['assets', 'users', 'opds'])->middleware('throttle:10,1')->name('imports.store');
-    Route::get('/', [AssetController::class, 'index'])->name('dashboard');
+    Route::get('/', [AssetController::class, 'dashboard'])->name('dashboard');
     Route::get('/assets', [AssetController::class, 'index'])->name('assets.index');
     Route::get('/assets/create', [AssetController::class, 'create'])->name('assets.create');
     Route::post('/assets', [AssetController::class, 'save'])->name('assets.store');

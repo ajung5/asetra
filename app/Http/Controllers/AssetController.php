@@ -106,19 +106,24 @@ class AssetController extends Controller {
         return $q->orderBy('id');
     }
 
+    public function dashboard(Request $r) {
+        $dashboard = InventoryDashboard::metrics($r->user(), $this->query($r));
+        return view('assets.overview', [
+            'dashboard' => $dashboard,
+            'categories' => $this->categories($r),
+            'total' => $dashboard['total'],
+            'inactiveTotal' => $dashboard['inactive'],
+            'value' => $dashboard['value'],
+        ]);
+    }
+
     public function index(Request $r) {
         $per = in_array($r->integer('per_page'), [10, 25, 50, 100]) ? $r->integer('per_page') : 10;
 
-        $query = $this->query($r);
-        $dashboard = InventoryDashboard::metrics($r->user(), $query);
         return view('assets.index', [
-            'dashboard' => $dashboard,
             'categories' => $this->categories($r),
-            'assets' => $query->paginate($per)->withQueryString(),
+            'assets' => $this->query($r)->paginate($per)->withQueryString(),
             'fields' => ['inventory_id', 'name', 'opd_id', 'holder_id', 'condition'],
-            'total' => $dashboard['total'],
-            'inactiveTotal' => $dashboard['inactive'],
-            'value' => $dashboard['value']
         ]);
     }
 

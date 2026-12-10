@@ -26,6 +26,8 @@ class DarkUiTest extends TestCase
             'basts.index',
             'basts.report',
             'assets.dashboard',
+            'assets.overview',
+            'assets.filters',
             'assets.detail',
             'assets.form',
             'basts.show',
@@ -131,7 +133,9 @@ class DarkUiTest extends TestCase
     public function test_dashboard_uses_scoped_real_data_and_dark_modal(): void
     {
         extract($this->fixture());
-        $response = $this->actingAs($manager)->get(route('assets.index'))->assertOk()
+        $this->get(route('dashboard'))->assertRedirect(route('login'));
+        $this->get(route('assets.index'))->assertRedirect(route('login'));
+        $response = $this->actingAs($manager)->get(route('dashboard'))->assertOk()
             ->assertSee('asetra-dark.css')->assertSee('data-dashboard-chart', false)
             ->assertSee('class="dark-stats asset-dashboard-stats"', false)
             ->assertSee('class="asset-stat-currency">Rp.</span>', false)
@@ -141,16 +145,29 @@ class DarkUiTest extends TestCase
             ->assertSee('asset-kpi-main', false)
             ->assertSee('title="Rp. 2.000"', false)
             ->assertSee('Komposisi aset aktif')->assertSee('aria-current="page"', false)
-            ->assertDontSee('DUI-B1');
+            ->assertDontSee('DUI-B1')->assertDontSee('asset-label-form', false);
         $response->assertViewHas('total', 2)->assertViewHas('inactiveTotal', 1)
             ->assertViewHas('dashboard', function ($data) {
                 return $data['available'] === 1 && $data['used'] === 1 && count($data['months']) === 12
                     && array_sum(array_column($data['months'], 'handover')) === 1
                     && array_sum(array_column($data['months'], 'return')) === 1;
             });
+        $list = $this->get(route('assets.index'))->assertOk()
+            ->assertSee('asset-label-form', false)->assertSee('DUI-A1')
+            ->assertDontSee('DUI-B1')->assertDontSee('data-dashboard-chart', false)
+            ->assertDontSee('asset-dashboard-stats', false);
+        $response->assertViewIs('assets.overview');
+        $list->assertViewIs('assets.index');
+        foreach ([$response, $list] as $i => $page) {
+            $dom = new \DOMDocument();
+            $this->assertTrue($dom->loadHTML('<?xml encoding="UTF-8">'.$page->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING));
+            $links = (new \DOMXPath($dom))->query('//nav[@aria-label="Navigasi utama"]/a[@aria-current="page"]');
+            $this->assertSame(1, $links->length);
+            $this->assertSame(route($i === 0 ? 'dashboard' : 'assets.index'), $links->item(0)->getAttribute('href'));
+        }
         $this->get(route('assets.show', ['asset' => $available, 'modal' => 1]))->assertOk()->assertSee('asetra-dark.css');
         $this->get(route('assets.show', ['asset' => $foreign, 'modal' => 1]))->assertForbidden();
-        $this->actingAs($admin)->get(route('assets.index'))->assertOk()->assertViewHas('dashboard', fn ($data) => array_sum(array_column($data['months'], 'handover')) === 2);
+        $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertViewHas('dashboard', fn ($data) => array_sum(array_column($data['months'], 'handover')) === 2);
     }
 
     public function test_user_can_edit_own_name_without_modifying_access_or_recovery_identity(): void
