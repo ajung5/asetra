@@ -62,10 +62,29 @@ class AdminController extends Controller {
             });
         }
         $column = $opts['sort'] === 'opd' ? 'opds.name' : 'users.' . $opts['sort'];
-        $records = $query
-            ->orderBy($column, $opts['dir'])
-            ->orderBy('users.id')
-            ->paginate($opts['perPage'])
+        $query->orderBy($column, $opts['dir'])->orderBy('users.id');
+        if ($r->routeIs('admin.users.export')) {
+            return $this->csvDownload('pengguna.csv', [
+                'id', 'nama', 'email', 'nip', 'jabatan', 'fungsi', 'role', 'aktif',
+                'opd_id', 'unit_kerja_utama', 'opd_id_tambahan', 'unit_kerja_tambahan', 'penugasan_tambahan'
+            ], $query->lazy(200)->map(function (User $person) {
+                $assignments = $person->additionalAssignments->sortBy('opd_id')->values()->map(fn($assignment) => [
+                    'opd_id' => $assignment->opd_id,
+                    'unit_kerja' => $assignment->opd?->name,
+                    'jabatan' => $assignment->position,
+                    'fungsi' => $assignment->functions ?? [],
+                ]);
+                return [
+                    $person->id, $person->name, $person->email, $person->nip, $person->position,
+                    implode(', ', $person->functions ?? []), $person->role, (int) $person->active,
+                    $person->opd_id, $person->opd?->name,
+                    $assignments->pluck('opd_id')->implode(', '),
+                    $assignments->pluck('unit_kerja')->implode(' | '),
+                    $assignments->toJson(JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                ];
+            }));
+        }
+        $records = $query->paginate($opts['perPage'])
             ->appends([
                 'sort' => $opts['sort'],
                 'dir' => $opts['dir'],
@@ -101,12 +120,23 @@ class AdminController extends Controller {
         if ($opts['sort'] === 'coordinates') {
             $opts['sort'] = 'name';
         }
-        $records = ($opts['sort'] === 'users_count'
-            ? $query->orderByRaw('users_count + additional_users_count ' . $opts['dir'])
-            : $query->orderBy($opts['sort'], $opts['dir'])
-        )
-            ->orderBy('id')
-            ->paginate($opts['perPage'])
+        if ($opts['sort'] === 'users_count') {
+            $query->orderByRaw('users_count + additional_users_count ' . $opts['dir']);
+        } else {
+            $query->orderBy($opts['sort'], $opts['dir']);
+        }
+        $query->orderBy('id');
+        if ($r->routeIs('admin.opds.export')) {
+            return $this->csvDownload('unit-kerja.csv', [
+                'opd_id', 'nama_opd', 'alamat', 'telepon', 'latitude', 'longitude', 'jumlah_pengguna', 'jumlah_aset'
+            ], $query->lazy(200)->map(fn(Opd $opd) => [
+                $opd->id, $opd->name, $opd->address, $opd->phone,
+                $opd->latitude === null ? null : (float) $opd->latitude,
+                $opd->longitude === null ? null : (float) $opd->longitude,
+                $opd->users_count + $opd->additional_users_count, $opd->assets_count,
+            ]));
+        }
+        $records = $query->paginate($opts['perPage'])
             ->appends([
                 'sort' => $opts['sort'],
                 'dir' => $opts['dir'],
@@ -115,6 +145,30 @@ class AdminController extends Controller {
             ]);
 
         return view('admin.opds', [...$opts, 'fields' => $fields, 'records' => $records]);
+    }
+
+    private function csvDownload(string $filename, array $headers, iterable $rows) {
+        return response()->streamDownload(function () use ($headers, $rows) {
+            $file = fopen('php://output', 'w');
+            fwrite($file, "\xEF\xBB\xBF");
+            fputcsv($file, $headers, ';', '"', '');
+            foreach ($rows as $row) {
+                $safe = array_map(static function ($value) {
+                    if (is_int($value) || is_float($value)) {
+                        return $value;
+                    }
+                    $text = (string) $value;
+                    // Neutralize spreadsheet formula injection, including leading whitespace.
+                    return preg_match('/^(?:[\x00-\x20]*[=+\-@]|[\t\r\n])/u', $text) ? "'" . $text : $text;
+                }, $row);
+                fputcsv($file, $safe, ';', '"', '');
+            }
+            fclose($file);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff'
+        ]);
     }
 
     public function createUser(Request $r) {

@@ -7,6 +7,7 @@
         </div>
         <div class="flex flex-wrap gap-2 items-center">
             <a class="btn" href="{{ route('imports.form', 'opds') }}"><x-icon name="download" />Impor Excel</a>
+            <a class="btn" href="{{ route('admin.opds.export', ['q' => $q, 'sort' => $sort, 'dir' => $dir]) }}"><x-icon name="download" />Ekspor CSV</a>
             <a class="btn primary" href="{{ route('admin.opds.create') }}"><x-icon name="plus" />Tambah Unit Kerja</a>
         </div>
     </div>

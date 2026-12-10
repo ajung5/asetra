@@ -21,4 +21,5 @@
                 Unit Kerja</a></div>
     @else<section class="panel">@include('admin.user-form')</section>
     @endif
+    <script src="{{ asset('js/admin-opd-search.js') }}?v={{ config('asetra.version') }}-opd1" defer></script>
 @endsection

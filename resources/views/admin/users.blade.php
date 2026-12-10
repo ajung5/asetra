@@ -7,6 +7,7 @@
         </div>
         <div class="flex flex-wrap gap-2 items-center">
             <a class="btn" href="{{ route('imports.form', 'users') }}"><x-icon name="download" />Impor Excel</a>
+            <a class="btn" href="{{ route('admin.users.export', ['q' => $q, 'sort' => $sort, 'dir' => $dir]) }}"><x-icon name="download" />Ekspor CSV</a>
             <a class="btn primary" href="{{ route('admin.users.create') }}"><x-icon name="plus" />Tambah pengguna</a>
         </div>
     </div>

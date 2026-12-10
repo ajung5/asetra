@@ -67,10 +67,12 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::get('/admin/categories/{category}/edit', [AssetCategoryController::class, 'edit'])->name('admin.categories.edit');
     Route::put('/admin/categories/{category}', [AssetCategoryController::class, 'save'])->name('admin.categories.update');
     Route::get('/admin/users', [AdminController::class, 'users'])->name('admin.users.index');
+    Route::get('/admin/users/export', [AdminController::class, 'users'])->name('admin.users.export');
     Route::get('/admin/users/create', [AdminController::class, 'createUser'])->name('admin.users.create');
     Route::get('/admin/users/{person}/edit', [AdminController::class, 'editUser'])->name('admin.users.edit');
     Route::post('/admin/users/{person}/password-reset', [PasswordResetController::class, 'adminSend'])->middleware('throttle:10,1,admin-reset')->name('admin.users.password-reset');
     Route::get('/admin/opds', [AdminController::class, 'opds'])->name('admin.opds.index');
+    Route::get('/admin/opds/export', [AdminController::class, 'opds'])->name('admin.opds.export');
     Route::get('/admin/opds/create', [AdminController::class, 'createOpd'])->name('admin.opds.create');
     Route::post('/admin/opds/coordinates/resolve', [AdminController::class, 'resolveOpdCoordinates'])->middleware('throttle:10,1')->name('admin.opds.coordinates.resolve');
     Route::get('/admin/opds/{opd}/edit', [AdminController::class, 'editOpd'])->name('admin.opds.edit');
