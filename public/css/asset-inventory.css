@@ -349,16 +349,26 @@
     width: auto !important;
 }
 #asset-label-form .asetra-asset-table > thead > tr > th:nth-child(3) {
-    width: 16% !important;
+    width: 12% !important;
 }
 #asset-label-form .asetra-asset-table > thead > tr > th:nth-child(4) {
-    width: 26% !important;
+    width: 16% !important;
 }
 #asset-label-form .asetra-asset-table > thead > tr > th:nth-child(5) {
-    width: 18% !important;
+    width: 22% !important;
 }
 #asset-label-form .asetra-asset-table > thead > tr > th:nth-child(6) {
+    width: 16% !important;
+}
+#asset-label-form .asetra-asset-table > thead > tr > th:nth-child(7) {
     width: 90px !important;
+}
+.asset-serial-number {
+    min-width: 0;
+    max-width: 100%;
+    font-variant-numeric: tabular-nums;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 @media (max-width: 760px) {
     #asset-label-form .asetra-asset-table > tbody > tr > td.asetra-choice-col {

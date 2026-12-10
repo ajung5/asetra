@@ -206,6 +206,32 @@ class InventoryTest extends TestCase
         $this->assertDatabaseHas('assets', ['inventory_id' => 'CHIPS-NEW', 'accessories' => $data['accessories']]);
     }
 
+    public function test_inventory_displays_and_sorts_serial_numbers(): void
+    {
+        [$asset, $manager] = $this->fixture();
+        $second = $asset->replicate();
+        $second->fill([
+            'uuid' => (string) Str::uuid(), 'inventory_id' => 'INV-SERIAL-2',
+            'name' => 'Second asset', 'serial' => 'AAA-0002', 'imei' => null,
+        ])->save();
+        $blank = $asset->replicate();
+        $blank->fill([
+            'uuid' => (string) Str::uuid(), 'inventory_id' => 'INV-SERIAL-3',
+            'name' => 'Asset without serial', 'serial' => null, 'imei' => null,
+        ])->save();
+
+        $this->actingAs($manager)->get(route('assets.index'))->assertOk()
+            ->assertSee('Serial Number')
+            ->assertSee('<td data-label="Serial Number"><span class="asset-serial-number">DEMO-SN-001</span></td>', false)
+            ->assertSee('<td data-label="Serial Number"><span class="asset-serial-number">—</span></td>', false);
+        $this->get(route('assets.index', ['q' => 'AAA-0002']))->assertOk()
+            ->assertSee('AAA-0002')->assertDontSee('DEMO-SN-001');
+        $this->get(route('assets.index', ['sort' => 'serial', 'dir' => 'asc']))
+            ->assertOk()->assertSeeInOrder(['AAA-0002', 'DEMO-SN-001']);
+        $this->get(route('assets.index', ['sort' => 'serial', 'dir' => 'desc']))
+            ->assertOk()->assertSeeInOrder(['DEMO-SN-001', 'AAA-0002']);
+    }
+
     public function test_inventory_categories_are_editable_filterable_and_scoped(): void
     {
         [$a,$m] = $this->fixture();
@@ -239,7 +265,7 @@ class InventoryTest extends TestCase
         $this->get(route('assets.index', ['sort' => 'category', 'dir' => 'asc']))
             ->assertOk()->assertViewHas('assets', fn($assets) => $assets->first()->category === 'Jaringan');
         $this->get(route('assets.index', ['category' => 'Kategori tidak ada']))
-            ->assertOk()->assertSee('colspan="6"', false)->assertSee('Tidak ada aset sesuai filter.');
+            ->assertOk()->assertSee('colspan="7"', false)->assertSee('Tidak ada aset sesuai filter.');
         $this->get(route('assets.index', ['q' => 'Jaringan']))
             ->assertOk()->assertViewHas('assets', fn($assets) => $assets->total() === 1);
         $this->get(route('assets.create'))->assertOk()
