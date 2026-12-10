@@ -50,7 +50,7 @@ class AssetLabelTest extends TestCase
             ->assertSee(mb_strtoupper($opd->name, 'UTF-8'))
             ->assertSee('KARTU INVENTARIS BARANG MILIK DAERAH')
             ->assertSee('images/subang.png')
-            ->assertSee($asset->inventory_id)
+            ->assertDontSee('<span>ID '.e($asset->inventory_id).'</span>', false)
             ->assertSee('Kode')
             ->assertSee($asset->code)
             ->assertSee('Nama')
@@ -74,8 +74,8 @@ class AssetLabelTest extends TestCase
             ->assertSee('data-print-size="25mm"', false)
             ->assertSee('BMD Kab Subang')->assertSee('25 × 25 mm')
             ->assertSee('data:image/svg+xml;base64,'.base64_encode(Qr::svg('https://qr.example.com/track/'.$asset->uuid)), false)
-            ->assertSee('<span class="compact-id">'.e($asset->inventory_id).'</span>', false)
-            ->assertDontSee($asset->serial)
+            ->assertSee('<span class="compact-sn">SN: '.e($asset->serial).'</span>', false)
+            ->assertDontSee('class="compact-id"', false)
             ->assertDontSee('images/subang.png');
         $this->post(route('assets.labels'), ['ids' => [$asset->id], 'format' => 'invalid'])
             ->assertSessionHasErrors('format');
@@ -84,6 +84,8 @@ class AssetLabelTest extends TestCase
         $dom = new \DOMDocument();
         $this->assertTrue($dom->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING));
         $xpath = new \DOMXPath($dom);
+        $this->assertSame(0, $xpath->query('//div[@class="label-qr"]/span')->length);
+        $this->assertSame(1, $xpath->query('//div[@class="label-qr"]/img')->length);
         $rows = $xpath->query('//div[@class="meta-row"]');
         $this->assertSame(5, $rows->length);
         foreach (['Kode' => $asset->code, 'Nama' => $asset->name, 'Type' => $asset->model, 'SN' => $asset->serial, 'Tahun' => '2025'] as $field => $value) {
@@ -109,6 +111,9 @@ class AssetLabelTest extends TestCase
 
         $asset->update(['serial' => null]);
         $this->post(route('assets.labels'), ['ids' => [$asset->id]])->assertOk()->assertSee('>—<', false);
+        $this->post(route('assets.labels'), ['ids' => [$asset->id], 'format' => 'compact'])->assertOk()
+            ->assertSee('<span class="compact-sn">SN: —</span>', false)
+            ->assertSee('data:image/svg+xml;base64,'.base64_encode(Qr::svg('https://qr.example.com/track/'.$asset->uuid)), false);
 
         $manager->update(['opd_id' => Opd::create(['name' => 'OPD Lain', 'address' => 'Alamat'])->id]);
         $this->actingAs($manager->fresh())->post(route('assets.labels'), ['ids' => [$asset->id]])->assertForbidden();

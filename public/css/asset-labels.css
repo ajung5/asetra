@@ -203,11 +203,6 @@ body {
     color: #273746;
     font-weight: 700;
 }
-.label-qr span {
-    max-width: 100%;
-    line-height: 1.05;
-    min-width: 0;
-}
 .label-qr img {
     width: var(--qr);
     height: var(--qr);
@@ -239,9 +234,6 @@ body {
 .label-sheet[data-size='official'] [data-density='medium'] .label-title-block h2 {
     font-size: 6.5pt;
 }
-.label-sheet[data-size='official'] [data-density='medium'] .label-qr {
-    font-size: 5.5pt;
-}
 .label-sheet[data-size='official'] [data-density='dense'] .label-meta {
     font-size: 6.2pt;
     gap: 0.2mm;
@@ -250,9 +242,6 @@ body {
 .label-sheet[data-size='official'] [data-density='dense'] .label-agency,
 .label-sheet[data-size='official'] [data-density='dense'] .label-title-block h2 {
     font-size: 6pt;
-}
-.label-sheet[data-size='official'] [data-density='dense'] .label-qr {
-    font-size: 5pt;
 }
 .label-sheet[data-size='official'] [data-density='dense'] .label-card {
     gap: 0.25mm;
@@ -276,7 +265,7 @@ body {
     gap: 0.1mm;
 }
 .compact-caption,
-.compact-id {
+.compact-sn {
     display: block;
     flex: 0 0 auto;
     color: #000;
@@ -287,7 +276,7 @@ body {
     max-width: 100%;
     text-align: center;
 }
-.compact-id {
+.compact-sn {
     width: 100%;
 }
 .compact-qr {

@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Stiker QR BMD · 25 × 25 mm</title>
-    <link rel="stylesheet" href="{{ asset('css/asset-labels.css') }}?v={{ config('asetra.version') }}-qrfit3">
-    <script src="{{ asset('js/asset-labels.js') }}?v={{ config('asetra.version') }}-qrfit3" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/asset-labels.css') }}?v={{ config('asetra.version') }}-qrfit4-sn">
+    <script src="{{ asset('js/asset-labels.js') }}?v={{ config('asetra.version') }}-qrfit4-sn" defer></script>
 </head>
 <body>
     <header class="label-toolbar">
@@ -26,8 +26,8 @@
                     <article class="asset-label" data-checked="no" data-inventory="{{ $a->inventory_id }}">
                         <div class="label-card compact-card">
                             <span class="compact-caption">BMD Kab Subang</span>
-                            <img class="compact-qr" src="data:image/svg+xml;base64,{{ base64_encode(App\Services\Qr::svg(App\Services\AssetTracking::url($a->uuid))) }}" alt="QR tracking aset {{ $a->inventory_id }}">
-                            <span class="compact-id">{{ $a->inventory_id }}</span>
+                            <img class="compact-qr" src="data:image/svg+xml;base64,{{ base64_encode(App\Services\Qr::svg(App\Services\AssetTracking::url($a->uuid))) }}" alt="QR tracking aset">
+                            <span class="compact-sn">SN: {{ filled($a->serial) ? $a->serial : '—' }}</span>
                         </div>
                         <div class="label-invalid">QR tidak siap dicetak</div>
                     </article>

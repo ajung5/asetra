@@ -33,18 +33,18 @@
     const compactProblem = (label, card) => {
         const caption = label.querySelector('.compact-caption');
         const qr = label.querySelector('.compact-qr');
-        const id = label.querySelector('.compact-id');
-        if (!id || !id.textContent.trim()) return 'ID aset kosong';
-        // Keep the full ID and retain the original 19 mm QR.
+        const sn = label.querySelector('.compact-sn');
+        if (!sn || !sn.textContent.trim()) return 'keterangan SN tidak tersedia';
+        // Keep the full serial number and retain the original 19 mm QR.
         for (let size = 6; size >= 5; size -= 0.25) {
-            id.style.fontSize = size + 'pt';
-            if (within(id, card)) break;
+            sn.style.fontSize = size + 'pt';
+            if (within(sn, card)) break;
         }
-        if (!within(id, card)) return 'ID terlalu panjang (gunakan format resmi)';
+        if (!within(sn, card)) return 'SN terlalu panjang (gunakan format resmi)';
         if (!within(card, label) || !within(caption, card) || !within(qr, card)) return 'ruang stiker QR';
         if (
             caption.getBoundingClientRect().bottom > qr.getBoundingClientRect().top + tolerance ||
-            qr.getBoundingClientRect().bottom > id.getBoundingClientRect().top + tolerance
+            qr.getBoundingClientRect().bottom > sn.getBoundingClientRect().top + tolerance
         )
             return 'elemen stiker bertumpuk';
         return '';
@@ -65,8 +65,8 @@
         )
             return 'kop atau nama OPD terlalu panjang';
         if (!within(title, card)) return 'judul kartu terlalu panjang';
-        if (!within(qr, body) || !within(qr.querySelector('img'), qr) || !within(qr.querySelector('span'), qr))
-            return 'ID atau ruang QR tidak muat';
+        if (!within(qr, body) || !within(qr?.querySelector('img'), qr))
+            return 'ruang QR tidak muat';
         if (!within(meta, body)) return 'rincian aset terlalu panjang';
         for (const row of meta.querySelectorAll('.meta-row')) {
             const key = row.querySelector('dt');

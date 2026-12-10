@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Kartu inventaris aset 70 × 40 mm</title>
-    <link rel="stylesheet" href="{{ asset('css/asset-labels.css') }}?v={{ config('asetra.version') }}-qrfit3">
-    <script src="{{ asset('js/asset-labels.js') }}?v={{ config('asetra.version') }}-qrfit3" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/asset-labels.css') }}?v={{ config('asetra.version') }}-qrfit4-sn">
+    <script src="{{ asset('js/asset-labels.js') }}?v={{ config('asetra.version') }}-qrfit4-sn" defer></script>
 </head>
 <body>
     <header class="label-toolbar">
@@ -48,8 +48,7 @@
                                         <div class="meta-row"><dt>Tahun</dt><dd><span class="meta-colon" aria-hidden="true">:</span><span class="meta-value">{{ $a->acquired_at?->year ?? '—' }}</span></dd></div>
                                     </dl>
                                     <div class="label-qr" aria-label="QR tracking aset">
-                                        <img src="data:image/svg+xml;base64,{{ base64_encode(App\Services\Qr::svg(App\Services\AssetTracking::url($a->uuid))) }}" alt="QR code tracking {{ $a->inventory_id }}">
-                                        <span>ID {{ $a->inventory_id }}</span>
+                                        <img src="data:image/svg+xml;base64,{{ base64_encode(App\Services\Qr::svg(App\Services\AssetTracking::url($a->uuid))) }}" alt="QR code tracking aset">
                                     </div>
                                 </div>
                             </div>
