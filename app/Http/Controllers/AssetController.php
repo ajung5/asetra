@@ -128,8 +128,17 @@ class AssetController extends Controller {
     }
 
     private function categories(Request $r) {
-        return AssetCategory::names()
-            ->merge(Access::assets($r->user())->whereNotNull('category')->distinct()->pluck('category'))
+        $user = $r->user();
+        $categories = AssetCategory::query();
+        if (!$user->admin()) {
+            // Keep unused master options and categories of accessible assets.
+            // Do not expose labels used exclusively by assets outside the user's scope.
+            $visible = Access::assets($user)->select('category_id');
+            $categories->where(fn($q) => $q->whereDoesntHave('assets')
+                ->orWhereIn('id', $visible));
+        }
+
+        return $categories->pluck('name')
             ->filter(fn($category) => $category !== '')
             ->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE)->values();
     }

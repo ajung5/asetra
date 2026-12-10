@@ -197,8 +197,14 @@ class InventoryTest extends TestCase
             ->assertSee('<td data-label="Kategori"><span class="asset-category-badge">Jaringan</span></td>', false)
             ->assertSee('asset-label-toolbar', false)->assertSee('asset-label-summary', false)
             ->assertViewHas('categories', fn($categories) => $categories->contains('Persandian')
+                && $categories->contains('Jaringan') && $categories->contains('Komunikasi')
                 && !$categories->contains('Kategori khusus unit lain'))
             ->assertViewHas('assets', fn($assets) => $assets->total() === 1);
+        $this->get(route('dashboard'))->assertOk()
+            ->assertViewHas('categories', fn($categories) => $categories->contains('Jaringan')
+                && $categories->contains('Persandian') && !$categories->contains('Kategori khusus unit lain'));
+        $this->get(route('assets.index', ['category' => 'Kategori khusus unit lain']))
+            ->assertOk()->assertViewHas('assets', fn($assets) => $assets->total() === 0);
         $this->get(route('assets.index', ['sort' => 'category', 'dir' => 'asc']))
             ->assertOk()->assertViewHas('assets', fn($assets) => $assets->first()->category === 'Jaringan');
         $this->get(route('assets.index', ['category' => 'Kategori tidak ada']))
@@ -219,6 +225,12 @@ class InventoryTest extends TestCase
         $this->get(route('assets.index', ['category' => 'Radio Khusus']))
             ->assertOk()->assertViewHas('assets', fn($assets) => $assets->total() === 1)
             ->assertSee('Radio Khusus');
+
+        $admin = User::create(['name' => 'Admin kategori', 'email' => 'admin-scope@example.test',
+            'password' => 'TestingPassword123', 'role' => 'admin', 'active' => true]);
+        $this->actingAs($admin)->get(route('assets.index'))
+            ->assertOk()->assertViewHas('categories', fn($categories) => $categories->contains('Kategori khusus unit lain')
+                && $categories->contains('Persandian'));
     }
 
     public function test_imei_search_and_dashboard_follow_the_full_filtered_scope(): void
