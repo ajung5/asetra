@@ -260,10 +260,7 @@ final class BastWordTemplate
             $body = $p->parentNode;
             foreach ([
                 [BastAppendix::title($bast), 23, true, true],
-                [BastAppendix::subtitle($bast), 23, true, true],
                 ['Nomor: '.$bast->number.'    |    Tanggal: '.$bast->occurred_at->format('d-m-Y'), 20, false, false],
-                ['Unit kerja pemilik: '.($bast->snapshot['opd']['name'] ?? '—').'    |    Total: '.count($bast->assetsSnapshot()).' item aset', 20, false, false],
-                ['Unit kerja pengguna: '.($bast->snapshot['holder_opd']['name'] ?? '—'), 20, false, false],
                 [$bast->type === 'return' ? 'RINCIAN BARANG YANG DIKEMBALIKAN' : 'RINCIAN BARANG YANG DISERAHTERIMAKAN', 21, true, false],
             ] as [$text, $size, $bold, $center]) {
                 $body->insertBefore($this->styledParagraph($doc, $text, $size, $bold, $center), $p);

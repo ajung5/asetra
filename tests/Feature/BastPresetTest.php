@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use setasign\Fpdi\Fpdi;
 use setasign\Fpdi\PdfParser\StreamReader;
+use Symfony\Component\Process\ExecutableFinder;
 use Tests\TestCase;
 
 class BastPresetTest extends TestCase
@@ -137,6 +138,12 @@ class BastPresetTest extends TestCase
         $this->assertStringNotContainsString('PRESET-A', $main);
         $this->assertStringNotContainsString('PRESET-B', $main);
         $this->assertStringContainsString('LAMPIRAN BERITA ACARA SERAH TERIMA BARANG', $appendix);
+        $this->assertStringContainsString('Nomor: PRESET/001', $appendix);
+        $this->assertStringContainsString('Tanggal: 01-02-2025', $appendix);
+        $this->assertStringNotContainsString('Unit kerja pemilik:', $appendix);
+        $this->assertStringNotContainsString('Unit kerja pengguna:', $appendix);
+        $this->assertStringNotContainsString('Total:', $appendix);
+        $this->assertStringNotContainsString('BARANG INVENTARIS UNIT PRESET', $appendix);
         $this->assertStringContainsString('PRESET-A', $appendix);
         $this->assertStringContainsString('PRESET-B', $appendix);
         $this->assertStringContainsString('2025', $appendix);
@@ -382,6 +389,12 @@ class BastPresetTest extends TestCase
         $this->assertStringContainsString('No. PRESET/001', $converter->xml);
         $this->assertStringContainsString('Responsible &amp; Holder', $converter->xml);
         $this->assertStringContainsString('LAMPIRAN BERITA ACARA SERAH TERIMA BARANG', $converter->xml);
+        $this->assertStringContainsString('Nomor: PRESET/001', $converter->xml);
+        $this->assertStringContainsString('Tanggal: 01-02-2025', $converter->xml);
+        $this->assertStringNotContainsString('Unit kerja pemilik:', $converter->xml);
+        $this->assertStringNotContainsString('Unit kerja pengguna:', $converter->xml);
+        $this->assertStringNotContainsString('Total:', $converter->xml);
+        $this->assertStringNotContainsString('BARANG INVENTARIS UNIT PRESET', $converter->xml);
         $this->assertStringContainsString('w:orient="landscape"', $converter->xml);
         $this->assertStringContainsString('w:val="nextPage"', $converter->xml);
         $this->assertStringContainsString('Nomor Seri (SN)', $converter->xml);
@@ -515,9 +528,24 @@ Paragraf biasa',
 
     public function test_actual_word_conversion_preserves_portrait_and_landscape_when_configured(): void
     {
-        $binary = getenv('ASETRA_TEST_SOFFICE');
-        if (! $binary || ! is_executable($binary)) {
-            $this->markTestSkipped('Set ASETRA_TEST_SOFFICE to a LibreOffice executable to run the optional integration test.');
+        $override = getenv('ASETRA_TEST_SOFFICE') ?: null;
+        $configured = $override ?? config('asetra.soffice', 'soffice');
+        $finder = new ExecutableFinder;
+        $paths = [
+            '/Applications/LibreOffice.app/Contents/MacOS',
+            '/usr/local/bin',
+            '/usr/bin',
+            '/opt/homebrew/bin',
+            '/opt/libreoffice/program',
+        ];
+        $binary = is_file($configured) && is_executable($configured)
+            ? realpath($configured)
+            : $finder->find($configured, null, $paths);
+        if (! $binary) {
+            if ($override !== null || $configured !== 'soffice') {
+                $this->fail('Executable LibreOffice yang dikonfigurasi tidak ditemukan. Periksa ASETRA_TEST_SOFFICE atau ASETRA_SOFFICE.');
+            }
+            $this->markTestSkipped('LibreOffice belum ditemukan. Instal LibreOffice atau atur ASETRA_TEST_SOFFICE ke executable soffice untuk menguji konversi Word.');
         }
         config(['asetra.soffice' => $binary]);
         extract($this->fixture());

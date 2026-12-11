@@ -1,8 +1,13 @@
-# Asetra v1.20.2
+# Asetra v1.20.3
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 **Workflow saat ini:** Persetujuan aplikasi untuk seluruh transaksi pending hanya dilakukan oleh pengelola aktif Unit Kerja pemilik aset. Pemegang aset dan penanggung jawab tetap menjadi pihak dokumen; riwayat transaksi selesai memakai skema persetujuan asal. Persetujuan aplikasi bukan TTE.
+
+## Pembaruan v1.20.3 — ringkas lampiran dan pengujian Word
+
+- Lampiran PDF/Word multi-aset hanya menampilkan nomor dan tanggal sebagai metadata; rincian aset serta tanda tangan tetap.
+- PHPUnit otomatis mencari LibreOffice berdasarkan ASETRA_TEST_SOFFICE, ASETRA_SOFFICE, PATH dan lokasi instalasi umum (termasuk macOS). Tanpa LibreOffice pengujian integrasi nyata di-skip; jika path dikonfigurasi eksplisit tetapi salah, test gagal. Untuk penggunaan aplikasi, atur ASETRA_SOFFICE di .env sesuai executable pada server.
 
 ## Pembaruan v1.20.2 — stabilitas pengujian
 

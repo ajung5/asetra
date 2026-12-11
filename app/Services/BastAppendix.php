@@ -27,11 +27,6 @@ final class BastAppendix
             : 'LAMPIRAN BERITA ACARA SERAH TERIMA BARANG';
     }
 
-    public static function subtitle(Bast $bast): string
-    {
-        return 'BARANG INVENTARIS '.mb_strtoupper($bast->snapshot['opd']['name'] ?? 'PEMERINTAH DAERAH KABUPATEN SUBANG');
-    }
-
     public static function parties(Bast $bast): array
     {
         $s = $bast->snapshot;

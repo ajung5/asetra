@@ -4,11 +4,9 @@
     [$sender, $recipient] = App\Services\BastAppendix::parties($bast);
 @endphp
 <section class="asset-appendix" data-layout="asset-appendix">
-    <div class="appendix-title">{{ App\Services\BastAppendix::title($bast) }}<br>{{ App\Services\BastAppendix::subtitle($bast) }}</div>
+    <div class="appendix-title">{{ App\Services\BastAppendix::title($bast) }}</div>
     <table class="appendix-meta">
         <tr><td>Nomor: {{ $bast->number }}</td><td class="appendix-right">Tanggal: {{ $bast->occurred_at->format('d-m-Y') }}</td></tr>
-        <tr><td>Unit kerja pemilik: {{ $bast->snapshot['opd']['name'] ?? '—' }}</td><td class="appendix-right">Total: {{ count($items) }} item aset</td></tr>
-        <tr><td colspan="2">Unit kerja pengguna: {{ $bast->snapshot['holder_opd']['name'] ?? ($bast->snapshot['opd']['name'] ?? '—') }}</td></tr>
     </table>
     @if ($bast->status !== 'completed')
         <div class="appendix-stamp">{{ ($bast->snapshot['preview'] ?? false) ? 'PREVIEW — BUKAN DOKUMEN RESMI' : ($bast->status === 'cancelled' ? 'DIBATALKAN' : 'DRAFT — MENUNGGU PERSETUJUAN') }}</div>

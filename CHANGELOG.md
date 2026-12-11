@@ -2,6 +2,11 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.20.3] - 2026-12-11
+
+- Metadata lampiran multi-aset BAST/BAP hanya memuat nomor dan tanggal; tabel, catatan, dan tanda tangan tetap.
+- Pengujian konversi Word mencari LibreOffice otomatis di PATH dan lokasi instalasi umum, termasuk macOS; konfigurasi eksplisit yang salah gagal dengan pesan yang jelas.
+
 ## [1.20.2] - 2026-12-11
 
 - Batas memori PHPUnit 512 MiB khusus pengujian PDF/XLSX beruntun; konfigurasi PHP produksi tetap.
