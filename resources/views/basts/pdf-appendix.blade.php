@@ -39,7 +39,11 @@
     </table>
     <div class="appendix-notes-signatures">
         <div class="appendix-section-title">Catatan pemeriksaan dan tindak lanjut yang disepakati:</div>
-        <div class="appendix-note-line"></div><div class="appendix-note-line"></div>
+        @if (filled($bast->snapshot['appendix_notes'] ?? null))
+            <div class="appendix-note-text" data-layout="appendix-notes">{{ $bast->snapshot['appendix_notes'] }}</div>
+        @else
+            <div class="appendix-note-line"></div><div class="appendix-note-line"></div>
+        @endif
         <table class="appendix-signatures" data-layout="appendix-signatures">
             <tr><td><strong>PIHAK PENYERAH</strong><br>Yang Menyerahkan</td><td><strong>PIHAK PENERIMA</strong><br>Yang Menerima</td></tr>
             <tr><td class="appendix-sign-space"></td><td class="appendix-sign-space"></td></tr>

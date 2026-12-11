@@ -170,3 +170,5 @@
     min-width: 0;
     overflow-wrap: anywhere;
 }
+
+.bast-appendix-notes { white-space: pre-wrap; overflow-wrap: anywhere; }

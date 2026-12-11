@@ -37,6 +37,12 @@
                 @endif
             </dl>
         </div>
+        @if (filled($bast->snapshot['appendix_notes'] ?? null))
+            <section class="mt-4">
+                <h2 class="font-semibold">Catatan lampiran</h2>
+                <p class="bast-appendix-notes break-words">{{ $bast->snapshot['appendix_notes'] }}</p>
+            </section>
+        @endif
         <div class="grid {{ $bast->twoParty() && !$bast->managerOnlyApproval() ? 'md:grid-cols-2' : 'md:grid-cols-3' }} gap-4 my-6">
             @foreach ($parties as $key => $title)
                 @php

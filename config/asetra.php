@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => '1.20.6',
+    'version' => '1.20.7',
     'soffice' => env('ASETRA_SOFFICE', 'soffice'),
     'google_maps_browser_key' => env('ASETRA_GOOGLE_MAPS_BROWSER_KEY'),
     'tracking_url' => env('ASETRA_TRACKING_URL'),

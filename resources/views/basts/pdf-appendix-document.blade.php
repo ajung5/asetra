@@ -24,6 +24,7 @@
     .appendix-center { text-align: center; }
     .appendix-table tr { page-break-inside: avoid; }
     .appendix-notes-signatures { page-break-inside: avoid; margin-top: 3mm; }
+    .appendix-note-text { white-space: pre-wrap; overflow-wrap: break-word; word-wrap: break-word; margin: 1mm 0 3mm; }
     .appendix-note-line { height: 5mm; border-bottom: .5pt dotted #555; }
     .appendix-signatures { margin-top: 4mm; table-layout: fixed; text-align: center; }
     .appendix-signatures td { width: 50%; padding: .5mm; vertical-align: top; overflow-wrap: break-word; }

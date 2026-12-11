@@ -267,8 +267,10 @@ final class BastWordTemplate
             }
             $body->insertBefore($this->table($doc, $bast->assetsSnapshot()), $p);
             $body->insertBefore($this->styledParagraph($doc, 'Catatan pemeriksaan dan tindak lanjut yang disepakati:', 20, true), $p);
-            for ($i = 0; $i < 2; $i++) {
-                $body->insertBefore($this->styledParagraph($doc, str_repeat('.', 160), 19), $p);
+            $notes = $bast->snapshot['appendix_notes'] ?? '';
+            $lines = filled($notes) ? explode("\n", $notes) : array_fill(0, 2, str_repeat('.', 160));
+            foreach ($lines as $line) {
+                $body->insertBefore($this->styledParagraph($doc, $line, 19), $p);
             }
             $body->insertBefore($this->appendixSignatures($doc, $bast), $p);
             $body->removeChild($p);

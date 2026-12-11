@@ -186,6 +186,7 @@ class BastController extends Controller
             'user_id' => 'required|exists:users,id',
             'responsible_id' => 'required|exists:users,id',
             'holder_opd_id' => 'nullable|integer|exists:opds,id',
+            'appendix_notes' => 'nullable|string|max:1000',
             'draft_source' => 'nullable|in:system,upload',
             'preset_id' => 'nullable|integer|min:1|prohibited_if:draft_source,upload',
             'draft_pdf' => [
@@ -193,6 +194,7 @@ class BastController extends Controller
                 'nullable', 'file', 'extensions:pdf,docx', 'mimetypes:application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip', 'max:'.BastDocuments::MAX_KB,
             ],
         ], [
+            'appendix_notes.max' => 'Catatan lampiran maksimal 1.000 karakter.',
             'draft_pdf.required_if' => 'Pilih PDF atau Word (.docx) draf Berita Acara.',
             'draft_pdf.prohibited_unless' => 'Pilih sumber Unggah draf sendiri untuk mengirim dokumen.',
             'draft_pdf.extensions' => 'Draf Berita Acara harus berupa file .pdf atau .docx.',

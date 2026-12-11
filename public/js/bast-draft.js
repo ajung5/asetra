@@ -18,7 +18,22 @@
     const scopeLabel = document.getElementById('bast-preset-scope');
     const sampleLink = document.getElementById('bast-preset-preview');
     const assetChecks = document.querySelectorAll('[name="asset_ids[]"]');
+    const notes = document.getElementById('bast-appendix-notes');
+    const notesHelp = document.getElementById('bast-appendix-notes-help');
+    const updateNotes = () => {
+        if (!notes || !notesHelp) return;
+        const multi = Array.from(assetChecks).some(item => item.checked);
+        const isUpload = document.querySelector('[name="draft_source"]:checked')?.value === 'upload';
+        const pdfUpload = isUpload && /\.pdf$/i.test(input.files[0]?.name || '');
+        notes.disabled = !multi || pdfUpload;
+        notesHelp.textContent = !multi
+            ? 'Pilih minimal satu aset tambahan untuk mengisi catatan lampiran.'
+            : pdfUpload
+                ? 'PDF unggahan tidak diubah oleh Asetra. Isi catatan langsung pada file PDF.'
+                : 'Catatan dicetak pada lampiran. Maksimal 1.000 karakter dan 12 baris.';
+    };
     const updatePresets = () => {
+        updateNotes();
         if (!preset) return;
         const count = 1 + Array.from(assetChecks).filter(item => item.checked).length;
         const scope = count > 1 ? 'multiple' : 'single';
@@ -55,12 +70,14 @@
             input.value = '';
             clearPreview();
         }
+        updateNotes();
     };
 
     for (const option of document.querySelectorAll('[name="draft_source"]')) {
         option.addEventListener('change', updateSource);
     }
     input.addEventListener('change', async () => {
+        updateNotes();
         clearPreview();
         const current = selection;
         const file = input.files[0];

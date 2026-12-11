@@ -175,6 +175,8 @@ class BastPresetTest extends TestCase
         $this->assertStringContainsString('Nomor Seri (SN)', $appendix);
         $this->assertStringContainsString('Kondisi / Keterangan', $appendix);
         $this->assertStringContainsString('Catatan pemeriksaan dan tindak lanjut yang disepakati:', $appendix);
+        $this->assertStringContainsString('appendix-note-line', $appendix);
+        $this->assertArrayNotHasKey('appendix_notes', $doc->snapshot);
         $this->assertStringContainsString('data-layout="appendix-signatures"', $appendix);
 
         $pdf = BastPdf::make($doc);
@@ -196,6 +198,53 @@ class BastPresetTest extends TestCase
         $singleHtml = view('basts.pdf', ['bast' => $single])->render();
         $this->assertStringContainsString('data-layout="goods-row-1"', $singleHtml);
         $this->assertStringNotContainsString('data-layout="asset-appendix"', $singleHtml);
+    }
+
+    public function test_optional_appendix_notes_are_saved_for_handover_and_return_and_rendered_as_text(): void
+    {
+        extract($this->fixture());
+        $this->actingAs($manager)->get(route('basts.create', $a))->assertOk()
+            ->assertSee('Catatan lampiran (opsional)')->assertSee('name="appendix_notes"', false);
+        $notes = "Perangkat diperiksa & diterima.\nAksesoris <lengkap>.";
+        $this->post(route('basts.store'), [...$payload, 'appendix_notes' => $notes])->assertSessionHasNoErrors()->assertRedirect();
+        $handover = Bast::sole();
+        $this->assertSame($notes, $handover->snapshot['appendix_notes']);
+        $this->get(route('basts.show', $handover))->assertOk()->assertSee('Perangkat diperiksa & diterima.');
+        $html = view('basts.pdf-appendix-document', ['bast' => $handover, 'items' => $handover->assetsSnapshot()])->render();
+        $this->assertStringContainsString("Perangkat diperiksa &amp; diterima.\nAksesoris &lt;lengkap&gt;.", $html);
+        $this->assertStringNotContainsString('<div class="appendix-note-line">', $html);
+        $pdf = BastPdf::make($handover)->output();
+        $this->assertStringStartsWith('%PDF', $pdf);
+        if (getenv('ASETRA_PDF_QA_DIR')) {
+            file_put_contents(getenv('ASETRA_PDF_QA_DIR').'/notes.pdf', $pdf);
+        }
+        $this->post(route('basts.approve', $handover), ['confirmation' => 1])->assertRedirect();
+        $this->post(route('basts.store'), [...$payload, 'type' => 'return', 'number' => 'BAP/CATATAN', 'occurred_at' => '2025-02-02', 'appendix_notes' => 'Dikembalikan lengkap.'])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $return = Bast::where('number', 'BAP/CATATAN')->sole();
+        $this->assertSame('Dikembalikan lengkap.', $return->snapshot['appendix_notes']);
+        $this->assertStringContainsString('Dikembalikan lengkap.', view('basts.pdf-appendix-document', ['bast' => $return, 'items' => $return->assetsSnapshot()])->render());
+    }
+
+    public function test_appendix_notes_reject_unsupported_document_scope_or_size(): void
+    {
+        extract($this->fixture());
+        $this->actingAs($manager);
+        foreach ([
+            [...$payload, 'asset_ids' => [], 'appendix_notes' => 'Catatan'],
+            [...$payload, 'appendix_notes' => str_repeat('x', 1001)],
+            [...$payload, 'appendix_notes' => str_repeat("Baris\n", 12).'Terakhir'],
+        ] as $data) {
+            $this->post(route('basts.store'), $data)->assertSessionHasErrors('appendix_notes');
+        }
+        $pdf = new \FPDF;
+        $pdf->AddPage();
+        $file = UploadedFile::fake()->createWithContent('draft.pdf', $pdf->Output('S'));
+        $this->post(route('basts.store'), [...$payload, 'draft_source' => 'upload', 'draft_pdf' => $file, 'appendix_notes' => 'Catatan'])
+            ->assertSessionHasErrors('appendix_notes');
+        $this->assertDatabaseCount('basts', 0);
+        $this->assertDatabaseCount('bast_evidence', 0);
+        $this->assertFalse($a->fresh()->ever_bast);
     }
 
     public function test_manager_can_select_draft_on_pending_document_but_holder_and_completed_documents_cannot(): void
@@ -407,7 +456,7 @@ class BastPresetTest extends TestCase
         $template = $this->wordFile('<w:p><w:r><w:t>No. {no</w:t></w:r><w:r><w:t>mor} / {tanggal}</w:t></w:r></w:p><w:p><w:r><w:t>{pihak_penyerah} &amp; {pihak_penerima}</w:t></w:r></w:p><w:p><w:r><w:t>{daftar_aset}</w:t></w:r></w:p>');
         $sourceHash = hash_file('sha256', $template->getRealPath());
 
-        $this->actingAs($manager)->post(route('basts.store'), [...$payload, 'draft_source' => 'upload', 'draft_pdf' => $template])
+        $this->actingAs($manager)->post(route('basts.store'), [...$payload, 'draft_source' => 'upload', 'draft_pdf' => $template, 'appendix_notes' => "Cek & terima.\nSN <sesuai>."])
             ->assertSessionHasNoErrors()->assertRedirect();
         $doc = Bast::sole();
         $this->assertSame($sourceHash, $doc->snapshot['word_source_sha256']);
@@ -425,6 +474,8 @@ class BastPresetTest extends TestCase
         $this->assertStringContainsString('Nomor Seri (SN)', $converter->xml);
         $this->assertStringContainsString('PIHAK PENYERAH', $converter->xml);
         $this->assertStringContainsString('Catatan pemeriksaan', $converter->xml);
+        $this->assertStringContainsString('Cek &amp; terima.', $converter->xml);
+        $this->assertStringContainsString('SN &lt;sesuai&gt;.', $converter->xml);
         $this->assertStringContainsString('PRESET-A', $converter->xml);
         $this->assertStringContainsString('PRESET-B', $converter->xml);
         $this->assertStringNotContainsString('{daftar_aset}', $converter->xml);
@@ -566,7 +617,7 @@ Paragraf biasa',
         config(['asetra.soffice' => $binary]);
         extract($this->fixture());
         $file = $this->wordFile('<w:p><w:r><w:t>{nomor} {tanggal}</w:t></w:r></w:p><w:p><w:r><w:t>{pihak_penyerah} kepada {pihak_penerima}</w:t></w:r></w:p><w:p><w:r><w:t>{daftar_aset}</w:t></w:r></w:p>');
-        $this->actingAs($manager)->post(route('basts.store'), [...$payload, 'draft_source' => 'upload', 'draft_pdf' => $file])
+        $this->actingAs($manager)->post(route('basts.store'), [...$payload, 'draft_source' => 'upload', 'draft_pdf' => $file, 'appendix_notes' => "Catatan Word aktual.\nBaris kedua catatan."])
             ->assertSessionHasNoErrors()->assertRedirect();
         $bytes = BastDocuments::verifiedContent(Bast::sole()->draftDocument()->firstOrFail());
         $sizes = $this->pdfPageSizes($bytes);

@@ -116,6 +116,20 @@ class BastWorkflow
         return DB::transaction(function () use ($actor, $d, $draft) {
             $ids = array_values(array_unique(array_map('intval', [$d['asset_id'], ...($d['asset_ids'] ?? [])])));
             abort_unless(count($ids) <= 100, 422, 'Maksimal 100 aset dalam satu dokumen.');
+            $notes = trim(str_replace(["\r\n", "\r"], "\n", $d['appendix_notes'] ?? ''));
+            unset($d['appendix_notes']);
+            if ($notes !== '') {
+                if (count($ids) < 2) {
+                    throw ValidationException::withMessages(['appendix_notes' => 'Catatan lampiran tersedia untuk dokumen dengan lebih dari satu aset.']);
+                }
+                if ($draft && strtolower($draft->getClientOriginalExtension()) !== 'docx') {
+                    throw ValidationException::withMessages(['appendix_notes' => 'PDF unggahan tidak diubah oleh Asetra. Tambahkan catatan langsung pada PDF atau gunakan draf Asetra/Word.']);
+                }
+                if (mb_strlen($notes) > 1000 || substr_count($notes, "\n") >= 12 || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', $notes)) {
+                    throw ValidationException::withMessages(['appendix_notes' => 'Catatan maksimal 1.000 karakter dan 12 baris, tanpa karakter kontrol yang tidak didukung.']);
+                }
+            }
+
             $assets = Asset::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             abort_unless($assets->count() === count($ids), 422, 'Ada aset yang tidak ditemukan.');
             $a = $assets->get((int) $d['asset_id']);
@@ -181,6 +195,7 @@ class BastWorkflow
                     'approval_scheme' => 'two_party',
                     'approval_mode' => 'manager_only',
                     'prepared_by' => $actor->only(['id', 'name']),
+                    ...($notes !== '' ? ['appendix_notes' => $notes] : []),
                     ...($preset ? ['draft_preset' => $preset->documentSnapshot()] : []),
                     'asset' => $a->toArray(),
                     ...(count($ids) > 1 ? ['assets' => collect($ids)->map(fn ($id) => $assets->get($id)->toArray())->all()] : []),

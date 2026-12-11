@@ -146,6 +146,18 @@
                 <a class="btn mt-3" id="bast-draft-local-preview" target="_blank" rel="noopener noreferrer" hidden>Lihat PDF yang dipilih</a>
             </div>
         </fieldset>
+        <div class="border-t pt-4">
+            <label for="bast-appendix-notes">Catatan lampiran (opsional)
+                <textarea id="bast-appendix-notes" name="appendix_notes" rows="4" maxlength="1000"
+                    placeholder="Contoh: Perangkat telah diperiksa dan diterima dalam kondisi baik."
+                    aria-describedby="bast-appendix-notes-help{{ $errors->has('appendix_notes') ? ' bast-appendix-notes-error' : '' }}"
+                    @if ($errors->has('appendix_notes')) aria-invalid="true" @endif>{{ old('appendix_notes') }}</textarea>
+            </label>
+            <p id="bast-appendix-notes-help" class="text-xs text-slate-500">Catatan dicetak di lampiran BAST/BAP multi-aset untuk draf Asetra atau Word. Maksimal 1.000 karakter dan 12 baris.</p>
+            @error('appendix_notes')
+                <p id="bast-appendix-notes-error" class="text-sm text-red-700" role="alert">{{ $message }}</p>
+            @enderror
+        </div>
         <button class="btn primary" type="submit" @disabled($dateBounds['min'] > $dateBounds['max'])>Buat & ajukan BAST</button>
     </form>
     <script src="{{ asset('js/bast-assets.js') }}?v={{ config('asetra.version') }}" defer></script>
