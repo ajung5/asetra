@@ -298,12 +298,6 @@
             word-wrap: break-word;
         }
 
-        /* Handover only: additional loan terms begin on a fresh page.
-           Preserve font, page margins and the handwritten signature space. */
-        .loan-terms {
-            page-break-before: always;
-        }
-
         .preset-terms p {
             overflow-wrap: break-word;
         }
@@ -361,10 +355,6 @@
 
         .appendix-table tr {
             page-break-inside: avoid;
-        }
-
-        .loan-terms-heading {
-            page-break-after: avoid;
         }
 
         .loan-clause {
@@ -576,7 +566,7 @@
     @if ($preset)
         @if (filled($preset['terms'] ?? ''))
             <div class="preset-terms">
-                <p class="loan-terms-heading">Dengan ketentuan sebagai berikut:</p>
+                <p data-layout="loan-terms-heading">Dengan ketentuan sebagai berikut :</p>
                 @foreach (preg_split('/\R/u', $renderPreset('terms'), -1, PREG_SPLIT_NO_EMPTY) as $clause)
                     @php
                         $line = trim($clause);
@@ -593,7 +583,7 @@
         @endif
     @elseif (!$return)
         <div class="loan-terms">
-            <p class="loan-terms-heading" data-layout="loan-terms-heading">Dengan ketentuan sebagai berikut :</p>
+            <p data-layout="loan-terms-heading">Dengan ketentuan sebagai berikut :</p>
             <p class="loan-clause" data-layout="loan-clause-1">1. Barang Inventaris yang dipinjamkan tersebut merupakan
                 Barang Milik Daerah Pemerintah Kabupaten Subang yang dipergunakan untuk menunjang pelaksanaan tugas,
                 fungsi, dan kegiatan operasional kedinasan sesuai dengan peruntukannya.</p>

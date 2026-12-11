@@ -19,9 +19,9 @@ class BastPdfGeometryTest extends TestCase
         ]);
     }
 
-    private function renderSpecimen(string $type, bool $long = false, ?string $accessories = null): array
+    private function renderSpecimen(string $type, bool $long = false, ?string $accessories = null, ?Bast $bast = null): array
     {
-        $pdf = BastPdf::make($this->specimen($type, $long, $accessories));
+        $pdf = BastPdf::make($bast ?? $this->specimen($type, $long, $accessories));
         $dom = $pdf->getDomPDF();
         $options = $dom->getOptions();
         $this->assertEqualsWithDelta(1.0, $options->getFontHeightRatio(), 0.0001);
@@ -100,15 +100,20 @@ class BastPdfGeometryTest extends TestCase
             $previousBottom = $row['y'] + $row['h'];
         }
         $this->assertLessThanOrEqual(16.0, $one('goods-row-1')['h'], 'Native font metrics must reduce the normal single-line row height');
-        $closing = $one('closing', $expectedPages);
+        $this->assertArrayHasKey('closing', $frames);
+        $closing = $one('closing', $frames['closing'][0]['page']);
         if ($type === 'handover') {
-            $previous = $one('loan-terms-heading', 2);
+            $previous = $one('loan-terms-heading', 1);
+            $lastGoods = $one('goods-row-10');
+            $this->assertGreaterThanOrEqual($lastGoods['y'] + $lastGoods['h'] - 1, $previous['y'], 'Terms must follow goods without a forced page break');
             foreach (['1', '2', '3', 'a', 'b', 'c', 'd', 'e', 'tgr'] as $clause) {
-                $frame = $one('loan-clause-'.$clause, 2);
-                $this->assertGreaterThanOrEqual($previous['y'] + $previous['h'] - 1, $frame['y'], 'Overlapping loan clauses');
+                $id = 'loan-clause-'.$clause;
+                $this->assertArrayHasKey($id, $frames);
+                $frame = $one($id, $frames[$id][0]['page']);
+                $this->assertTrue($frame['page'] > $previous['page'] || ($frame['page'] === $previous['page'] && $frame['y'] >= $previous['y'] + $previous['h'] - 1), 'Overlapping loan clauses');
                 $previous = $frame;
             }
-            $this->assertGreaterThanOrEqual($previous['y'] + $previous['h'] - 1, $closing['y'], 'Closing must follow terms');
+            $this->assertTrue($closing['page'] > $previous['page'] || ($closing['page'] === $previous['page'] && $closing['y'] >= $previous['y'] + $previous['h'] - 1), 'Closing must follow terms');
         } else {
             $this->assertArrayNotHasKey('loan-terms-heading', $frames);
             $this->assertArrayNotHasKey('loan-clause-tgr', $frames);
@@ -116,7 +121,7 @@ class BastPdfGeometryTest extends TestCase
         $gap = $one('signature-space', $expectedPages);
         $this->assertGreaterThanOrEqual(23.8 * $mm, $gap['h'], 'Reserved signature space');
         $sign = $one('signatures', $expectedPages);
-        $this->assertGreaterThanOrEqual($closing['y'] + $closing['h'] - 1, $sign['y'], 'Signatures must follow closing');
+        $this->assertTrue($sign['page'] > $closing['page'] || ($sign['page'] === $closing['page'] && $sign['y'] >= $closing['y'] + $closing['h'] - 1), 'Signatures must follow closing');
         $this->assertLessThanOrEqual((297 - 17.85 + 1) * $mm, $sign['y'] + $sign['h'], 'Signature must remain in print area');
     }
 
@@ -241,6 +246,31 @@ class BastPdfGeometryTest extends TestCase
             $next = strpos($html, $marker);
             $this->assertGreaterThan($previous, $next, $id);
             $previous = $next;
+        }
+    }
+
+    public function test_terms_heading_flows_as_a_normal_paragraph_for_standard_and_custom_presets(): void
+    {
+        foreach ([false, true] as $custom) {
+            $bast = $this->specimen('handover');
+            if ($custom) {
+                $bast->snapshot = array_replace($bast->snapshot, ['draft_preset' => [
+                    'content' => array_replace(\App\Services\BastPresetText::defaults('handover'), [
+                        'terms' => '1. Ketentuan khusus untuk {pengguna}.',
+                    ]),
+                ]]);
+            }
+            $html = view('basts.pdf', compact('bast'))->render();
+            $this->assertStringContainsString('<p data-layout="loan-terms-heading">Dengan ketentuan sebagai berikut :</p>', $html);
+            $this->assertDoesNotMatchRegularExpression('/\.loan-terms\s*\{[^}]*page-break-before/s', $html);
+            $this->assertDoesNotMatchRegularExpression('/\.loan-terms-heading\s*\{[^}]*page-break-(?:before|after)/s', $html);
+            $this->assertMatchesRegularExpression('/\.asset-appendix\s*\{[^}]*page-break-before:\s*always/s', $html);
+            [, $frames] = $this->renderSpecimen('handover', false, null, $bast);
+            $goods = $frames['goods-row-10'][0];
+            $heading = $frames['loan-terms-heading'][0];
+            $this->assertSame($goods['page'], $heading['page']);
+            $this->assertGreaterThanOrEqual($goods['y'] + $goods['h'] - 1, $heading['y']);
+            $this->assertEqualsWithDelta(25 * 72 / 25.4, $heading['x'], 2.0);
         }
     }
 

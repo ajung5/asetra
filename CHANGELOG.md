@@ -2,6 +2,10 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.20.8] - 2026-12-11
+
+- Hapus page break paksa sebelum ketentuan BAST bawaan; judul ketentuan pada preset bawaan maupun kustom menggunakan format paragraf normal dan pagination alami. Lampiran aset tetap terpisah.
+
 ## [1.20.7] - 2026-12-11
 
 - Catatan opsional lampiran BAST/BAP multi-aset disimpan dalam snapshot transaksi, ditampilkan di detail serta PDF/Word yang dihasilkan. PDF unggahan tetap utuh.
