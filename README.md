@@ -1,8 +1,16 @@
-# Asetra v1.20.3
+# Asetra v1.20.5
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 **Workflow saat ini:** Persetujuan aplikasi untuk seluruh transaksi pending hanya dilakukan oleh pengelola aktif Unit Kerja pemilik aset. Pemegang aset dan penanggung jawab tetap menjadi pihak dokumen; riwayat transaksi selesai memakai skema persetujuan asal. Persetujuan aplikasi bukan TTE.
+
+## Pembaruan v1.20.5 — LibreOffice test opsional
+
+- Test konversi LibreOffice di-skip secara default, meskipun LibreOffice sudah terpasang. Jalankan secara eksplisit dengan ASETRA_TEST_SOFFICE=/path/to/soffice php artisan test --filter=test_actual_word_conversion. Konfigurasi aplikasi dan test lainnya tetap.
+
+## Pembaruan v1.20.4 — deteksi LibreOffice lintas lingkungan
+
+- Jika ASETRA_SOFFICE tidak ditemukan pada host pengujian, PHPUnit mencari soffice lokal melalui PATH dan lokasi instalasi umum. Tanpa LibreOffice, hanya test konversi nyata yang di-skip. Override ASETRA_TEST_SOFFICE yang salah tetap gagal; jalankan `unset ASETRA_TEST_SOFFICE` untuk kembali ke deteksi otomatis. Konfigurasi aplikasi tidak diubah.
 
 ## Pembaruan v1.20.3 — ringkas lampiran dan pengujian Word
 

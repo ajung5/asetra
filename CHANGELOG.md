@@ -2,6 +2,14 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.20.5] - 2026-12-11
+
+- Test integrasi LibreOffice di-skip secara default dan hanya dijalankan jika ASETRA_TEST_SOFFICE diatur secara eksplisit.
+
+## [1.20.4] - 2026-12-11
+
+- Pengujian Word memakai LibreOffice lokal jika path ASETRA_SOFFICE hanya berlaku di server lain. Skip integrasi jika tidak tersedia; override ASETRA_TEST_SOFFICE yang tidak valid tetap gagal.
+
 ## [1.20.3] - 2026-12-11
 
 - Metadata lampiran multi-aset BAST/BAP hanya memuat nomor dan tanggal; tabel, catatan, dan tanda tangan tetap.

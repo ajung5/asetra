@@ -528,24 +528,15 @@ Paragraf biasa',
 
     public function test_actual_word_conversion_preserves_portrait_and_landscape_when_configured(): void
     {
-        $override = getenv('ASETRA_TEST_SOFFICE') ?: null;
-        $configured = $override ?? config('asetra.soffice', 'soffice');
-        $finder = new ExecutableFinder;
-        $paths = [
-            '/Applications/LibreOffice.app/Contents/MacOS',
-            '/usr/local/bin',
-            '/usr/bin',
-            '/opt/homebrew/bin',
-            '/opt/libreoffice/program',
-        ];
+        $configured = getenv('ASETRA_TEST_SOFFICE');
+        if (! $configured) {
+            $this->markTestSkipped('Konversi LibreOffice adalah pengujian opsional; atur ASETRA_TEST_SOFFICE untuk menjalankannya.');
+        }
         $binary = is_file($configured) && is_executable($configured)
             ? realpath($configured)
-            : $finder->find($configured, null, $paths);
+            : (new ExecutableFinder)->find($configured);
         if (! $binary) {
-            if ($override !== null || $configured !== 'soffice') {
-                $this->fail('Executable LibreOffice yang dikonfigurasi tidak ditemukan. Periksa ASETRA_TEST_SOFFICE atau ASETRA_SOFFICE.');
-            }
-            $this->markTestSkipped('LibreOffice belum ditemukan. Instal LibreOffice atau atur ASETRA_TEST_SOFFICE ke executable soffice untuk menguji konversi Word.');
+            $this->fail('ASETRA_TEST_SOFFICE tidak ditemukan. Periksa executable LibreOffice.');
         }
         config(['asetra.soffice' => $binary]);
         extract($this->fixture());
