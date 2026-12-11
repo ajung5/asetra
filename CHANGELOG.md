@@ -2,6 +2,11 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.20.6] - 2026-12-11
+
+- Preset bawaan dan kustom BAST/BAP tampil dalam satu tabel terfilter; preset bawaan diberi label dan berada paling atas.
+- Tombol Preview/Edit sejajar dan jarak area pencarian ke tabel diperbaiki.
+
 ## [1.20.5] - 2026-12-11
 
 - Test integrasi LibreOffice di-skip secara default dan hanya dijalankan jika ASETRA_TEST_SOFFICE diatur secara eksplisit.

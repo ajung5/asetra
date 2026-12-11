@@ -27,13 +27,13 @@ class BastPresetController extends Controller
         $filters = $request->validate(['q' => 'nullable|string|max:150', 'asset_scope' => 'nullable|in:single,multiple']);
         $search = $filters['q'] ?? '';
         $scope = $filters['asset_scope'] ?? '';
-        $standards = BastPreset::where('type', $type)->whereNotNull('default_key')->get();
-        $records = BastPreset::where('type', $type)->whereNull('default_key')
+        $records = BastPreset::where('type', $type)
             ->when($scope !== '', fn ($q) => $q->where('asset_scope', $scope))
             ->when($search !== '', fn ($q) => $q->where('name', 'like', '%'.$search.'%'))
+            ->orderByRaw('CASE WHEN default_key IS NULL THEN 1 ELSE 0 END')
             ->orderByDesc('active')->orderBy('name')->orderBy('id')->paginate(25)->withQueryString();
 
-        return view('admin.bast-presets', compact('type', 'records', 'search', 'scope', 'standards'));
+        return view('admin.bast-presets', compact('type', 'records', 'search', 'scope'));
     }
 
     public function create(Request $request, string $type): View

@@ -1045,3 +1045,46 @@ body.asetra-dark.asetra-workspace {
         display: block;
     }
 }
+
+
+/* Master Preset: one table for defaults and custom drafts, with compact inline actions. */
+.asetra-preset-table-wrap {
+    margin-top: 16px;
+}
+.asetra-preset-table th:nth-child(1) { width: 26%; }
+.asetra-preset-table th:nth-child(2) { width: 17%; }
+.asetra-preset-table th:nth-child(3) { width: 8%; }
+.asetra-preset-table th:nth-child(4) { width: 12%; }
+.asetra-preset-table th:last-child { width: 166px; }
+.asetra-preset-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 8px;
+    min-width: 0;
+}
+.asetra-dark .asetra-preset-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+}
+.asetra-dark .asetra-preset-actions .btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 6px 8px;
+    gap: 4px;
+    font-size: 11px;
+    min-height: 31px;
+}
+.asetra-preset-actions .app-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+@media (max-width: 540px) {
+    .asetra-preset-table tbody tr > td[data-label="Aksi"] {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 5px;
+    }
+}

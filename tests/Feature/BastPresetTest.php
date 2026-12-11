@@ -77,6 +77,31 @@ class BastPresetTest extends TestCase
         $this->assertDatabaseCount('bast_presets', 5);
     }
 
+    public function test_master_preset_table_includes_defaults_and_custom_presets_in_same_filtered_list(): void
+    {
+        extract($this->fixture());
+        $single = BastPreset::standard('handover', 'single');
+        $multi = BastPreset::standard('handover', 'multiple');
+        $custom = BastPreset::factory()->multiple()->create(['name' => 'Draft perangkat khusus']);
+        $return = BastPreset::factory()->forReturn()->create(['name' => 'Draft pengembalian khusus']);
+        $url = route('admin.bast-presets.index', 'handover');
+        $this->actingAs($admin)->get($url)->assertOk()
+            ->assertViewHas('records', fn ($records) => $records->pluck('id')->all() === [$single->id, $multi->id, $custom->id])
+            ->assertSee('asetra-preset-table-wrap', false)
+            ->assertSee('asetra-preset-actions', false)
+            ->assertSee('Bawaan')->assertDontSee('Standar Asetra (bawaan)')
+            ->assertSee(route('admin.bast-presets.preview', ['handover', $single]))
+            ->assertSee(route('admin.bast-presets.edit', ['handover', $multi]))
+            ->assertDontSee($return->name);
+        $this->get($url.'?asset_scope=multiple')->assertOk()
+            ->assertViewHas('records', fn ($records) => $records->pluck('id')->all() === [$multi->id, $custom->id]);
+        $this->get($url.'?q='.urlencode($single->name))->assertOk()
+            ->assertViewHas('records', fn ($records) => $records->pluck('id')->all() === [$single->id]);
+        $this->get(route('admin.bast-presets.index', 'return'))->assertOk()
+            ->assertViewHas('records', fn ($records) => $records->total() === 3 && $records->contains('id', $return->id))
+            ->assertDontSee($custom->name);
+    }
+
     public function test_selection_is_type_scoped_and_preset_snapshot_remains_unchanged_after_edit(): void
     {
         extract($this->fixture());
