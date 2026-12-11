@@ -6,6 +6,7 @@ use App\Http\Controllers\AssetCategoryController;
 use App\Http\Controllers\AssetLifecycleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BastController;
+use App\Http\Controllers\BastPresetController;
 use App\Http\Controllers\BastDeletionController;
 use App\Http\Controllers\BastEvidenceController;
 use App\Http\Controllers\ImportController;
@@ -54,6 +55,7 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::post('/basts/reset', [BastDeletionController::class, 'reset'])->middleware('throttle:20,1,bast-sensitive')->name('basts.reset');
     Route::delete('/basts/{bast}', [BastDeletionController::class, 'destroy'])->middleware('throttle:20,1,bast-sensitive')->name('basts.destroy');
     Route::get('/basts/{bast}', [BastController::class, 'show'])->name('basts.show');
+    Route::put('/basts/{bast}/preset', [BastController::class, 'updatePreset'])->name('basts.preset.update');
     Route::post('/basts/{bast}/approve', [BastController::class, 'approve'])->name('basts.approve');
     Route::post('/basts/{bast}/cancel', [BastController::class, 'cancel'])->name('basts.cancel');
     Route::get('/basts/{bast}/preview', [BastController::class, 'preview'])->name('basts.preview');
@@ -62,6 +64,11 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::post('/basts/{bast}/evidence/photo', [BastEvidenceController::class, 'photo'])->middleware('throttle:20,1')->name('basts.evidence.photo');
     Route::get('/basts/{bast}/evidence/{evidence}', [BastEvidenceController::class, 'download'])->whereNumber('evidence')->name('basts.evidence.download');
     Route::get('/admin', [AdminController::class, 'index'])->name('admin');
+    Route::get('/admin/bast-presets/{type}', [BastPresetController::class, 'index'])->whereIn('type', ['handover', 'return'])->name('admin.bast-presets.index');
+    Route::get('/admin/bast-presets/{type}/create', [BastPresetController::class, 'create'])->whereIn('type', ['handover', 'return'])->name('admin.bast-presets.create');
+    Route::post('/admin/bast-presets/{type}', [BastPresetController::class, 'save'])->whereIn('type', ['handover', 'return'])->name('admin.bast-presets.store');
+    Route::get('/admin/bast-presets/{type}/{preset}/edit', [BastPresetController::class, 'edit'])->whereIn('type', ['handover', 'return'])->whereNumber('preset')->name('admin.bast-presets.edit');
+    Route::put('/admin/bast-presets/{type}/{preset}', [BastPresetController::class, 'save'])->whereIn('type', ['handover', 'return'])->whereNumber('preset')->name('admin.bast-presets.update');
     Route::get('/admin/categories', [AssetCategoryController::class, 'index'])->name('admin.categories.index');
     Route::get('/admin/categories/create', [AssetCategoryController::class, 'create'])->name('admin.categories.create');
     Route::post('/admin/categories', [AssetCategoryController::class, 'save'])->name('admin.categories.store');

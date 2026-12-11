@@ -6,6 +6,7 @@ use App\Models\Asset;
 use App\Models\AssetHistory;
 use App\Models\Audit;
 use App\Models\Bast;
+use App\Models\BastPreset;
 use App\Models\Opd;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -67,6 +68,43 @@ class BastWorkflow {
         }
     }
 
+    private function resolvePreset(string $type, ?int $id): ?BastPreset {
+        if ($id === null) {
+            return null;
+        }
+        $preset = BastPreset::whereKey($id)->where('type', $type)->where('active', true)->lockForUpdate()->first();
+        if (!$preset) {
+            throw ValidationException::withMessages(['preset_id' => 'Preset tidak aktif atau tidak sesuai jenis berita acara.']);
+        }
+
+        return $preset;
+    }
+
+    public function updatePreset(User $actor, Bast $bast, ?int $id): void {
+        DB::transaction(function () use ($actor, $bast, $id) {
+            $locked = Bast::lockForUpdate()->findOrFail($bast->id);
+            Access::bast($actor, $locked);
+            abort_unless(Access::canApproveBast($actor, $locked), 403);
+            abort_if($locked->draftDocument()->exists(), 422, 'Draf PDF unggahan tidak dapat diganti dengan preset.');
+            $preset = $this->resolvePreset($locked->type, $id);
+            $snapshot = $locked->snapshot;
+            $before = $snapshot['draft_preset'] ?? null;
+            if ($preset) {
+                $snapshot['draft_preset'] = $preset->documentSnapshot();
+            } else {
+                unset($snapshot['draft_preset']);
+            }
+            $after = $snapshot['draft_preset'] ?? null;
+            if ($before !== $after) {
+                $locked->update(['snapshot' => $snapshot]);
+                Audit::create([
+                    'actor_id' => $actor->id, 'action' => 'bast.preset.updated',
+                    'data' => ['bast' => $locked->id, 'before' => $before, 'after' => $after],
+                ]);
+            }
+        });
+    }
+
     public function create(User $actor, array $d, ?UploadedFile $draft = null): Bast {
         return DB::transaction(function () use ($actor, $d, $draft) {
             $ids = array_values(array_unique(array_map('intval', [$d['asset_id'], ...($d['asset_ids'] ?? [])])));
@@ -121,7 +159,11 @@ class BastWorkflow {
                 $this->validateDate($item, $d['occurred_at'] ?? null);
                 $item->forceFill(['ever_bast' => true])->save();
             }
-            unset($d['asset_ids']);
+            if ($draft !== null && isset($d['preset_id'])) {
+                throw ValidationException::withMessages(['preset_id' => 'Pilih preset atau PDF unggahan, bukan keduanya.']);
+            }
+            $preset = $this->resolvePreset($d['type'], isset($d['preset_id']) ? (int) $d['preset_id'] : null);
+            unset($d['asset_ids'], $d['preset_id']);
             $party = fn($p, $opdId) => [...$p->only(['id', 'name', 'nip']), 'position' => $p->positionForOpd($opdId)];
             $b = Bast::create([
                 ...$d,
@@ -132,6 +174,7 @@ class BastWorkflow {
                     'approval_scheme' => 'two_party',
                     'approval_mode' => 'manager_only',
                     'prepared_by' => $actor->only(['id', 'name']),
+                    ...($preset ? ['draft_preset' => $preset->documentSnapshot()] : []),
                     'asset' => $a->toArray(),
                     ...(count($ids) > 1 ? ['assets' => collect($ids)->map(fn($id) => $assets->get($id)->toArray())->all()] : []),
                     'opd' => $a->opd->toArray(),

@@ -103,6 +103,17 @@
                     @checked(old('draft_source', 'system') === 'upload')>
                 Unggah draf sendiri
             </label>
+            <div id="bast-preset-selection" class="mt-3">
+                <label for="bast-preset-id">Pilih draft {{ $asset->holder_id ? 'BAP' : 'BAST' }}
+                    <select id="bast-preset-id" name="preset_id">
+                        <option value="" @selected(!old('preset_id'))>Standar Asetra (bawaan)</option>
+                        @foreach ($presets as $preset)
+                            <option value="{{ $preset->id }}" @selected(old('preset_id') == $preset->id)>{{ $preset->name }} · Rev. {{ $preset->revision }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <p class="text-sm text-slate-500">Preset aktif sesuai jenis dokumen. Isi disimpan bersama transaksi; perubahan master tidak mengubah draft yang telah dibuat.</p>
+            </div>
             <div id="bast-draft-upload" class="mt-3">
                 <label for="bast-draft-pdf">File PDF draf
                     <input id="bast-draft-pdf" type="file" name="draft_pdf" accept=".pdf,application/pdf"
@@ -110,7 +121,7 @@
                 </label>
                 <p id="bast-draft-help" class="text-sm text-slate-500 mt-2">
                     Untuk sumber unggahan, pilih PDF maksimal 2 MB sebelum tanda tangan.
-                    Pastikan nomor, aset, tanggal, dan pihak dalam PDF sesuai dengan formulir.
+                    Pastikan nomor, aset, tanggal, dan pihak dalam PDF sesuai dengan formulir. Untuk lebih dari satu aset, sertakan daftar aset pada lampiran PDF unggahan.
                 </p>
                 <a class="btn mt-3" id="bast-draft-local-preview" target="_blank" rel="noopener noreferrer" hidden>Lihat PDF yang dipilih</a>
             </div>

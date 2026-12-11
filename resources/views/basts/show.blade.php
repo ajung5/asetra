@@ -60,8 +60,26 @@
                 </div>
             @endforeach
         </div>
+        @if (isset($bast->snapshot['draft_preset']))
+            <p class="text-sm text-slate-500">Preset draft: <strong>{{ $bast->snapshot['draft_preset']['name'] }}</strong> · Rev. {{ $bast->snapshot['draft_preset']['revision'] }}</p>
+        @endif
         <p class="text-sm text-slate-500">Tanggal transaksi: {{ $bast->occurred_at->format('d-m-Y') }}. Persetujuan akun adalah catatan workflow; dokumen dapat diunduh untuk penandatanganan para pihak.</p>
         @if (App\Services\Access::canApproveBast(auth()->user(), $bast))
+            @unless ($draft)
+                <form method="post" action="{{ route('basts.preset.update', $bast) }}" class="border-t mt-5 pt-5 space-y-3">
+                    @csrf @method('PUT')
+                    <label>Ganti draft sebelum persetujuan
+                        <select name="preset_id">
+                            <option value="">Standar Asetra (bawaan)</option>
+                            @foreach ($reviewPresets as $preset)
+                                <option value="{{ $preset->id }}" @selected(old('preset_id', $bast->snapshot['draft_preset']['id'] ?? null) == $preset->id)>{{ $preset->name }} · Rev. {{ $preset->revision }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <p class="text-sm text-slate-500">Simpan hanya jika ingin mengganti draft atau memakai revisi terbaru. Periksa preview setelah perubahan.</p>
+                    <button class="btn" type="submit">Simpan pilihan draft</button>
+                </form>
+            @endunless
             <form method="post" action="{{ route('basts.approve', $bast) }}" class="border-t mt-5 pt-5">@csrf<label
                     class="asetra-confirmation"><input class="!w-auto" type="checkbox" required name="confirmation"
                         value="1">Saya telah memeriksa rincian BAST dan menyetujui transaksi ini.</label><button

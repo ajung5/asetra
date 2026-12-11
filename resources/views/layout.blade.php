@@ -53,6 +53,9 @@
     if (request()->routeIs('assets.disposals.*', 'assets.lifecycle', 'assets.lifecycle.*')) {
         $menu = 'disposals';
     }
+    if (request()->routeIs('admin.bast-presets.*')) {
+        $menu = request()->route('type') === 'return' ? 'bap-presets' : 'bast-presets';
+    }
     if (request()->routeIs('admin.categories.*')) {
         $menu = 'categories';
     }
@@ -71,6 +74,8 @@
         'users' => 'Pengguna',
         'opds' => 'Unit Kerja',
         'categories' => 'Kategori Aset',
+        'bast-presets' => 'Preset BAST',
+        'bap-presets' => 'Preset BAP',
         'audit' => 'Audit log',
         'profile' => 'Profil & kata sandi',
     ];
@@ -133,6 +138,10 @@
                                 <a class="nav {{ $menu === 'categories' ? 'active' : '' }}"
                                     @if ($menu === 'categories') aria-current="page" @endif
                                     href="{{ route('admin.categories.index') }}"><x-icon name="grid" /><span>Kategori Aset</span></a>
+                                <a class="nav {{ $menu === 'bast-presets' ? 'active' : '' }}" @if ($menu === 'bast-presets') aria-current="page" @endif
+                                    href="{{ route('admin.bast-presets.index', 'handover') }}"><x-icon name="file" /><span>Preset BAST</span></a>
+                                <a class="nav {{ $menu === 'bap-presets' ? 'active' : '' }}" @if ($menu === 'bap-presets') aria-current="page" @endif
+                                    href="{{ route('admin.bast-presets.index', 'return') }}"><x-icon name="file" /><span>Preset BAP</span></a>
                                 <a class="nav {{ $menu === 'audit' ? 'active' : '' }}"
                                     @if ($menu === 'audit') aria-current="page" @endif
                                     href="{{ route('admin') }}"><x-icon name="history" /><span>Audit log</span></a>

@@ -16,6 +16,12 @@
 
     const updateSource = () => {
         const isUpload = document.querySelector('[name="draft_source"]:checked')?.value === 'upload';
+        const presetSelection = document.getElementById('bast-preset-selection');
+        const preset = document.getElementById('bast-preset-id');
+        if (presetSelection && preset) {
+            presetSelection.hidden = isUpload;
+            preset.disabled = isUpload;
+        }
         container.hidden = !isUpload;
         input.disabled = !isUpload;
         input.required = isUpload;

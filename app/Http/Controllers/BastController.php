@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Asset;
 use App\Models\Bast;
+use App\Models\BastPreset;
 use App\Models\BastEvidence;
 use App\Models\Opd;
 use App\Models\User;
@@ -151,6 +152,8 @@ class BastController extends Controller {
             'recipients' => $recipients,
             'currentOpdId' => $currentOpdId,
             'dateBounds' => BastWorkflow::dateBounds($asset),
+            'presets' => BastPreset::where('type', $asset->holder_id ? 'return' : 'handover')
+                ->where('active', true)->orderBy('name')->orderBy('id')->get(['id', 'name', 'revision']),
             'additionalAssets' => Access::preparationAssets($r->user())
                 ->where('opd_id', $asset->opd_id)->where('holder_id', $asset->holder_id)
                 ->where('id', '!=', $asset->id)->orderBy('inventory_id')->get()
@@ -171,6 +174,7 @@ class BastController extends Controller {
             'responsible_id' => 'required|exists:users,id',
             'holder_opd_id' => 'nullable|integer|exists:opds,id',
             'draft_source' => 'nullable|in:system,upload',
+            'preset_id' => 'nullable|integer|min:1|prohibited_if:draft_source,upload',
             'draft_pdf' => [
                 'bail', 'required_if:draft_source,upload', 'prohibited_unless:draft_source,upload',
                 'nullable', 'file', 'extensions:pdf', 'mimetypes:application/pdf', 'max:' . BastDocuments::MAX_KB,
@@ -200,10 +204,20 @@ class BastController extends Controller {
             ->get();
         $draft = $documents->firstWhere('kind', 'draft');
         $documents = $documents->whereIn('kind', ['signed', 'photo']);
+        $reviewPresets = (!$draft && Access::canApproveBast($r->user(), $bast))
+            ? BastPreset::where('type', $bast->type)->where('active', true)->orderBy('name')->get(['id', 'name', 'revision'])
+            : collect();
 
         return response()
-            ->view('basts.show', compact('bast', 'documents', 'draft'))
+            ->view('basts.show', compact('bast', 'documents', 'draft', 'reviewPresets'))
             ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function updatePreset(Request $r, Bast $bast, BastWorkflow $service) {
+        $data = $r->validate(['preset_id' => 'present|nullable|integer|min:1']);
+        $service->updatePreset($r->user(), $bast, isset($data['preset_id']) ? (int) $data['preset_id'] : null);
+
+        return back()->with('success', 'Draft diperbarui. Periksa kembali preview sebelum menyetujui.');
     }
 
     public function approve(Request $r, Bast $bast, BastWorkflow $service) {

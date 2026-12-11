@@ -1,8 +1,16 @@
-# Asetra v1.16.0
+# Asetra v1.17.0
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 **Workflow saat ini:** Persetujuan aplikasi untuk seluruh transaksi pending hanya dilakukan oleh pengelola aktif Unit Kerja pemilik aset. Pemegang aset dan penanggung jawab tetap menjadi pihak dokumen; riwayat transaksi selesai memakai skema persetujuan asal. Persetujuan aplikasi bukan TTE.
+
+## Pembaruan v1.17.0 — preset draft dan lampiran multi-aset
+
+- Admin mengelola preset BAST dan BAP secara terpisah dari Master data. Judul, pembuka, narasi serah terima, klausul dan penutup dapat disesuaikan dengan placeholder dinamis.
+- Pilih preset aktif pada formulir pembuatan berita acara atau ubah pilihan sebelum persetujuan sebagai pengelola; isi dan revisinya disalin ke snapshot transaksi. Draft standar Asetra dan unggahan PDF tetap tersedia.
+- PDF yang dibentuk Asetra untuk satu aset mempertahankan rincian di dokumen utama. Untuk multi-aset, jumlah item dicantumkan di dokumen utama dan daftar lengkap diletakkan pada lampiran setelah tanda tangan (dapat melanjutkan beberapa halaman).
+- PDF unggahan sendiri tetap utuh; pastikan lampiran aset telah disertakan secara manual.
+- Jalankan `php artisan migrate --force` untuk menambahkan tabel master preset.
 
 ## Pembaruan v1.16.0 — BAST/BAP multi-aset
 

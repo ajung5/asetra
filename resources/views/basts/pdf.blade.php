@@ -6,6 +6,10 @@
     $ownerParty = $two ? $s['responsible'] : $s['manager'];
     $sender = $return ? $s['user'] : $ownerParty;
     $recipient = $return ? $ownerParty : $s['user'];
+    $items = $bast->assetsSnapshot();
+    $multi = count($items) > 1;
+    $preset = $s['draft_preset']['content'] ?? null;
+    $renderPreset = fn($field) => App\Services\BastPresetText::render($preset[$field] ?? '', $bast);
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -300,6 +304,65 @@
             page-break-before: always;
         }
 
+        .preset-terms p {
+            overflow-wrap: break-word;
+        }
+
+        .asset-appendix {
+            page-break-before: always;
+        }
+
+        .appendix-title {
+            text-align: center;
+            font-weight: bold;
+            font-size: 12pt;
+            margin: 0 0 2mm;
+        }
+
+        .appendix-meta {
+            font-size: 10pt;
+            line-height: 13pt;
+            text-align: center;
+            margin-bottom: 4mm;
+        }
+
+        .appendix-table {
+            width: 160mm;
+            table-layout: auto;
+            font-size: 10pt;
+            line-height: 13pt;
+        }
+
+        .appendix-table thead {
+            display: table-header-group;
+        }
+
+        .appendix-table th, .appendix-table td {
+            border: .5pt solid #444;
+            padding: 2mm;
+            vertical-align: top;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
+        }
+
+        .appendix-table th {
+            background: #eee;
+            text-align: left;
+        }
+
+        .appendix-table .appendix-no {
+            width: 7mm;
+            text-align: center;
+        }
+
+        .appendix-table .appendix-detail {
+            width: 70.5mm;
+        }
+
+        .appendix-table tr {
+            page-break-inside: avoid;
+        }
+
         .loan-terms-heading {
             page-break-after: avoid;
         }
@@ -404,18 +467,26 @@
             <div class="letterhead-rule-secondary"></div>
         </div>
     </div>
+    @if ($preset)
+        <div class="title" data-layout="title">{!! nl2br(e(mb_strtoupper($renderPreset('title')))) !!}</div>
+    @else
     <div class="title" data-layout="title">BERITA ACARA SERAH
         TERIMA<br>{{ $return ? 'PENGEMBALIAN BARANG INVENTARIS' : 'PENYERAHAN BARANG INVENTARIS' }}<br>MILIK PEMERINTAH
         DAERAH KABUPATEN SUBANG<br>PADA {{ mb_strtoupper($s['opd']['name']) }}</div>
+    @endif
     <div class="number">NOMOR: {{ $bast->number }}</div>
     @if ($bast->status !== 'completed')
         <div class="stamp">
             {{ $bast->status === 'cancelled' ? 'DIBATALKAN' : ($bast->managerOnlyApproval() ? 'DRAFT — MENUNGGU PERSETUJUAN PENGELOLA' : ($two ? 'DRAFT — MENUNGGU PERSETUJUAN DUA PIHAK' : 'DRAFT — MENUNGGU PERSETUJUAN TIGA PIHAK')) }}
         </div>
     @endif
+    @if ($preset)
+        <p>{!! nl2br(e($renderPreset('opening'))) !!}</p>
+    @else
     <p>
         Pada hari ini {{ App\Services\IndonesianDate::full($bast->occurred_at) }}, kami yang bertanda tangan di bawah
         ini:</p>
+    @endif
     <div class="identity">
         @foreach (['name' => 'Nama', 'nip' => 'NIP', 'position' => 'Jabatan'] as $key => $label)
             <div class="field-row" data-layout="sender-row-{{ $key }}">
@@ -425,8 +496,12 @@
             </div>
         @endforeach
     </div>
+    @if ($preset)
+        <p data-layout="after-sender">{!! nl2br(e($renderPreset('transfer'))) !!}</p>
+    @else
     <p data-layout="after-sender">{{ $return ? 'Menyerahkan pengembalian' : 'Menyerahkan' }} barang inventaris milik Pemerintah Daerah Kabupaten
         Subang pada {{ $s['opd']['name'] }}, kepada:</p>
+    @endif
     <div class="identity">
         @foreach (['name' => 'Nama', 'nip' => 'NIP', 'position' => 'Jabatan'] as $key => $label)
             <div class="field-row" data-layout="recipient-row-{{ $key }}">
@@ -437,9 +512,11 @@
             </div>
         @endforeach
     </div>
+    @if ($multi)
+        <p data-layout="after-recipient">Daftar {{ count($items) }} item barang inventaris tercantum dalam lampiran yang merupakan bagian tidak terpisahkan dari berita acara ini.</p>
+    @else
     <p data-layout="after-recipient">
         Dengan identitas barang sebagai berikut:</p>
-    @foreach ($bast->assetsSnapshot() as $a)
     @php
     // Presentation only: preserve the stored snapshot, including comma decimal numbers.
     $accessories = array_values(
@@ -453,9 +530,6 @@
         ),
     );
     @endphp
-    @if (count($bast->assetsSnapshot()) > 1)
-        <p><strong>Barang {{ $loop->iteration }} dari {{ $loop->count }}</strong></p>
-    @endif
     <div class="goods">
         @foreach (['Kode Barang' => $a['code'], 'ID Barang' => $a['inventory_id'], 'Nama Barang' => $a['name'], 'Merek/Type' => $a['brand'] . ' / ' . ($a['model'] ?? ''), 'IMEI' => $a['imei'] ?? '-', 'Serial Number' => $a['serial'] ?? '-', 'Tahun Perolehan' => substr($a['acquired_at'], 0, 4), 'Jumlah' => '1 ' . $a['unit'], 'Kelengkapan' => $a['accessories'] ?? '-', 'Kondisi' => $a['condition']] as $label => $value)
             <div class="field-row{{ $label === 'Kelengkapan' ? ' goods-accessories' : '' }}"
@@ -498,8 +572,17 @@
             </div>
         @endforeach
     </div>
-    @endforeach
-    @if (!$return)
+    @endif
+    @if ($preset)
+        @if (filled($preset['terms'] ?? ''))
+            <div class="preset-terms">
+                <p class="loan-terms-heading">Dengan ketentuan sebagai berikut:</p>
+                @foreach (preg_split('/\R/u', $renderPreset('terms'), -1, PREG_SPLIT_NO_EMPTY) as $clause)
+                    <p>{{ $clause }}</p>
+                @endforeach
+            </div>
+        @endif
+    @elseif (!$return)
         <div class="loan-terms">
             <p class="loan-terms-heading" data-layout="loan-terms-heading">Dengan ketentuan sebagai berikut :</p>
             <p class="loan-clause" data-layout="loan-clause-1">1. Barang Inventaris yang dipinjamkan tersebut merupakan
@@ -529,9 +612,13 @@
                 (TGR) sesuai dengan peraturan perundang-undangan yang berlaku.</p>
         </div>
     @endif
+    @if ($preset)
+        <p data-layout="closing">{!! nl2br(e($renderPreset('closing'))) !!}</p>
+    @else
     <p class="{{ $return ? '' : 'loan-closing' }}" data-layout="closing">Demikian Berita Acara Serah Terima
         {{ $return ? 'Pengembalian' : '' }} ini dibuat dalam rangkap 2 (dua) untuk
         dipergunakan sebagaimana mestinya.</p>
+    @endif
     <div class="signature-block" data-layout="signatures">
         <table class="signatures{{ $two ? ' two-party' : '' }}">
             <tr>
@@ -558,6 +645,9 @@
             </tr>
         </table>
     </div>
+    @if ($multi)
+        @include('basts.pdf-appendix', ['items' => $items, 'bast' => $bast])
+    @endif
     <div class="footer">Asetra v{{ config('asetra.version') }} • Dokumen {{ $bast->uuid }}</div>
 </body>
 

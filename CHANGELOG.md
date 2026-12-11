@@ -2,6 +2,12 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.17.0] - 2026-12-11
+
+- Master preset dinamis BAST dan BAP terpisah, dengan revisi, status aktif, placeholder dan audit log.
+- Pemilihan preset pada pembuatan berita acara, dengan snapshot redaksi untuk menjaga riwayat.
+- Lampiran PDF multi-aset setelah dokumen utama; format dokumen satu aset dan file PDF unggahan dipertahankan.
+
 ## [1.16.0] - 2026-12-11
 
 - Pengajuan BAST/BAP oleh pengguna dan penanggung jawab dengan kontrol akses sesuai penugasan.
