@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Access;
 use App\Services\AssetCoordinates;
 use App\Services\AssetLifecycle;
+use App\Services\AssetPhotos;
 use App\Services\AssetTracking;
 use App\Services\InventoryDashboard;
 use Illuminate\Http\Request;
@@ -200,7 +201,10 @@ class AssetController extends Controller {
             abort_unless($r->user()->hasFunctionInOpd('manager', (int) $d['opd_id']), 403);
         }
         $map = $r->validate(['show_map_on_qr' => 'sometimes|boolean']);
-        $a = DB::transaction(function () use ($asset, $d, $r, $map) {
+        $photoData = $r->validate(AssetPhotos::rules());
+        $photos = array_map([AssetPhotos::class, 'normalize'], $photoData['photos'] ?? []);
+        $removePhotos = $photoData['remove_photos'] ?? [];
+        $a = DB::transaction(function () use ($asset, $d, $r, $map, $photos, $removePhotos) {
             $registered = AssetCategory::where('name_key', AssetCategory::key($d['category']))->lockForUpdate()->first();
             if ($registered) {
                 $d['category'] = $registered->name;
@@ -223,6 +227,7 @@ class AssetController extends Controller {
                 $old = null;
                 $a = Asset::create([...$d, ...$map, 'uuid' => (string) Str::uuid()]);
             }
+            AssetPhotos::replace($a, $removePhotos, $photos);
             AssetHistory::create([
                 'asset_id' => $a->id,
                 'event' => $old ? 'updated' : 'registered',
@@ -234,6 +239,15 @@ class AssetController extends Controller {
         });
 
         return redirect()->route('assets.show', $a)->with('success', 'Aset disimpan.');
+    }
+
+    public function photo(Request $r, Asset $asset, string $photo) {
+        Access::view($r->user(), $asset);
+        abort_unless(in_array($photo, $asset->photo_ids ?? [], true), 404);
+        return response(AssetPhotos::bytes($asset->uuid, $photo), 200, [
+            'Content-Type' => 'image/jpeg', 'Content-Disposition' => 'inline',
+            'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function show(Request $r, Asset $asset) {

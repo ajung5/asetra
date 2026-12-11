@@ -59,6 +59,8 @@
             </select></label><button class="btn w-full mt-3"><x-icon name="qr" />{{ 'Cetak stiker' }}</button></form>
     </div>
 </div>
+<link rel="stylesheet" href="{{ asset('css/asset-photos.css') }}?v={{ config('asetra.version') }}">
+@include('assets.photos')
 @if ($assetMap = App\Services\AssetCoordinates::maps($asset))
     <section class="panel mt-6" aria-labelledby="asset-map-title">
         <h2 id="asset-map-title" class="font-semibold text-xl">Lokasi Unit Kerja saat ini</h2>

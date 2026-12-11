@@ -1,5 +1,6 @@
 @extends('layout') @section('content')
     <link rel="stylesheet" href="{{ asset('css/accessory-chips.css') }}?v={{ config('asetra.version') }}">
+    <link rel="stylesheet" href="{{ asset('css/asset-photos.css') }}?v={{ config('asetra.version') }}">
     <div class="flex flex-wrap justify-between items-start gap-3 mb-5">
         <div>
             <h1>{{ $asset->exists ? 'Edit aset' : 'Tambah aset' }}</h1>
@@ -7,7 +8,7 @@
         </div>
         <a class="btn h-fit" href="{{ $asset->exists ? route('assets.show', $asset) : route('assets.index') }}"><x-icon name="arrow-left" />Kembali</a>
     </div>
-    <form class="panel" method="post" action="{{ $asset->exists ? route('assets.update', $asset) : route('assets.store') }}">
+    <form class="panel" method="post" enctype="multipart/form-data" action="{{ $asset->exists ? route('assets.update', $asset) : route('assets.store') }}">
         @csrf
         @if ($asset->exists)
             @method('PUT')
@@ -67,6 +68,31 @@
             </div>
         </div>
         <fieldset class="mt-6 border-t pt-4">
+            <legend class="font-semibold">Foto aset (opsional)</legend>
+            <p class="text-sm text-slate-500">Maksimal 3 foto per aset. JPG/JPEG/PNG, 2 MB per foto, maksimal 12 megapiksel. Foto akan dikompresi dan dicantumkan pada lampiran BAST/BAP multi-aset.</p>
+            @if ($asset->exists && !empty($asset->photo_ids))
+                <div class="asset-photo-grid">
+                    @foreach ($asset->photo_ids as $id)
+                        <div>
+                            <a href="{{ route('assets.photo', [$asset, $id]) }}" target="_blank" rel="noopener noreferrer"><img src="{{ route('assets.photo', [$asset, $id]) }}" alt="Foto aset {{ $loop->iteration }}"></a>
+                            <label class="asetra-confirmation"><input type="checkbox" class="!w-auto" name="remove_photos[]" value="{{ $id }}" @checked(in_array($id, (array) old('remove_photos', []), true))>Hapus foto {{ $loop->iteration }}</label>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+            <label class="mt-4" for="asset-photos">Pilih foto baru</label>
+            <input id="asset-photos" type="file" name="photos[]" multiple accept=".jpg,.jpeg,.png,image/jpeg,image/png" data-asset-photos aria-describedby="asset-photo-feedback">
+            <button type="button" class="btn mt-2" data-clear-photos>Batalkan pilihan foto baru</button>
+            <p id="asset-photo-feedback" class="asset-photo-feedback" data-photo-feedback role="status"></p>
+            @foreach ($errors->get('photos') as $message)<p class="asset-photo-feedback">{{ $message }}</p>@endforeach
+            @foreach ($errors->get('photos.*') as $messages)
+                @foreach ($messages as $message)<p class="asset-photo-feedback">{{ $message }}</p>@endforeach
+            @endforeach
+            @error('remove_photos')<p class="asset-photo-feedback">{{ $message }}</p>@enderror
+            @if ($errors->any())<p class="text-sm text-slate-500">Jika sebelumnya memilih foto baru, pilih kembali setelah memperbaiki kesalahan.</p>@endif
+            <div class="asset-photo-grid" data-photo-preview aria-live="polite"></div>
+        </fieldset>
+        <fieldset class="mt-6 border-t pt-4">
             <legend class="font-semibold">Peta QR publik</legend>
             <p class="text-sm text-slate-500">Lokasi peta otomatis mengikuti Unit Kerja pemilik atau pengguna setelah BAST disetujui.</p>
             <input type="hidden" name="show_map_on_qr" value="0">
@@ -83,5 +109,6 @@
         <div class="mt-6 flex gap-3"><button class="btn primary">Simpan aset</button><a class="btn"
                 href="{{ route('assets.index') }}">Batal</a></div>
     </form>
+    <script src="{{ asset('js/asset-photos.js') }}?v={{ config('asetra.version') }}" defer></script>
     <script src="{{ asset('js/accessory-chips.js') }}?v={{ config('asetra.version') }}" defer></script>
 @endsection

@@ -37,6 +37,7 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::get('/assets/export', [AssetController::class, 'export'])->name('assets.export');
     Route::post('/labels', [AssetController::class, 'labels'])->name('assets.labels');
     Route::get('/assets/{asset}', [AssetController::class, 'show'])->name('assets.show');
+    Route::get('/assets/{asset}/photos/{photo}', [AssetController::class, 'photo'])->whereUuid('photo')->name('assets.photo');
     Route::get('/assets/{asset}/edit', [AssetController::class, 'edit'])->name('assets.edit');
     Route::put('/assets/{asset}', [AssetController::class, 'save'])->name('assets.update');
     Route::get('/disposals', [AssetLifecycleController::class, 'index'])->name('assets.disposals.index');

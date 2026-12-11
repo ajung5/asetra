@@ -34,6 +34,7 @@ class Asset extends Model {
     protected function casts(): array {
         return [
             'acquired_at' => 'date',
+            'photo_ids' => 'array',
             'category_id' => 'integer',
             'archived' => 'boolean',
             'ever_bast' => 'boolean',

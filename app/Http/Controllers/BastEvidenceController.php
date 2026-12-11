@@ -12,7 +12,7 @@ class BastEvidenceController extends Controller {
         abort_unless(BastDocuments::canUpload($request->user(), $bast), 403);
         abort_unless(BastDocuments::fullyApproved($bast), 422, 'BAST belum selesai disetujui.');
         $data = $request->validate([
-            'signed_pdf' => 'required|file|max:2048|mimetypes:application/pdf',
+            'signed_pdf' => 'required|file|max:'.BastDocuments::signedMaxKb($bast).'|mimetypes:application/pdf',
             'signature_type' => 'required|in:tte,wet',
             'photo' => 'nullable|file|max:2048|mimetypes:image/jpeg,image/png',
             'confirmed' => 'accepted'

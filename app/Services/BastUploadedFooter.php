@@ -55,6 +55,7 @@ final class BastUploadedFooter
                 $pdf->SetXY(10, $height - 9);
                 $pdf->Cell($width - 20, 4, $footer, 0, 0, 'L', false);
             }
+            BastPhotoAppendix::appendTo($pdf, $bast);
             return $pdf->Output('S');
         } catch (\Throwable $e) {
             Log::warning('Draf BAST tidak dapat diberi footer saat pratinjau.', [

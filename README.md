@@ -1,8 +1,20 @@
-# Asetra v1.20.8
+# Asetra v1.21.1
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 **Workflow saat ini:** Persetujuan aplikasi untuk seluruh transaksi pending hanya dilakukan oleh pengelola aktif Unit Kerja pemilik aset. Pemegang aset dan penanggung jawab tetap menjadi pihak dokumen; riwayat transaksi selesai memakai skema persetujuan asal. Persetujuan aplikasi bukan TTE.
+
+## Pembaruan v1.21.1 — perbaikan detail BAST/BAP
+
+- Pisahkan direktif Blade untuk jumlah foto lampiran agar detail BAST/BAP dapat dirender tanpa HTTP 500. Tidak ada perubahan database.
+
+## Pembaruan v1.21.0 — foto aset dan lampiran dokumentasi
+
+- Registrasi/edit manual menyediakan maksimal 3 foto JPG/JPEG/PNG per aset; 2 MB dan 12 megapiksel per foto. Preview sebelum simpan, galeri detail privat, penggantian/penghapusan foto aktif. Excel tidak berubah.
+- Server memvalidasi isi gambar dan menyimpan versi JPEG terkompresi (sisi terpanjang maksimal 1000 px, maksimal 60.000 byte), tanpa EXIF/metadata asli. Foto disimpan privat dalam DB, tidak pada public/storage. Versi lama dipertahankan untuk snapshot dan arsip; tetapkan kebijakan retensi serta backup DB terenkripsi.
+- BAST/BAP multi-aset menambahkan halaman foto A4 landscape setelah tabel lampiran sembilan kolom. Nomor urut dan ID inventaris sesuai snapshot saat pengajuan; preview preset memakai ilustrasi dummy. Aset tanpa foto tidak menambah halaman; dokumen satu aset tetap.
+- Draf PDF/Word unggahan memperoleh foto pada PDF turunan preview/unduhan; arsip asli dan PDF bertanda tangan tidak diubah. Batas PDF bertanda tangan khusus dokumen multi-aset berfoto menjadi 25 MB; draf dan foto dokumentasi terpisah tetap 2 MB.
+- Upgrade: backup DB dan source, hentikan akses/worker, terapkan migration additive dengan `php artisan migrate --force`, lalu bersihkan cache dan uji. Untuk upload tiga foto sekaligus pastikan post_max_size minimal 8M; bila menerima PDF bertanda tangan berfoto atur upload_max_filesize 25M atau lebih, post_max_size minimal 32M, memory_limit sesuai beban (disarankan mulai 512M untuk pengujian besar), dan batas request web server serta paket MySQL sesuai kapasitas. Jangan gunakan migrate:fresh atau seed ulang. Ekstensi GD dan fileinfo diperlukan.
 
 ## Pembaruan v1.20.8 — alur paragraf ketentuan BAST
 

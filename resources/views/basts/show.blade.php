@@ -29,7 +29,13 @@
             <dl class="bast-asset-facts">
                 @foreach ($bast->assetsSnapshot() as $item)
                     <div><dt>{{ $loop->iteration }}. {{ $item['name'] ?? 'Aset' }}</dt>
-                        <dd>ID aset {{ $item['inventory_id'] ?? '—' }} · IMEI {{ $item['imei'] ?? '—' }} · SN {{ $item['serial'] ?? '—' }}</dd></div>
+                        <dd>
+                            ID aset {{ $item['inventory_id'] ?? '—' }} · IMEI {{ $item['imei'] ?? '—' }} · SN {{ $item['serial'] ?? '—' }}
+                            @if (count($bast->assetsSnapshot()) > 1)
+                                · {{ count($item['photo_ids'] ?? []) }} foto lampiran
+                            @endif
+                        </dd>
+                    </div>
                 @endforeach
                 <div><dt>Unit Kerja pemilik</dt><dd>{{ $bast->snapshot['opd']['name'] ?? '—' }}</dd></div>
                 @if (isset($bast->snapshot['holder_opd']))

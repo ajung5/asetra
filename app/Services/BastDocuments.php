@@ -17,6 +17,11 @@ final class BastDocuments
 {
     public const MAX_KB = 2048;
 
+    public static function signedMaxKb(Bast $bast): int
+    {
+        return BastPhotoAppendix::hasPhotos($bast) ? 25600 : self::MAX_KB;
+    }
+
     public static function canUpload(User $actor, Bast $bast): bool
     {
         return $actor->active &&
@@ -41,7 +46,7 @@ final class BastDocuments
         return true;
     }
 
-    private static function payload(UploadedFile $file, string $kind): array
+    private static function payload(UploadedFile $file, string $kind, int $maxKb = self::MAX_KB): array
     {
         $path = $file->getRealPath();
         $bytes = $path === false ? false : file_get_contents($path);
@@ -50,8 +55,8 @@ final class BastDocuments
             'signed' => 'signed_pdf',
             default => 'photo',
         };
-        if ($bytes === false || strlen($bytes) === 0 || strlen($bytes) > self::MAX_KB * 1024) {
-            throw ValidationException::withMessages([$field => 'File kosong, tidak dapat dibaca, atau melebihi 2 MB.']);
+        if ($bytes === false || strlen($bytes) === 0 || strlen($bytes) > $maxKb * 1024) {
+            throw ValidationException::withMessages([$field => 'File kosong, tidak dapat dibaca, atau melebihi '.($maxKb / 1024).' MB.']);
         }
         $mime = new \finfo(FILEINFO_MIME_TYPE)->buffer($bytes);
         if ($kind !== 'photo') {
@@ -142,7 +147,7 @@ final class BastDocuments
         abort_if($pdf === null && $photo === null, 422);
         $payloads = [];
         if ($pdf !== null) {
-            $payloads['signed'] = self::payload($pdf, 'signed');
+            $payloads['signed'] = self::payload($pdf, 'signed', self::signedMaxKb($bast));
         }
         if ($photo !== null) {
             $payloads['photo'] = self::payload($photo, 'photo');

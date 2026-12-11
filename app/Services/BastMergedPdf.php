@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Barryvdh\DomPDF\PDF;
+use App\Models\Bast;
 use Illuminate\Http\Response;
 use setasign\Fpdi\Fpdi;
 use setasign\Fpdi\PdfParser\StreamReader;
@@ -12,7 +13,7 @@ final class BastMergedPdf
 {
     private ?string $bytes = null;
 
-    public function __construct(private PDF $main, private PDF $appendix) {}
+    public function __construct(private PDF $main, private PDF $appendix, private Bast $bast) {}
 
     public function output(): string
     {
@@ -31,6 +32,7 @@ final class BastMergedPdf
             }
         }
 
+        BastPhotoAppendix::appendTo($merged, $this->bast, 72 / 25.4);
         return $this->bytes = $merged->Output('S');
     }
 

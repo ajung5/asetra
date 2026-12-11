@@ -19,7 +19,7 @@ final class BastPdf
             'bast' => $bast, 'items' => $bast->assetsSnapshot(),
         ])->setPaper('a4', 'landscape'));
 
-        return new BastMergedPdf($main, $appendix);
+        return new BastMergedPdf($main, $appendix, $bast);
     }
 
     private static function configure(PdfDocument $pdf): PdfDocument

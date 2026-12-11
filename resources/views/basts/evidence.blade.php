@@ -45,7 +45,7 @@
                     accept="application/pdf,.pdf" required></label>
             <label>Foto dokumentasi (opsional)<input type="file" name="photo"
                     accept="image/jpeg,image/png,.jpg,.jpeg,.png"></label>
-            <p class="text-xs text-slate-500">Maksimal 2 MB per file. File asli disimpan tanpa konversi agar byte
+            <p class="text-xs text-slate-500">PDF maksimal {{ App\Services\BastDocuments::signedMaxKb($bast) / 1024 }} MB; foto dokumentasi maksimal 2 MB. File asli disimpan tanpa konversi agar byte
                 dokumen bertanda tangan tidak berubah. Arsip tidak dapat ditimpa; periksa nomor BAST dan isi dokumen
                 sebelum mengunggah.</p>
             <label class="asetra-confirmation"><input type="checkbox" class="!w-auto" name="confirmed"

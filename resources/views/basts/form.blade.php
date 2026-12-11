@@ -124,7 +124,7 @@
                 </label>
                 <p id="bast-draft-help" class="text-sm text-slate-500 mt-2">
                     Unggah PDF atau Word (.docx) maksimal 2 MB sebelum tanda tangan.
-                    PDF tidak diubah. Word diisi otomatis lalu dikonversi ke PDF. Untuk PDF multi-aset, sertakan daftar aset pada lampiran.
+                    File PDF asli tidak diubah. Word diisi otomatis lalu dikonversi ke PDF. Untuk PDF multi-aset, sertakan daftar aset pada lampiran. Foto aset yang tersimpan otomatis ditambahkan pada preview/unduhan draf multi-aset (bukan arsip asli).
                 </p>
                 <details class="panel mt-3">
                     <summary class="font-semibold cursor-pointer">Panduan placeholder Word</summary>

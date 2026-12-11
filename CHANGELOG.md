@@ -2,6 +2,16 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.21.1] - 2026-12-11
+
+- Perbaiki direktif Blade pada jumlah foto lampiran detail BAST/BAP dan tambah assertion untuk aset dengan/tanpa foto.
+
+## [1.21.0] - 2026-12-11
+
+- Tambah upload/preview foto pada registrasi dan edit manual aset, validasi JPEG/PNG, batas 3 foto × 2 MB, normalisasi JPEG, dan akses privat.
+- Versi foto tersimpan dalam snapshot, ditampilkan sebagai lampiran foto A4 landscape BAST/BAP multi-aset; foto dummy pada preview preset.
+- PDF asli/bertanda tangan tetap utuh; batas arsip bertanda tangan multi-aset berfoto 25 MB. Tambah migration additive dan test regresi.
+
 ## [1.20.8] - 2026-12-11
 
 - Hapus page break paksa sebelum ketentuan BAST bawaan; judul ketentuan pada preset bawaan maupun kustom menggunakan format paragraf normal dan pagination alami. Lampiran aset tetap terpisah.

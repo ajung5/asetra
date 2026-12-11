@@ -382,4 +382,40 @@ class InventoryTest extends TestCase
         $this->assertSame(1, AssetHistory::count());
         $this->post(route('assets.store'), $data)->assertSessionHasErrors(['inventory_id', 'serial']);
     }
+    public function test_manual_asset_photo_upload_preview_validation_and_replacement_are_scoped(): void
+    {
+        [$a, $m, $u] = $this->fixture();
+        $data = $a->only(AssetController::FIELDS);
+        unset($data['holder_id'], $data['archived']);
+        $data['acquired_at'] = '2025-01-12';
+        $data['inventory_id'] = 'INV-PHOTO';
+        $data['serial'] = 'PHOTO-SN';
+        $fake = fn ($name = 'device.jpg') => \Illuminate\Http\UploadedFile::fake()->image($name, 480, 320);
+        $this->actingAs($m)->get(route('assets.create'))->assertOk()
+            ->assertSee('multipart/form-data', false)->assertSee('data-asset-photos', false);
+        $this->post(route('assets.store'), [...$data, 'photos' => [$fake(), $fake('side.png')]])->assertRedirect();
+        $asset = Asset::where('inventory_id', 'INV-PHOTO')->sole();
+        $ids = $asset->photo_ids;
+        $this->assertCount(2, $ids);
+        $this->assertDatabaseCount('asset_photo_versions', 2);
+        $this->get(route('assets.edit', $asset))->assertOk()->assertSee('remove_photos[]', false);
+        $this->get(route('assets.photo', [$asset, $ids[0]]))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->actingAs($u)->get(route('assets.photo', [$asset, $ids[0]]))->assertForbidden();
+        $this->actingAs($m);
+        $this->put(route('assets.update', $asset), [...$data, 'photos' => [$fake(), $fake()]])
+            ->assertSessionHasErrors('photos');
+        $this->put(route('assets.update', $asset), [...$data, 'photos' => [$fake()->size(2049)]])
+            ->assertSessionHasErrors('photos.0');
+        $this->put(route('assets.update', $asset), [...$data, 'photos' => [\Illuminate\Http\UploadedFile::fake()->create('bad.svg', 1, 'image/svg+xml')]])
+            ->assertSessionHasErrors('photos.0');
+        $this->assertSame($ids, $asset->fresh()->photo_ids);
+        $this->put(route('assets.update', $asset), [...$data, 'remove_photos' => [$ids[0]], 'photos' => [$fake()]])
+            ->assertRedirect();
+        $this->assertCount(2, $asset->fresh()->photo_ids);
+        $this->assertNotContains($ids[0], $asset->fresh()->photo_ids);
+        $this->get(route('assets.photo', [$asset, $ids[0]]))->assertNotFound();
+        $this->assertDatabaseCount('asset_photo_versions', 3);
+        $this->assertNotEmpty(\App\Services\AssetPhotos::bytes($asset->uuid, $ids[0]));
+    }
+
 }

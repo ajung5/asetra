@@ -628,4 +628,47 @@ Paragraf biasa',
             file_put_contents(getenv('ASETRA_PDF_QA_DIR').'/word-multi.pdf', $bytes);
         }
     }
+    public function test_multi_asset_photo_appendix_uses_immutable_snapshot_for_bast_and_bap(): void
+    {
+        extract($this->fixture());
+        $jpeg = file_get_contents(resource_path('demo/asset-photo-laptop.jpg'));
+        \Illuminate\Support\Facades\DB::transaction(fn () => \App\Services\AssetPhotos::replace($a, [], [$jpeg]));
+        $id = $a->fresh()->photo_ids[0];
+        $this->actingAs($manager)->post(route('basts.store'), $payload)->assertRedirect();
+        $doc = Bast::sole();
+        $this->assertSame([$id], $doc->assetsSnapshot()[0]['photo_ids']);
+        $this->get(route('basts.show', $doc))->assertOk()
+            ->assertSee('1 foto lampiran')->assertSee('0 foto lampiran');
+        $this->assertTrue(\App\Services\BastPhotoAppendix::hasPhotos($doc));
+        $without = clone $doc;
+        $snapshot = $without->snapshot;
+        $snapshot['assets'][0]['photo_ids'] = [];
+        $without->snapshot = $snapshot;
+        $base = $this->pdfPageSizes(BastPdf::make($without)->output());
+        $with = $this->pdfPageSizes(BastPdf::make($doc)->output());
+        $this->assertCount(count($base) + 1, $with);
+        $last = end($with);
+        $this->assertGreaterThan($last['height'], $last['width']);
+        $this->post(route('basts.approve', $doc), ['confirmation' => 1])->assertRedirect();
+        $fresh = $a->fresh();
+        DB::transaction(fn () => \App\Services\AssetPhotos::replace($fresh, [$id], [file_get_contents(resource_path('demo/asset-photo-router.jpg'))]));
+        $this->assertSame([$id], $doc->fresh()->assetsSnapshot()[0]['photo_ids']);
+        $this->assertSame($jpeg, \App\Services\AssetPhotos::bytes($a->uuid, $id));
+        $this->post(route('basts.store'), array_replace($payload, [
+            'number' => 'PRESET/PHOTO-RETURN', 'type' => 'return', 'occurred_at' => '2025-02-02',
+        ]))->assertRedirect();
+        $ret = Bast::where('type', 'return')->sole();
+        $this->assertSame($a->fresh()->photo_ids, $ret->assetsSnapshot()[0]['photo_ids']);
+        $this->assertTrue(\App\Services\BastPhotoAppendix::hasPhotos($ret));
+        $this->get(route('basts.pdf', $ret))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $original = new Fpdi;
+        $original->AddPage();
+        $original->SetFont('Arial', '', 12);
+        $original->Cell(0, 10, 'Draf contoh');
+        $bytes = $original->Output('S');
+        $derived = \App\Services\BastUploadedFooter::render($ret, $bytes);
+        $this->assertCount(2, $this->pdfPageSizes($derived));
+        $this->assertSame(25600, BastDocuments::signedMaxKb($ret));
+    }
+
 }

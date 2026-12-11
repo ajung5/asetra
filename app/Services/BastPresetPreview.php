@@ -18,9 +18,10 @@ final class BastPresetPreview
         ];
         $items = [$asset];
         if ($scope === 'multiple') {
+            $items[0]['demo_photo'] = 'laptop';
             $items[] = array_replace($asset, [
                 'inventory_id' => 'DEMO-002', 'name' => 'Router Contoh',
-                'serial' => 'SN-DEMO-002', 'model' => 'Model B', 'accessories' => 'Adaptor',
+                'demo_photo' => 'router', 'serial' => 'SN-DEMO-002', 'model' => 'Model B', 'accessories' => 'Adaptor',
             ]);
         }
 
