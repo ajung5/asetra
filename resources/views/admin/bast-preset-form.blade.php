@@ -10,6 +10,14 @@
         @csrf
         @if($preset->exists) @method('PUT') @endif
         <label>Nama preset<input name="name" required maxlength="150" value="{{ old('name', $preset->name) }}" placeholder="Contoh: Peminjaman perangkat TIK"></label>
+        <label>Jumlah aset
+            <select name="asset_scope" required>
+                @foreach (App\Models\BastPreset::ASSET_SCOPES as $value => $scopeLabel)
+                    <option value="{{ $value }}" @selected(old('asset_scope', $preset->asset_scope) === $value)>{{ $scopeLabel }}</option>
+                @endforeach
+            </select>
+        </label>
+        <p class="text-sm text-slate-500">Satu aset: rincian di dokumen utama. Lebih dari satu: daftar aset di lampiran.</p>
         <label>Status
             <select name="active" required>
                 <option value="1" @selected((string) old('active', (int) $preset->active) === '1')>Aktif — dapat dipilih</option>
@@ -38,6 +46,10 @@
             @error('content.'.$field)<p class="text-red-700 text-sm">{{ $message }}</p>@enderror
         @endforeach
         <p class="text-sm text-slate-500">Revisi baru hanya berlaku untuk dokumen yang dibuat setelah penyimpanan. Dokumen yang sudah menggunakan preset sebelumnya tidak berubah.</p>
-        <button class="btn primary" type="submit">Simpan preset</button>
+        <div class="flex flex-wrap gap-2">
+            <button class="btn primary" type="submit">Simpan preset</button>
+            <button class="btn" type="submit" formaction="{{ route('admin.bast-presets.preview-form', $type) }}" formtarget="_blank"><x-icon name="eye" />Preview PDF</button>
+        </div>
+        <p class="text-sm text-slate-500">Preview menggunakan data contoh dan redaksi yang sedang diisi, tanpa menyimpan perubahan.</p>
     </form>
 @endsection

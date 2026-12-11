@@ -14,10 +14,36 @@
         preview.removeAttribute('href');
     };
 
+    const preset = document.getElementById('bast-preset-id');
+    const scopeLabel = document.getElementById('bast-preset-scope');
+    const sampleLink = document.getElementById('bast-preset-preview');
+    const assetChecks = document.querySelectorAll('[name="asset_ids[]"]');
+    const updatePresets = () => {
+        if (!preset) return;
+        const count = 1 + Array.from(assetChecks).filter(item => item.checked).length;
+        const scope = count > 1 ? 'multiple' : 'single';
+        for (const option of preset.options) {
+            const matches = !option.dataset.assetScope || option.dataset.assetScope === scope;
+            if (!matches && option.selected) preset.value = '';
+            option.disabled = !matches;
+            option.hidden = !matches;
+        }
+        if (scopeLabel) scopeLabel.textContent = count + ' item aset — ' +
+            (scope === 'multiple' ? 'preset multi-aset (lampiran)' : 'preset satu aset');
+        if (sampleLink) {
+            const url = new URL(sampleLink.dataset.url, window.location.href);
+            url.searchParams.set('asset_scope', scope);
+            if (preset.value) url.searchParams.set('preset_id', preset.value);
+            sampleLink.href = url.href;
+        }
+    };
+    for (const check of assetChecks) check.addEventListener('change', updatePresets);
+    preset?.addEventListener('change', updatePresets);
+    updatePresets();
+
     const updateSource = () => {
         const isUpload = document.querySelector('[name="draft_source"]:checked')?.value === 'upload';
         const presetSelection = document.getElementById('bast-preset-selection');
-        const preset = document.getElementById('bast-preset-id');
         if (presetSelection && preset) {
             presetSelection.hidden = isUpload;
             preset.disabled = isUpload;

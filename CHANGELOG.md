@@ -2,6 +2,12 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.18.0] - 2026-12-11
+
+- Preview PDF preset dan draft bawaan dengan data contoh, termasuk perubahan redaksi sebelum disimpan.
+- Kategori preset khusus satu aset dan multi-aset; filter otomatis dan validasi backend.
+- Migration kompatibel dengan preset dan snapshot transaksi lama.
+
 ## [1.17.0] - 2026-12-11
 
 - Master preset dinamis BAST dan BAP terpisah, dengan revisi, status aktif, placeholder dan audit log.

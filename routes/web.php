@@ -1,14 +1,14 @@
 <?php
 
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetCategoryController;
+use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetLifecycleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BastController;
-use App\Http\Controllers\BastPresetController;
 use App\Http\Controllers\BastDeletionController;
 use App\Http\Controllers\BastEvidenceController;
+use App\Http\Controllers\BastPresetController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Middleware\ActiveAccount;
@@ -43,11 +43,12 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::get('/assets/{asset}/lifecycle', [AssetLifecycleController::class, 'show'])->name('assets.lifecycle');
     Route::post('/assets/{asset}/lifecycle/{action}', [AssetLifecycleController::class, 'update'])->middleware('throttle:30,1')->name('assets.lifecycle.update');
     Route::get('/assets/{asset}/lifecycle/evidence/{evidence}', [AssetLifecycleController::class, 'evidence'])->whereNumber('evidence')->name('assets.lifecycle.evidence');
+    Route::get('/assets/{asset}/bast/preset-preview', [BastController::class, 'presetSample'])->middleware('throttle:20,1')->name('basts.preset.sample');
     Route::get('/assets/{asset}/bast', [BastController::class, 'create'])->name('basts.create');
     Route::get('/basts/choose', [BastController::class, 'choose'])->name('basts.choose');
     Route::get('/basts', [BastController::class, 'index'])->name('basts.index');
     Route::get('/pengembalian', [BastController::class, 'index'])->name('basts.returns');
-    Route::get('/basts/report/{type}', [BastController::class, 'report'])->whereIn('type', ['handover','return'])->name('basts.report');
+    Route::get('/basts/report/{type}', [BastController::class, 'report'])->whereIn('type', ['handover', 'return'])->name('basts.report');
     Route::post('/basts', [BastController::class, 'store'])->name('basts.store');
     Route::get('/basts/archives', [BastDeletionController::class, 'archives'])->name('basts.archives');
     Route::post('/basts/archives/{archive}/restore', [BastDeletionController::class, 'restore'])->whereNumber('archive')->middleware('throttle:20,1,bast-sensitive')->name('basts.archives.restore');
@@ -67,6 +68,9 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::get('/admin/bast-presets/{type}', [BastPresetController::class, 'index'])->whereIn('type', ['handover', 'return'])->name('admin.bast-presets.index');
     Route::get('/admin/bast-presets/{type}/create', [BastPresetController::class, 'create'])->whereIn('type', ['handover', 'return'])->name('admin.bast-presets.create');
     Route::post('/admin/bast-presets/{type}', [BastPresetController::class, 'save'])->whereIn('type', ['handover', 'return'])->name('admin.bast-presets.store');
+    Route::get('/admin/bast-presets/{type}/standard/{scope}/preview', [BastPresetController::class, 'previewStandard'])->whereIn('type', ['handover', 'return'])->whereIn('scope', ['single', 'multiple'])->middleware('throttle:20,1')->name('admin.bast-presets.preview-standard');
+    Route::match(['post', 'put'], '/admin/bast-presets/{type}/preview', [BastPresetController::class, 'previewForm'])->whereIn('type', ['handover', 'return'])->middleware('throttle:20,1')->name('admin.bast-presets.preview-form');
+    Route::get('/admin/bast-presets/{type}/{preset}/preview', [BastPresetController::class, 'preview'])->whereIn('type', ['handover', 'return'])->whereNumber('preset')->middleware('throttle:20,1')->name('admin.bast-presets.preview');
     Route::get('/admin/bast-presets/{type}/{preset}/edit', [BastPresetController::class, 'edit'])->whereIn('type', ['handover', 'return'])->whereNumber('preset')->name('admin.bast-presets.edit');
     Route::put('/admin/bast-presets/{type}/{preset}', [BastPresetController::class, 'save'])->whereIn('type', ['handover', 'return'])->whereNumber('preset')->name('admin.bast-presets.update');
     Route::get('/admin/categories', [AssetCategoryController::class, 'index'])->name('admin.categories.index');

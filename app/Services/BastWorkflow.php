@@ -11,12 +11,15 @@ use App\Models\Opd;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-class BastWorkflow {
+class BastWorkflow
+{
     /** Shared form/server bounds. Re-read inside the asset lock on submission. */
-    public static function dateBounds(Asset $asset): array {
+    public static function dateBounds(Asset $asset): array
+    {
         $acquired = $asset->acquired_at->toDateString();
         $last = Bast::forAsset($asset->id)->where('status', 'completed')->max('occurred_at');
         $last = $last ? substr((string) $last, 0, 10) : null;
@@ -25,68 +28,69 @@ class BastWorkflow {
             'acquired' => $acquired,
             'latest' => $last,
             'min' => max($acquired, $last ?? $acquired),
-            'max' => now()->toDateString()
+            'max' => now()->toDateString(),
         ];
     }
 
-    private function validateDate(Asset $asset, mixed $date): void {
-        \Illuminate\Support\Facades\Validator::make(
+    private function validateDate(Asset $asset, mixed $date): void
+    {
+        Validator::make(
             ['occurred_at' => $date],
             [
-                'occurred_at' => 'required|date_format:Y-m-d'
+                'occurred_at' => 'required|date_format:Y-m-d',
             ],
             [
                 'occurred_at.required' => 'Tanggal kejadian wajib diisi.',
-                'occurred_at.date_format' => 'Gunakan format tanggal YYYY-MM-DD.'
+                'occurred_at.date_format' => 'Gunakan format tanggal YYYY-MM-DD.',
             ]
         )->validate();
         $bounds = self::dateBounds($asset);
         if ($bounds['min'] > $bounds['max']) {
             throw ValidationException::withMessages([
-                'occurred_at' =>
-                    'Belum ada tanggal BAST yang valid. Tanggal minimum (' .
-                    $bounds['min'] .
-                    ') melewati hari ini. Periksa data perolehan dan riwayat BAST aset.'
+                'occurred_at' => 'Belum ada tanggal BAST yang valid. Tanggal minimum ('.
+                    $bounds['min'].
+                    ') melewati hari ini. Periksa data perolehan dan riwayat BAST aset.',
             ]);
         }
         if ($date < $bounds['min']) {
             throw ValidationException::withMessages([
-                'occurred_at' =>
-                    'Tanggal BAST paling awal ' .
-                    $bounds['min'] .
-                    ' (perolehan: ' .
-                    $bounds['acquired'] .
-                    '; transaksi terakhir: ' .
-                    ($bounds['latest'] ?? 'belum ada') .
-                    '). Pilih tanggal tersebut atau sesudahnya.'
+                'occurred_at' => 'Tanggal BAST paling awal '.
+                    $bounds['min'].
+                    ' (perolehan: '.
+                    $bounds['acquired'].
+                    '; transaksi terakhir: '.
+                    ($bounds['latest'] ?? 'belum ada').
+                    '). Pilih tanggal tersebut atau sesudahnya.',
             ]);
         }
         if ($date > $bounds['max']) {
             throw ValidationException::withMessages([
-                'occurred_at' => 'Tanggal BAST tidak boleh melewati hari ini (' . $bounds['max'] . ').'
+                'occurred_at' => 'Tanggal BAST tidak boleh melewati hari ini ('.$bounds['max'].').',
             ]);
         }
     }
 
-    private function resolvePreset(string $type, ?int $id): ?BastPreset {
+    private function resolvePreset(string $type, ?int $id, int $assetCount): ?BastPreset
+    {
         if ($id === null) {
             return null;
         }
-        $preset = BastPreset::whereKey($id)->where('type', $type)->where('active', true)->lockForUpdate()->first();
-        if (!$preset) {
-            throw ValidationException::withMessages(['preset_id' => 'Preset tidak aktif atau tidak sesuai jenis berita acara.']);
+        $preset = BastPreset::whereKey($id)->where('type', $type)->where('asset_scope', BastPreset::scopeForCount($assetCount))->where('active', true)->lockForUpdate()->first();
+        if (! $preset) {
+            throw ValidationException::withMessages(['preset_id' => 'Preset tidak aktif atau tidak sesuai jenis berita acara dan jumlah aset. Pilih draft yang cocok, ya.']);
         }
 
         return $preset;
     }
 
-    public function updatePreset(User $actor, Bast $bast, ?int $id): void {
+    public function updatePreset(User $actor, Bast $bast, ?int $id): void
+    {
         DB::transaction(function () use ($actor, $bast, $id) {
             $locked = Bast::lockForUpdate()->findOrFail($bast->id);
             Access::bast($actor, $locked);
             abort_unless(Access::canApproveBast($actor, $locked), 403);
             abort_if($locked->draftDocument()->exists(), 422, 'Draf PDF unggahan tidak dapat diganti dengan preset.');
-            $preset = $this->resolvePreset($locked->type, $id);
+            $preset = $this->resolvePreset($locked->type, $id, count($locked->assetsSnapshot()));
             $snapshot = $locked->snapshot;
             $before = $snapshot['draft_preset'] ?? null;
             if ($preset) {
@@ -105,7 +109,8 @@ class BastWorkflow {
         });
     }
 
-    public function create(User $actor, array $d, ?UploadedFile $draft = null): Bast {
+    public function create(User $actor, array $d, ?UploadedFile $draft = null): Bast
+    {
         return DB::transaction(function () use ($actor, $d, $draft) {
             $ids = array_values(array_unique(array_map('intval', [$d['asset_id'], ...($d['asset_ids'] ?? [])])));
             abort_unless(count($ids) <= 100, 422, 'Maksimal 100 aset dalam satu dokumen.');
@@ -127,7 +132,7 @@ class BastWorkflow {
             );
             $holderOpdId = $d['type'] === 'return' ? $a->holderOpdId() : (int) ($d['holder_opd_id'] ?? $ownerId);
             abort_if(
-                !$holderOpdId || (isset($d['holder_opd_id']) && (int) $d['holder_opd_id'] !== $holderOpdId),
+                ! $holderOpdId || (isset($d['holder_opd_id']) && (int) $d['holder_opd_id'] !== $holderOpdId),
                 422,
                 'Unit Kerja pengguna tidak sesuai penugasan aset.'
             );
@@ -154,7 +159,7 @@ class BastWorkflow {
                     ($item->holder_id === $u->id && $item->holderOpdId() === $holderOpdId), 422,
                     'Status dan pengguna seluruh aset harus sesuai jenis transaksi.');
                 if (Bast::forAsset($item->id)->where('status', 'pending')->exists()) {
-                    throw ValidationException::withMessages(['asset_id' => 'Masih ada BAST menunggu untuk aset ' . $item->inventory_id . '.']);
+                    throw ValidationException::withMessages(['asset_id' => 'Masih ada BAST menunggu untuk aset '.$item->inventory_id.'.']);
                 }
                 $this->validateDate($item, $d['occurred_at'] ?? null);
                 $item->forceFill(['ever_bast' => true])->save();
@@ -162,9 +167,9 @@ class BastWorkflow {
             if ($draft !== null && isset($d['preset_id'])) {
                 throw ValidationException::withMessages(['preset_id' => 'Pilih preset atau PDF unggahan, bukan keduanya.']);
             }
-            $preset = $this->resolvePreset($d['type'], isset($d['preset_id']) ? (int) $d['preset_id'] : null);
+            $preset = $this->resolvePreset($d['type'], isset($d['preset_id']) ? (int) $d['preset_id'] : null, count($ids));
             unset($d['asset_ids'], $d['preset_id']);
-            $party = fn($p, $opdId) => [...$p->only(['id', 'name', 'nip']), 'position' => $p->positionForOpd($opdId)];
+            $party = fn ($p, $opdId) => [...$p->only(['id', 'name', 'nip']), 'position' => $p->positionForOpd($opdId)];
             $b = Bast::create([
                 ...$d,
                 'uuid' => (string) Str::uuid(),
@@ -176,13 +181,13 @@ class BastWorkflow {
                     'prepared_by' => $actor->only(['id', 'name']),
                     ...($preset ? ['draft_preset' => $preset->documentSnapshot()] : []),
                     'asset' => $a->toArray(),
-                    ...(count($ids) > 1 ? ['assets' => collect($ids)->map(fn($id) => $assets->get($id)->toArray())->all()] : []),
+                    ...(count($ids) > 1 ? ['assets' => collect($ids)->map(fn ($id) => $assets->get($id)->toArray())->all()] : []),
                     'opd' => $a->opd->toArray(),
                     'holder_opd' => $holderOpd->toArray(),
                     'user' => $party($u, $holderOpdId),
-                    'responsible' => $party($r, $ownerId)
+                    'responsible' => $party($r, $ownerId),
                 ],
-                'approvals' => []
+                'approvals' => [],
             ]);
             $b->additionalAssets()->attach(array_values(array_diff($ids, [$a->id])));
             if ($draft !== null) {
@@ -201,7 +206,8 @@ class BastWorkflow {
         });
     }
 
-    public function approve(User $actor, Bast $b): void {
+    public function approve(User $actor, Bast $b): void
+    {
         DB::transaction(function () use ($actor, $b) {
             $ids = $b->assetIds();
             $assets = Asset::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
@@ -239,7 +245,7 @@ class BastWorkflow {
                     'asset_id' => $a->id,
                     'bast_id' => $b->id,
                     'event' => $b->type,
-                    'snapshot' => array_replace($b->snapshot, ['asset' => collect($b->assetsSnapshot())->firstWhere('id', $a->id) ?? $b->snapshot['asset']])
+                    'snapshot' => array_replace($b->snapshot, ['asset' => collect($b->assetsSnapshot())->firstWhere('id', $a->id) ?? $b->snapshot['asset']]),
                 ]);
             }
             $b->status = 'completed';
@@ -248,12 +254,13 @@ class BastWorkflow {
             Audit::create([
                 'actor_id' => $actor->id,
                 'action' => 'bast.approved',
-                'data' => ['bast' => $b->id, 'function' => $slot]
+                'data' => ['bast' => $b->id, 'function' => $slot],
             ]);
         });
     }
 
-    public function cancel(User $actor, Bast $b, string $reason): void {
+    public function cancel(User $actor, Bast $b, string $reason): void
+    {
         DB::transaction(function () use ($actor, $b, $reason) {
             $ids = $b->assetIds();
             $assets = Asset::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
@@ -263,13 +270,13 @@ class BastWorkflow {
             $canCancel =
                 $actor->admin() ||
                 $actor->id === $b->responsible_id ||
-                ($actor->id === $b->manager_id && (!$b->twoParty() || Access::canPrepareBast($actor, $b->asset)));
+                ($actor->id === $b->manager_id && (! $b->twoParty() || Access::canPrepareBast($actor, $b->asset)));
             abort_unless($b->status === 'pending' && $canCancel, 403);
             $b->update(['status' => 'cancelled', 'pending_asset_id' => null, 'reason' => $reason]);
             Audit::create([
                 'actor_id' => $actor->id,
                 'action' => 'bast.cancelled',
-                'data' => ['bast' => $b->id, 'reason' => $reason]
+                'data' => ['bast' => $b->id, 'reason' => $reason],
             ]);
         });
     }

@@ -5,7 +5,7 @@
         Unit Kerja pemilik: {{ $bast->snapshot['opd']['name'] ?? '—' }}<br>
         Unit Kerja pengguna: {{ $bast->snapshot['holder_opd']['name'] ?? ($bast->snapshot['opd']['name'] ?? '—') }}<br>
         Total: {{ count($items) }} item aset
-        @if ($bast->status !== 'completed')<br>{{ $bast->status === 'cancelled' ? 'DIBATALKAN' : 'DRAFT — MENUNGGU PERSETUJUAN' }}@endif
+        @if ($bast->status !== 'completed')<br>{{ ($bast->snapshot['preview'] ?? false) ? 'PREVIEW — BUKAN DOKUMEN RESMI' : ($bast->status === 'cancelled' ? 'DIBATALKAN' : 'DRAFT — MENUNGGU PERSETUJUAN') }}@endif
     </div>
     <table class="appendix-table">
         <thead><tr>

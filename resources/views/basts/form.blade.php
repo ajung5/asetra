@@ -108,11 +108,13 @@
                     <select id="bast-preset-id" name="preset_id">
                         <option value="" @selected(!old('preset_id'))>Standar Asetra (bawaan)</option>
                         @foreach ($presets as $preset)
-                            <option value="{{ $preset->id }}" @selected(old('preset_id') == $preset->id)>{{ $preset->name }} · Rev. {{ $preset->revision }}</option>
+                            <option value="{{ $preset->id }}" data-asset-scope="{{ $preset->asset_scope }}" @selected(old('preset_id') == $preset->id)>{{ $preset->name }} · {{ App\Models\BastPreset::ASSET_SCOPES[$preset->asset_scope] }} · Rev. {{ $preset->revision }}</option>
                         @endforeach
                     </select>
                 </label>
-                <p class="text-sm text-slate-500">Preset aktif sesuai jenis dokumen. Isi disimpan bersama transaksi; perubahan master tidak mengubah draft yang telah dibuat.</p>
+                <p id="bast-preset-scope" class="text-sm font-semibold" aria-live="polite"></p>
+                <a class="btn mt-2" id="bast-preset-preview" data-url="{{ route('basts.preset.sample', $asset) }}" href="{{ route('basts.preset.sample', [$asset, 'asset_scope' => 'single']) }}" target="_blank" rel="noopener noreferrer"><x-icon name="eye" />Preview contoh PDF</a>
+                <p class="text-sm text-slate-500">Preset aktif sesuai jenis dokumen dan jumlah aset. Isi disimpan bersama transaksi; perubahan master tidak mengubah draft yang telah dibuat.</p>
             </div>
             <div id="bast-draft-upload" class="mt-3">
                 <label for="bast-draft-pdf">File PDF draf

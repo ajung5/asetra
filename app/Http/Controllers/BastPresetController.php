@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Audit;
 use App\Models\BastPreset;
+use App\Services\BastPresetPreview;
 use App\Services\BastPresetText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -22,18 +24,22 @@ class BastPresetController extends Controller
     public function index(Request $request, string $type): View
     {
         $this->authorizeType($request, $type);
-        $search = $request->validate(['q' => 'nullable|string|max:150'])['q'] ?? '';
+        $filters = $request->validate(['q' => 'nullable|string|max:150', 'asset_scope' => 'nullable|in:single,multiple']);
+        $search = $filters['q'] ?? '';
+        $scope = $filters['asset_scope'] ?? '';
         $records = BastPreset::where('type', $type)
+            ->when($scope !== '', fn ($q) => $q->where('asset_scope', $scope))
             ->when($search !== '', fn ($q) => $q->where('name', 'like', '%'.$search.'%'))
             ->orderByDesc('active')->orderBy('name')->orderBy('id')->paginate(25)->withQueryString();
 
-        return view('admin.bast-presets', compact('type', 'records', 'search'));
+        return view('admin.bast-presets', compact('type', 'records', 'search', 'scope'));
     }
 
     public function create(Request $request, string $type): View
     {
         $this->authorizeType($request, $type);
-        $preset = new BastPreset(['type' => $type, 'active' => true, 'content' => BastPresetText::defaults($type)]);
+        $scope = $request->validate(['asset_scope' => 'nullable|in:single,multiple'])['asset_scope'] ?? 'single';
+        $preset = new BastPreset(['type' => $type, 'asset_scope' => $scope, 'active' => true, 'content' => BastPresetText::defaults($type)]);
 
         return view('admin.bast-preset-form', compact('type', 'preset'));
     }
@@ -45,10 +51,10 @@ class BastPresetController extends Controller
         return view('admin.bast-preset-form', compact('type', 'preset'));
     }
 
-    public function save(Request $request, string $type, ?BastPreset $preset = null): RedirectResponse
+    private function validatedContent(Request $request): array
     {
-        $this->authorizeType($request, $type, $preset);
         $data = $request->validate([
+            'asset_scope' => 'required|in:single,multiple',
             'name' => 'required|string|max:150',
             'active' => 'required|boolean',
             'content' => 'required|array:title,opening,transfer,terms,closing',
@@ -69,6 +75,37 @@ class BastPresetController extends Controller
             throw ValidationException::withMessages(['content.opening' => 'Paragraf pembuka wajib memuat placeholder {tanggal}.']);
         }
         $data['content']['terms'] = $data['content']['terms'] ?? '';
+
+        return $data;
+    }
+
+    public function preview(Request $request, string $type, BastPreset $preset): Response
+    {
+        $this->authorizeType($request, $type, $preset);
+
+        return BastPresetPreview::response($type, $preset->asset_scope, $preset);
+    }
+
+    public function previewStandard(Request $request, string $type, string $scope): Response
+    {
+        $this->authorizeType($request, $type);
+        abort_unless(array_key_exists($scope, BastPreset::ASSET_SCOPES), 404);
+
+        return BastPresetPreview::response($type, $scope);
+    }
+
+    public function previewForm(Request $request, string $type): Response
+    {
+        $this->authorizeType($request, $type);
+        $data = $this->validatedContent($request);
+
+        return BastPresetPreview::response($type, $data['asset_scope'], new BastPreset([...$data, 'type' => $type]));
+    }
+
+    public function save(Request $request, string $type, ?BastPreset $preset = null): RedirectResponse
+    {
+        $this->authorizeType($request, $type, $preset);
+        $data = $this->validatedContent($request);
         DB::transaction(function () use ($request, $type, $preset, $data) {
             $record = $preset ? BastPreset::where('type', $type)->lockForUpdate()->findOrFail($preset->id) : new BastPreset;
             $before = $record->exists ? $record->documentSnapshot() : null;
@@ -76,7 +113,7 @@ class BastPresetController extends Controller
             Audit::create([
                 'actor_id' => $request->user()->id,
                 'action' => $before ? 'bast-preset.updated' : 'bast-preset.created',
-                'data' => ['preset_id' => $record->id, 'type' => $type, 'revision' => $record->revision, 'active' => $record->active],
+                'data' => ['preset_id' => $record->id, 'type' => $type, 'asset_scope' => $record->asset_scope, 'revision' => $record->revision, 'active' => $record->active],
             ]);
         });
 

@@ -8,8 +8,10 @@ use App\Models\BastPreset;
 use App\Models\Opd;
 use App\Models\User;
 use App\Services\BastPdf;
+use App\Services\BastPresetPreview;
 use App\Services\BastPresetText;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -48,7 +50,7 @@ class BastPresetTest extends TestCase
     {
         extract($this->fixture());
         $route = route('admin.bast-presets.store', 'handover');
-        $data = ['name' => 'Draf Peminjaman', 'active' => true, 'content' => BastPresetText::defaults('handover')];
+        $data = ['name' => 'Draf Peminjaman', 'asset_scope' => 'single', 'active' => true, 'content' => BastPresetText::defaults('handover')];
 
         $this->post($route, $data)->assertRedirect(route('login'));
         $this->actingAs($manager)->post($route, $data)->assertForbidden();
@@ -77,9 +79,9 @@ class BastPresetTest extends TestCase
             'opening' => 'Pembuka {tanggal} dengan {jumlah_aset} item.',
             'terms' => 'Ketentuan khusus untuk {pengguna}. <script>alert(1)</script>',
         ]);
-        $preset = BastPreset::factory()->create(['name' => 'Draft Serah Terima', 'content' => $content]);
-        $returnPreset = BastPreset::factory()->forReturn()->create(['name' => 'Draft Pengembalian']);
-        $inactive = BastPreset::factory()->create(['name' => 'Draft Nonaktif', 'active' => false]);
+        $preset = BastPreset::factory()->multiple()->create(['name' => 'Draft Serah Terima', 'content' => $content]);
+        $returnPreset = BastPreset::factory()->forReturn()->multiple()->create(['name' => 'Draft Pengembalian']);
+        $inactive = BastPreset::factory()->multiple()->create(['name' => 'Draft Nonaktif', 'active' => false]);
         $this->actingAs($manager)->get(route('basts.create', $a))->assertOk()->assertSee('Draft Serah Terima')->assertDontSee('Draft Pengembalian')->assertDontSee('Draft Nonaktif');
 
         foreach ([$returnPreset, $inactive] as $rejected) {
@@ -98,7 +100,7 @@ class BastPresetTest extends TestCase
         $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
 
         $this->actingAs($admin)->put(route('admin.bast-presets.update', ['handover', $preset]), [
-            'name' => 'Draft Revisi', 'active' => false,
+            'name' => 'Draft Revisi', 'asset_scope' => 'multiple', 'active' => false,
             'content' => array_replace($content, ['title' => 'JUDUL BARU']),
         ])->assertRedirect();
         $this->assertSame(2, $preset->fresh()->revision);
@@ -150,8 +152,8 @@ class BastPresetTest extends TestCase
     public function test_manager_can_select_draft_on_pending_document_but_holder_and_completed_documents_cannot(): void
     {
         extract($this->fixture());
-        $preset = BastPreset::factory()->create();
-        $returnPreset = BastPreset::factory()->forReturn()->create();
+        $preset = BastPreset::factory()->multiple()->create();
+        $returnPreset = BastPreset::factory()->forReturn()->multiple()->create();
         $this->actingAs($holder)->post(route('basts.store'), $payload)->assertRedirect();
         $doc = Bast::sole();
         $url = route('basts.preset.update', $doc);
@@ -188,5 +190,88 @@ class BastPresetTest extends TestCase
         $pdf = BastPdf::make($doc);
         $this->assertStringStartsWith('%PDF', $pdf->output());
         $this->assertGreaterThan(3, $pdf->getDomPDF()->getCanvas()->get_page_count());
+    }
+
+    public function test_preview_pdf_uses_dummy_data_for_each_scope_without_creating_transactions(): void
+    {
+        extract($this->fixture());
+        $single = BastPreset::factory()->create(['active' => false]);
+        $multiple = BastPreset::factory()->forReturn()->multiple()->create();
+        $url = route('admin.bast-presets.preview', ['handover', $single]);
+        $this->get($url)->assertRedirect(route('login'));
+        $this->actingAs($manager)->get($url)->assertForbidden();
+        $this->actingAs($admin)->get(route('admin.bast-presets.preview', ['return', $single]))->assertNotFound();
+        foreach ([$single, $multiple] as $preset) {
+            $response = $this->get(route('admin.bast-presets.preview', [$preset->type, $preset]))
+                ->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF', $response->getContent());
+            $sample = BastPresetPreview::sample($preset->type, $preset->asset_scope, $preset);
+            $html = view('basts.pdf', ['bast' => $sample])->render();
+            $this->assertStringContainsString('PREVIEW — BUKAN DOKUMEN RESMI', $html);
+            if ($preset->asset_scope === 'multiple') {
+                $this->assertStringContainsString('DEMO-002', $html);
+                $this->assertStringContainsString('data-layout="asset-appendix"', $html);
+            } else {
+                $this->assertStringNotContainsString('data-layout="asset-appendix"', $html);
+                $this->assertStringContainsString('DEMO-001', $html);
+            }
+        }
+
+        $data = ['name' => 'Belum disimpan', 'asset_scope' => 'multiple', 'active' => true, 'content' => BastPresetText::defaults('handover')];
+        $this->post(route('admin.bast-presets.preview-form', 'handover'), $data)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->put(route('admin.bast-presets.preview-form', 'handover'), $data)->assertOk();
+        $this->get(route('admin.bast-presets.preview-standard', ['return', 'single']))->assertOk();
+        $this->assertDatabaseCount('bast_presets', 2);
+        $this->assertDatabaseCount('basts', 0);
+        $this->assertFalse($a->fresh()->ever_bast);
+    }
+
+    public function test_scope_is_validated_for_creation_review_and_sample_preview(): void
+    {
+        extract($this->fixture());
+        $single = BastPreset::factory()->create(['name' => 'Satu aset saja']);
+        $multi = BastPreset::factory()->multiple()->create(['name' => 'Banyak aset saja']);
+        $this->actingAs($admin)->get(route('admin.bast-presets.index', ['type' => 'handover', 'asset_scope' => 'single']))
+            ->assertOk()->assertSee('Satu aset saja')->assertDontSee('Banyak aset saja');
+        $this->post(route('admin.bast-presets.store', 'handover'), [
+            'name' => 'Invalid', 'asset_scope' => 'all', 'active' => true, 'content' => BastPresetText::defaults('handover'),
+        ])->assertSessionHasErrors('asset_scope');
+
+        $this->actingAs($manager)->get(route('basts.create', $a))->assertOk()
+            ->assertSee('data-asset-scope="single"', false)->assertSee('data-asset-scope="multiple"', false);
+        $this->get(route('basts.preset.sample', [$a, 'asset_scope' => 'single', 'preset_id' => $single->id]))->assertOk();
+        $this->get(route('basts.preset.sample', [$a, 'asset_scope' => 'multiple', 'preset_id' => $single->id]))->assertNotFound();
+        $this->post(route('basts.store'), [...$payload, 'preset_id' => $single->id])->assertSessionHasErrors('preset_id');
+        $this->post(route('basts.store'), [...$payload, 'asset_ids' => [], 'preset_id' => $multi->id])->assertSessionHasErrors('preset_id');
+        $this->assertDatabaseCount('basts', 0);
+
+        $this->post(route('basts.store'), [...$payload, 'preset_id' => $multi->id])->assertRedirect();
+        $doc = Bast::sole();
+        $this->assertSame('multiple', $doc->snapshot['draft_preset']['asset_scope']);
+        $this->get(route('basts.show', $doc))->assertOk()->assertDontSee('Satu aset saja')->assertSee('Banyak aset saja');
+        $this->put(route('basts.preset.update', $doc), ['preset_id' => $single->id])->assertSessionHasErrors('preset_id');
+        $this->assertSame($multi->id, $doc->fresh()->snapshot['draft_preset']['id']);
+    }
+
+    public function test_migration_preserves_old_presets_in_both_categories(): void
+    {
+        $migration = require database_path('migrations/2026_12_11_094556_add_asset_scope_to_bast_presets.php');
+        $migration->down();
+        $content = BastPresetText::defaults('return');
+        $id = DB::table('bast_presets')->insertGetId([
+            'type' => 'return', 'name' => 'Preset lama', 'active' => false, 'revision' => 4,
+            'content' => json_encode($content), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $migration->up();
+
+        $original = BastPreset::findOrFail($id);
+        $copy = BastPreset::where('asset_scope', 'multiple')->sole();
+        $this->assertSame('single', $original->asset_scope);
+        $this->assertSame($original->name, $copy->name);
+        $this->assertSame($content, $original->content);
+        $this->assertSame($content, $copy->content);
+        $this->assertSame(4, $copy->revision);
+        $this->assertFalse($copy->active);
     }
 }
