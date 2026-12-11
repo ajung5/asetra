@@ -13,7 +13,9 @@ final class BastPdf
         $multi = count($bast->assetsSnapshot()) > 1;
         $main = self::configure(Pdf::loadView('basts.pdf', ['bast' => $bast, 'omitAppendix' => $multi])->setPaper('a4', 'portrait'));
         if (! $multi) {
-            return $main;
+            return BastPhotoAppendix::hasPhotos($bast)
+                ? new BastMergedPdf($main, null, $bast)
+                : $main;
         }
         $appendix = self::configure(Pdf::loadView('basts.pdf-appendix-document', [
             'bast' => $bast, 'items' => $bast->assetsSnapshot(),

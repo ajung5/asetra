@@ -13,7 +13,7 @@ final class BastMergedPdf
 {
     private ?string $bytes = null;
 
-    public function __construct(private PDF $main, private PDF $appendix, private Bast $bast) {}
+    public function __construct(private PDF $main, private ?PDF $appendix, private Bast $bast) {}
 
     public function output(): string
     {
@@ -22,7 +22,7 @@ final class BastMergedPdf
         }
         $merged = new Fpdi('P', 'pt');
         $merged->SetAutoPageBreak(false);
-        foreach ([$this->main, $this->appendix] as $part) {
+        foreach (array_filter([$this->main, $this->appendix]) as $part) {
             $count = $merged->setSourceFile(StreamReader::createByString($part->output()));
             for ($page = 1; $page <= $count; $page++) {
                 $template = $merged->importPage($page);

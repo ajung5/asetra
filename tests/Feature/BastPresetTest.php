@@ -713,4 +713,52 @@ Paragraf biasa',
         $this->assertCount(1, $this->pdfPageSizes($bytes));
     }
 
+    public function test_single_asset_bast_and_bap_append_only_primary_photo(): void
+    {
+        extract($this->fixture());
+        $payload['asset_ids'] = [];
+        $jpeg = file_get_contents(resource_path('demo/asset-photo-laptop.jpg'));
+        DB::transaction(fn () => \App\Services\AssetPhotos::replace($a, [], [$jpeg, $jpeg, $jpeg]));
+        $this->actingAs($manager)->post(route('basts.store'), $payload)->assertRedirect();
+        $doc = Bast::sole();
+        $this->assertCount(1, $doc->assetsSnapshot());
+        $this->assertCount(3, $doc->assetsSnapshot()[0]['photo_ids']);
+        $this->get(route('basts.show', $doc))->assertOk()->assertSee('1 foto lampiran');
+        $this->post(route('basts.approve', $doc), ['confirmation' => 1])->assertRedirect();
+        $this->post(route('basts.store'), array_replace($payload, [
+            'number' => 'PRESET/SINGLE-RETURN', 'type' => 'return', 'occurred_at' => '2025-02-02',
+        ]))->assertRedirect();
+        $ret = Bast::where('type', 'return')->sole();
+        foreach ([$doc->fresh(), $ret] as $bast) {
+            $this->assertTrue(\App\Services\BastPhotoAppendix::hasPhotos($bast));
+            $without = clone $bast;
+            $snapshot = $without->snapshot;
+            $snapshot['asset']['photo_ids'] = [];
+            if (isset($snapshot['assets'])) {
+                $snapshot['assets'][0]['photo_ids'] = [];
+            }
+            $without->snapshot = $snapshot;
+            $this->assertFalse(\App\Services\BastPhotoAppendix::hasPhotos($without));
+            $base = $this->pdfPageSizes(BastPdf::make($without)->output());
+            $pages = $this->pdfPageSizes(BastPdf::make($bast)->output());
+            $this->assertCount(count($base) + 1, $pages);
+            $last = end($pages);
+            $this->assertGreaterThan($last['height'], $last['width']);
+            $this->assertStringNotContainsString('data-layout="asset-appendix"', view('basts.pdf', ['bast' => $bast])->render());
+            $gallery = new Fpdi('L', 'mm', 'A4');
+            $gallery->SetAutoPageBreak(false);
+            \App\Services\BastPhotoAppendix::appendTo($gallery, $bast);
+            $this->assertSame(1, preg_match_all('~/Subtype\s*/Image\b~', $gallery->Output('S')));
+            $original = new Fpdi;
+            $original->AddPage();
+            $original->SetFont('Arial', '', 12);
+            $original->Cell(0, 10, 'Draf contoh');
+            $this->assertCount(2, $this->pdfPageSizes(\App\Services\BastUploadedFooter::render($bast, $original->Output('S'))));
+            $this->assertSame(25600, BastDocuments::signedMaxKb($bast));
+        }
+        foreach (['handover', 'return'] as $type) {
+            $this->assertTrue(\App\Services\BastPhotoAppendix::hasPhotos(BastPresetPreview::sample($type, 'single')));
+        }
+    }
+
 }

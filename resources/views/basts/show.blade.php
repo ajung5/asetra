@@ -31,9 +31,7 @@
                     <div><dt>{{ $loop->iteration }}. {{ $item['name'] ?? 'Aset' }}</dt>
                         <dd>
                             ID aset {{ $item['inventory_id'] ?? '—' }} · IMEI {{ $item['imei'] ?? '—' }} · SN {{ $item['serial'] ?? '—' }}
-                            @if (count($bast->assetsSnapshot()) > 1)
-                                · {{ empty($item['photo_ids']) ? 0 : 1 }} foto lampiran
-                            @endif
+                            · {{ empty($item['photo_ids']) ? 0 : 1 }} foto lampiran
                         </dd>
                     </div>
                 @endforeach

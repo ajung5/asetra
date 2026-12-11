@@ -9,9 +9,11 @@ final class BastPhotoAppendix
 {
     public static function hasPhotos(Bast $bast): bool
     {
-        $items = $bast->snapshot['assets'] ?? [];
-        return count($items) > 1 && collect($items)->contains(fn ($item) =>
-            !empty($item['photo_ids']) || (!empty($bast->snapshot['preview']) && isset($item['demo_photo'])));
+        $snapshot = $bast->snapshot ?? [];
+        $items = $snapshot['assets'] ?? (isset($snapshot['asset']) ? [$snapshot['asset']] : []);
+        return collect($items)->contains(fn ($item) =>
+            self::primaryPhotoId($item) !== null || (!empty($snapshot['preview'])
+                && in_array($item['demo_photo'] ?? '', ['laptop', 'router'], true)));
     }
 
     /** The first retained photo in the snapshot is the primary photo. */
@@ -43,7 +45,7 @@ final class BastPhotoAppendix
         return $jpeg;
     }
 
-    /** Append after the existing inventory table, never modify its nine columns. */
+    /** Append after the main document or its multi-asset inventory table. */
     public static function appendTo(Fpdi $pdf, Bast $bast, float $unit = 1): void
     {
         if (!self::hasPhotos($bast)) {
@@ -59,7 +61,8 @@ final class BastPhotoAppendix
             $pdf->Cell($mm($w), $mm($h), $value, 0, 0, $align);
         };
         $count = 0;
-        foreach ($bast->assetsSnapshot() as $index => $item) {
+        $items = $bast->assetsSnapshot();
+        foreach ($items as $index => $item) {
             $photoId = self::primaryPhotoId($item);
             $demo = !empty($bast->snapshot['preview']) && in_array($item['demo_photo'] ?? '', ['laptop', 'router'], true);
             if (!$photoId && !$demo) {
@@ -86,7 +89,7 @@ final class BastPhotoAppendix
             }
             // Three assets across and two rows on each A4 landscape page.
             $slot = $count % 6;
-            $x = 17 + ($slot % 3) * 89;
+            $x = count($items) === 1 ? 106 : 17 + ($slot % 3) * 89;
             $y = 34 + intdiv($slot, 3) * 79;
             $pdf->SetFont('Arial', 'B', 10);
             $name = $text(($index + 1).'. '.$item['name'], 160);

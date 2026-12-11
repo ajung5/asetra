@@ -2,6 +2,10 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.21.4] - 2026-12-11
+
+- Tambahkan lampiran foto utama untuk BAST/BAP satu aset, termasuk preview preset serta PDF turunan unggahan Word/PDF. Pertahankan dokumen utama, snapshot dan format multi-aset; tidak ada migration tambahan.
+
 ## [1.21.3] - 2026-12-11
 
 - Selaraskan lampiran rincian BAST/BAP dengan referensi Word: metadata nomor dan tanggal saja, posisi kiri/kanan, nama aset tebal dan perataan sel.

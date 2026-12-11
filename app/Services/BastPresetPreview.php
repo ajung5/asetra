@@ -14,11 +14,10 @@ final class BastPresetPreview
             'code' => 'CONTOH-01', 'inventory_id' => 'DEMO-001', 'name' => 'Laptop Contoh',
             'brand' => 'Merek Contoh', 'model' => 'Model A', 'serial' => 'SN-DEMO-001',
             'imei' => '-', 'acquired_at' => '2025-01-01', 'unit' => 'unit',
-            'condition' => 'Baik', 'accessories' => 'Adaptor; Tas',
+            'condition' => 'Baik', 'accessories' => 'Adaptor; Tas', 'demo_photo' => 'laptop',
         ];
         $items = [$asset];
         if ($scope === 'multiple') {
-            $items[0]['demo_photo'] = 'laptop';
             $items[] = array_replace($asset, [
                 'inventory_id' => 'DEMO-002', 'name' => 'Router Contoh',
                 'demo_photo' => 'router', 'serial' => 'SN-DEMO-002', 'model' => 'Model B', 'accessories' => 'Adaptor',

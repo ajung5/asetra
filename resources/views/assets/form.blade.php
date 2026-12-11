@@ -69,7 +69,7 @@
         </div>
         <fieldset class="mt-6 border-t pt-4">
             <legend class="font-semibold">Foto aset (opsional)</legend>
-            <p class="text-sm text-slate-500">Maksimal 3 foto per aset. JPG/JPEG/PNG, 2 MB per foto, maksimal 12 megapiksel. Foto dikompresi; hanya foto pertama dicantumkan pada lampiran BAST/BAP multi-aset.</p>
+            <p class="text-sm text-slate-500">Maksimal 3 foto per aset. JPG/JPEG/PNG, 2 MB per foto, maksimal 12 megapiksel. Foto dikompresi; hanya foto pertama dicantumkan pada lampiran BAST/BAP satu maupun multi-aset.</p>
             @if ($asset->exists && !empty($asset->photo_ids))
                 <div class="asset-photo-grid">
                     @foreach ($asset->photo_ids as $id)
