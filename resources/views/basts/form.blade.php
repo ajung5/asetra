@@ -117,14 +117,31 @@
                 <p class="text-sm text-slate-500">Preset aktif sesuai jenis dokumen dan jumlah aset. Isi disimpan bersama transaksi; perubahan master tidak mengubah draft yang telah dibuat.</p>
             </div>
             <div id="bast-draft-upload" class="mt-3">
-                <label for="bast-draft-pdf">File PDF draf
-                    <input id="bast-draft-pdf" type="file" name="draft_pdf" accept=".pdf,application/pdf"
+                <label for="bast-draft-pdf">File draf PDF atau Word (.docx)
+                    <input id="bast-draft-pdf" type="file" name="draft_pdf" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                         aria-describedby="bast-draft-help">
                 </label>
                 <p id="bast-draft-help" class="text-sm text-slate-500 mt-2">
-                    Untuk sumber unggahan, pilih PDF maksimal 2 MB sebelum tanda tangan.
-                    Pastikan nomor, aset, tanggal, dan pihak dalam PDF sesuai dengan formulir. Untuk lebih dari satu aset, sertakan daftar aset pada lampiran PDF unggahan.
+                    Unggah PDF atau Word (.docx) maksimal 2 MB sebelum tanda tangan.
+                    PDF tidak diubah. Word diisi otomatis lalu dikonversi ke PDF. Untuk PDF multi-aset, sertakan daftar aset pada lampiran.
                 </p>
+                <details class="panel mt-3">
+                    <summary class="font-semibold cursor-pointer">Panduan placeholder Word</summary>
+                    <p class="text-sm mt-2">Ketik placeholder dalam teks biasa. Wajib: <code>{nomor}</code> dan <code>{tanggal}</code>. Untuk 1 aset, gunakan <code>{id_aset}</code> atau <code>{daftar_aset}</code>. Untuk multi-aset, letakkan <code>{daftar_aset}</code> pada paragraf terakhir setelah tanda tangan (tanpa page break manual); sistem membuat lampiran tabel otomatis.</p>
+                    <p class="text-sm mt-2 font-semibold">Dokumen dan para pihak (semua kategori)</p>
+                    <div class="flex flex-wrap gap-2 mt-2">
+                        @foreach (array_merge(App\Services\BastPresetText::TOKENS, array_diff(App\Services\BastWordTemplate::PARTY_TOKENS, ['{tahun_perolehan}'])) as $token)
+                            <code class="dark-pill grey">{{ $token }}</code>
+                        @endforeach
+                    </div>
+                    <p class="text-sm mt-2 font-semibold">Rincian khusus 1 aset</p>
+                    <div class="flex flex-wrap gap-2 mt-2">
+                        @foreach (array_merge(array_keys(App\Services\BastWordTemplate::ASSET_TOKENS), ['{tahun_perolehan}']) as $token)
+                            <code class="dark-pill grey">{{ $token }}</code>
+                        @endforeach
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2">Gunakan .docx biasa, tanpa makro, objek tertanam, tautan eksternal, atau field dinamis selain nomor halaman. Preview PDF tersedia setelah pengajuan berhasil.</p>
+                </details>
                 <a class="btn mt-3" id="bast-draft-local-preview" target="_blank" rel="noopener noreferrer" hidden>Lihat PDF yang dipilih</a>
             </div>
         </fieldset>

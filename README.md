@@ -1,8 +1,15 @@
-# Asetra v1.18.0
+# Asetra v1.19.0
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 **Workflow saat ini:** Persetujuan aplikasi untuk seluruh transaksi pending hanya dilakukan oleh pengelola aktif Unit Kerja pemilik aset. Pemegang aset dan penanggung jawab tetap menjadi pihak dokumen; riwayat transaksi selesai memakai skema persetujuan asal. Persetujuan aplikasi bukan TTE.
+
+## Pembaruan v1.19.0 — preset bawaan dan template Word
+
+- Empat preset bawaan (BAST/BAP, satu/multi-aset) dapat diedit admin; kategori tetap aktif dan revisi disimpan pada transaksi baru.
+- Draf unggahan mendukung PDF dan DOCX (maksimal 2 MB). Word memakai placeholder di teks, header, footer dan tabel; daftar multi-aset otomatis menjadi tabel lampiran jika `{daftar_aset}` ditempatkan sebagai paragraf terakhir.
+- Untuk Word, pasang LibreOffice 7.4 atau lebih baru di host/server dan atur `ASETRA_SOFFICE` ke executable `soffice` (misalnya `/usr/bin/soffice` di Linux atau `/Applications/LibreOffice.app/Contents/MacOS/soffice` di macOS). Jalankan konverter sebagai user layanan terbatas, dengan akses jaringan dibatasi. PDF unggahan tetap bisa dipakai tanpa LibreOffice.
+- File Word asli tidak disimpan; SHA-256 sumber dan PDF hasil konversi tersimpan. File bertanda tangan tetap PDF. Jalankan `php artisan migrate --force`.
 
 ## Pembaruan v1.18.0 — preview dan kategori preset
 

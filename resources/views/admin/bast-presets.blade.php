@@ -12,10 +12,17 @@
     </div>
     <section class="panel mb-4">
         <h2 class="font-semibold">Standar Asetra (bawaan)</h2>
-        <p class="text-sm text-slate-500">Draft standar selalu tersedia. Buat preset baru untuk menyesuaikan redaksinya.</p>
+        <p class="text-sm text-slate-500">Draft bawaan selalu aktif. Admin dapat mengedit redaksi masing-masing kategori tanpa mengubah transaksi yang sudah dibuat.</p>
         <div class="flex flex-wrap gap-2 mt-3">
-            @foreach (App\Models\BastPreset::ASSET_SCOPES as $value => $scopeLabel)
-                <a class="btn" target="_blank" rel="noopener noreferrer" href="{{ route('admin.bast-presets.preview-standard', [$type, $value]) }}"><x-icon name="eye" />Preview standar · {{ $scopeLabel }}</a>
+            @foreach ($standards as $standard)
+                <div class="panel flex-1">
+                    <strong>{{ $standard->name }}</strong>
+                    <p class="text-sm text-slate-500">{{ App\Models\BastPreset::ASSET_SCOPES[$standard->asset_scope] }} · Rev. {{ $standard->revision }}</p>
+                    <div class="flex flex-wrap gap-2 mt-2">
+                        <a class="btn" target="_blank" rel="noopener noreferrer" href="{{ route('admin.bast-presets.preview-standard', [$type, $standard->asset_scope]) }}"><x-icon name="eye" />Preview</a>
+                        <a class="btn" href="{{ route('admin.bast-presets.edit', [$type, $standard]) }}"><x-icon name="edit" />Edit preset bawaan</a>
+                    </div>
+                </div>
             @endforeach
         </div>
     </section>

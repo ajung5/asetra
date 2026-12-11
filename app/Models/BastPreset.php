@@ -23,8 +23,19 @@ class BastPreset extends Model
         return $count > 1 ? 'multiple' : 'single';
     }
 
+    public static function standard(string $type, string $scope): ?self
+    {
+        return self::where('default_key', $type.':'.$scope)->first();
+    }
+
+    // Revision 1 uses the original renderer, preserving existing geometry.
+    public function usesOriginalLayout(): bool
+    {
+        return $this->default_key !== null && $this->revision === 1;
+    }
+
     public function documentSnapshot(): array
     {
-        return $this->only(['id', 'type', 'asset_scope', 'name', 'revision', 'content']);
+        return $this->only(['id', 'type', 'asset_scope', 'name', 'revision', 'content', 'default_key']);
     }
 }

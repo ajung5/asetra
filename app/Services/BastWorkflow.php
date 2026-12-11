@@ -73,14 +73,16 @@ class BastWorkflow
     private function resolvePreset(string $type, ?int $id, int $assetCount): ?BastPreset
     {
         if ($id === null) {
-            return null;
+            $standard = BastPreset::where('default_key', $type.':'.BastPreset::scopeForCount($assetCount))->lockForUpdate()->first();
+
+            return $standard && ! $standard->usesOriginalLayout() ? $standard : null;
         }
         $preset = BastPreset::whereKey($id)->where('type', $type)->where('asset_scope', BastPreset::scopeForCount($assetCount))->where('active', true)->lockForUpdate()->first();
         if (! $preset) {
             throw ValidationException::withMessages(['preset_id' => 'Preset tidak aktif atau tidak sesuai jenis berita acara dan jumlah aset. Pilih draft yang cocok, ya.']);
         }
 
-        return $preset;
+        return $preset->usesOriginalLayout() ? null : $preset;
     }
 
     public function updatePreset(User $actor, Bast $bast, ?int $id): void
@@ -165,9 +167,9 @@ class BastWorkflow
                 $item->forceFill(['ever_bast' => true])->save();
             }
             if ($draft !== null && isset($d['preset_id'])) {
-                throw ValidationException::withMessages(['preset_id' => 'Pilih preset atau PDF unggahan, bukan keduanya.']);
+                throw ValidationException::withMessages(['preset_id' => 'Pilih preset atau draf unggahan, bukan keduanya.']);
             }
-            $preset = $this->resolvePreset($d['type'], isset($d['preset_id']) ? (int) $d['preset_id'] : null, count($ids));
+            $preset = $draft ? null : $this->resolvePreset($d['type'], isset($d['preset_id']) ? (int) $d['preset_id'] : null, count($ids));
             unset($d['asset_ids'], $d['preset_id']);
             $party = fn ($p, $opdId) => [...$p->only(['id', 'name', 'nip']), 'position' => $p->positionForOpd($opdId)];
             $b = Bast::create([
@@ -192,8 +194,13 @@ class BastWorkflow
             $b->additionalAssets()->attach(array_values(array_diff($ids, [$a->id])));
             if ($draft !== null) {
                 $document = $b->draftDocument()->create([
-                    ...BastDocuments::draftPayload($draft), 'kind' => 'draft', 'uploaded_by' => $actor->id,
+                    ...BastDocuments::draftPayload($draft, $b), 'kind' => 'draft', 'uploaded_by' => $actor->id,
                 ]);
+                if (strtolower($draft->getClientOriginalExtension()) === 'docx') {
+                    $snapshot = $b->snapshot;
+                    $snapshot['word_source_sha256'] = hash_file('sha256', $draft->getRealPath());
+                    $b->update(['snapshot' => $snapshot]);
+                }
                 Audit::create([
                     'actor_id' => $actor->id,
                     'action' => 'bast.draft.uploaded',

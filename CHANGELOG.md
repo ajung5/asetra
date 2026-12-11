@@ -2,6 +2,12 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.19.0] - 2026-12-11
+
+- Empat preset bawaan dapat diedit admin dan dipakai otomatis sesuai jenis berita acara serta jumlah aset.
+- Dukungan Word DOCX dengan substitusi placeholder, validasi paket, konversi PDF dan lampiran otomatis untuk multi-aset.
+- Snapshot draft, PDF dan arsip bertanda tangan lama tetap dipertahankan.
+
 ## [1.18.0] - 2026-12-11
 
 - Preview PDF preset dan draft bawaan dengan data contoh, termasuk perubahan redaksi sebelum disimpan.

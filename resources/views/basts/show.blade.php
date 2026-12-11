@@ -60,6 +60,9 @@
                 </div>
             @endforeach
         </div>
+        @if (isset($bast->snapshot['word_source_sha256']))
+            <p class="text-sm text-slate-500">Sumber draft: Word (.docx) — placeholder telah diisi dan dikonversi ke PDF.</p>
+        @endif
         @if (isset($bast->snapshot['draft_preset']))
             <p class="text-sm text-slate-500">Preset draft: <strong>{{ $bast->snapshot['draft_preset']['name'] }}</strong> · Rev. {{ $bast->snapshot['draft_preset']['revision'] }}</p>
         @endif
@@ -70,7 +73,7 @@
                     @csrf @method('PUT')
                     <label>Ganti draft sebelum persetujuan
                         <select name="preset_id">
-                            <option value="">Standar Asetra (bawaan)</option>
+                            <option value="" @selected(!old('preset_id', $bast->snapshot['draft_preset']['id'] ?? null) || isset($bast->snapshot['draft_preset']['default_key']))>Standar Asetra (bawaan)</option>
                             @foreach ($reviewPresets as $preset)
                                 <option value="{{ $preset->id }}" @selected(old('preset_id', $bast->snapshot['draft_preset']['id'] ?? null) == $preset->id)>{{ $preset->name }} · Rev. {{ $preset->revision }}</option>
                             @endforeach

@@ -10,6 +10,11 @@
         @csrf
         @if($preset->exists) @method('PUT') @endif
         <label>Nama preset<input name="name" required maxlength="150" value="{{ old('name', $preset->name) }}" placeholder="Contoh: Peminjaman perangkat TIK"></label>
+        @if($preset->default_key)
+            <input type="hidden" name="asset_scope" value="{{ $preset->asset_scope }}">
+            <input type="hidden" name="active" value="1">
+            <p class="text-sm"><strong>Preset bawaan · {{ App\Models\BastPreset::ASSET_SCOPES[$preset->asset_scope] }}</strong> — selalu aktif, kategori tetap.</p>
+        @else
         <label>Jumlah aset
             <select name="asset_scope" required>
                 @foreach (App\Models\BastPreset::ASSET_SCOPES as $value => $scopeLabel)
@@ -24,6 +29,7 @@
                 <option value="0" @selected((string) old('active', (int) $preset->active) === '0')>Nonaktif</option>
             </select>
         </label>
+        @endif
         <section class="panel">
             <strong>Placeholder dinamis</strong>
             <p class="text-sm text-slate-500">Ketik placeholder persis seperti di bawah. Paragraf pembuka wajib memuat {tanggal}. Asetra menggantinya dengan data transaksi saat PDF dibentuk. Gunakan teks biasa, bukan HTML.</p>

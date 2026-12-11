@@ -165,7 +165,7 @@ class BastController extends Controller
             'currentOpdId' => $currentOpdId,
             'dateBounds' => BastWorkflow::dateBounds($asset),
             'presets' => BastPreset::where('type', $asset->holder_id ? 'return' : 'handover')
-                ->where('active', true)->orderBy('name')->orderBy('id')->get(['id', 'name', 'revision', 'asset_scope']),
+                ->where('active', true)->whereNull('default_key')->orderBy('name')->orderBy('id')->get(['id', 'name', 'revision', 'asset_scope']),
             'additionalAssets' => Access::preparationAssets($r->user())
                 ->where('opd_id', $asset->opd_id)->where('holder_id', $asset->holder_id)
                 ->where('id', '!=', $asset->id)->orderBy('inventory_id')->get()
@@ -190,13 +190,13 @@ class BastController extends Controller
             'preset_id' => 'nullable|integer|min:1|prohibited_if:draft_source,upload',
             'draft_pdf' => [
                 'bail', 'required_if:draft_source,upload', 'prohibited_unless:draft_source,upload',
-                'nullable', 'file', 'extensions:pdf', 'mimetypes:application/pdf', 'max:'.BastDocuments::MAX_KB,
+                'nullable', 'file', 'extensions:pdf,docx', 'mimetypes:application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip', 'max:'.BastDocuments::MAX_KB,
             ],
         ], [
-            'draft_pdf.required_if' => 'Pilih PDF draf Berita Acara.',
-            'draft_pdf.prohibited_unless' => 'Pilih sumber Unggah draf sendiri untuk mengirim PDF.',
-            'draft_pdf.extensions' => 'Draf Berita Acara harus berupa file .pdf.',
-            'draft_pdf.mimetypes' => 'Draf Berita Acara harus berupa PDF yang valid.',
+            'draft_pdf.required_if' => 'Pilih PDF atau Word (.docx) draf Berita Acara.',
+            'draft_pdf.prohibited_unless' => 'Pilih sumber Unggah draf sendiri untuk mengirim dokumen.',
+            'draft_pdf.extensions' => 'Draf Berita Acara harus berupa file .pdf atau .docx.',
+            'draft_pdf.mimetypes' => 'Draf Berita Acara harus berupa PDF atau Word yang valid.',
             'draft_pdf.max' => 'Ukuran draf Berita Acara maksimal 2 MB.',
         ]);
         $draft = $d['draft_pdf'] ?? null;
@@ -219,7 +219,7 @@ class BastController extends Controller
         $draft = $documents->firstWhere('kind', 'draft');
         $documents = $documents->whereIn('kind', ['signed', 'photo']);
         $reviewPresets = (! $draft && Access::canApproveBast($r->user(), $bast))
-            ? BastPreset::where('type', $bast->type)->where('asset_scope', BastPreset::scopeForCount(count($bast->assetsSnapshot())))->where('active', true)->orderBy('name')->get(['id', 'name', 'revision'])
+            ? BastPreset::where('type', $bast->type)->where('asset_scope', BastPreset::scopeForCount(count($bast->assetsSnapshot())))->where('active', true)->whereNull('default_key')->orderBy('name')->get(['id', 'name', 'revision'])
             : collect();
 
         return response()
@@ -234,9 +234,9 @@ class BastController extends Controller
         $type = $asset->holder_id ? 'return' : 'handover';
         $preset = isset($data['preset_id'])
             ? BastPreset::where('type', $type)->where('asset_scope', $data['asset_scope'])->where('active', true)->findOrFail($data['preset_id'])
-            : null;
+            : BastPreset::standard($type, $data['asset_scope']);
 
-        return BastPresetPreview::response($type, $data['asset_scope'], $preset);
+        return BastPresetPreview::response($type, $data['asset_scope'], $preset && ! $preset->usesOriginalLayout() ? $preset : null);
     }
 
     public function updatePreset(Request $r, Bast $bast, BastWorkflow $service)

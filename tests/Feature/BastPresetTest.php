@@ -10,7 +10,9 @@ use App\Models\User;
 use App\Services\BastPdf;
 use App\Services\BastPresetPreview;
 use App\Services\BastPresetText;
+use App\Services\BastWordPdfConverter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -54,11 +56,11 @@ class BastPresetTest extends TestCase
 
         $this->post($route, $data)->assertRedirect(route('login'));
         $this->actingAs($manager)->post($route, $data)->assertForbidden();
-        $this->assertDatabaseCount('bast_presets', 0);
+        $this->assertDatabaseCount('bast_presets', 4);
 
         $this->actingAs($admin)->get(route('admin.bast-presets.create', 'handover'))->assertOk()->assertSee('Placeholder dinamis');
         $this->post($route, $data)->assertRedirect(route('admin.bast-presets.index', 'handover'));
-        $preset = BastPreset::sole();
+        $preset = BastPreset::whereNull('default_key')->sole();
         $this->assertSame('handover', $preset->type);
         $this->assertSame(1, $preset->revision);
         $this->assertDatabaseHas('audits', ['action' => 'bast-preset.created', 'actor_id' => $admin->id]);
@@ -68,7 +70,7 @@ class BastPresetTest extends TestCase
         $bad = $data;
         $bad['content']['opening'] = '{tidak_dikenal}';
         $this->post($route, $bad)->assertSessionHasErrors('content.opening');
-        $this->assertDatabaseCount('bast_presets', 1);
+        $this->assertDatabaseCount('bast_presets', 5);
     }
 
     public function test_selection_is_type_scoped_and_preset_snapshot_remains_unchanged_after_edit(): void
@@ -221,7 +223,7 @@ class BastPresetTest extends TestCase
         $this->post(route('admin.bast-presets.preview-form', 'handover'), $data)->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->put(route('admin.bast-presets.preview-form', 'handover'), $data)->assertOk();
         $this->get(route('admin.bast-presets.preview-standard', ['return', 'single']))->assertOk();
-        $this->assertDatabaseCount('bast_presets', 2);
+        $this->assertDatabaseCount('bast_presets', 6);
         $this->assertDatabaseCount('basts', 0);
         $this->assertFalse($a->fresh()->ever_bast);
     }
@@ -256,6 +258,7 @@ class BastPresetTest extends TestCase
     public function test_migration_preserves_old_presets_in_both_categories(): void
     {
         $migration = require database_path('migrations/2026_12_11_094556_add_asset_scope_to_bast_presets.php');
+        BastPreset::whereNotNull('default_key')->delete();
         $migration->down();
         $content = BastPresetText::defaults('return');
         $id = DB::table('bast_presets')->insertGetId([
@@ -273,5 +276,149 @@ class BastPresetTest extends TestCase
         $this->assertSame($content, $copy->content);
         $this->assertSame(4, $copy->revision);
         $this->assertFalse($copy->active);
+    }
+
+    public function test_four_system_presets_are_editable_and_snapshotted_by_type_and_count(): void
+    {
+        extract($this->fixture());
+        $this->assertSame(4, BastPreset::whereNotNull('default_key')->count());
+        $single = BastPreset::standard('handover', 'single');
+        $multi = BastPreset::standard('handover', 'multiple');
+        $data = [
+            'name' => 'BAST bawaan revisi', 'asset_scope' => 'multiple', 'active' => true,
+            'content' => array_replace($multi->content, ['title' => 'JUDUL DEFAULT BARU']),
+        ];
+        $url = route('admin.bast-presets.update', ['handover', $multi]);
+        $this->actingAs($manager)->put($url, $data)->assertForbidden();
+        $this->actingAs($admin)->get(route('admin.bast-presets.index', 'handover'))->assertOk()->assertSee('Edit preset bawaan');
+        $this->put($url, [...$data, 'active' => false])->assertSessionHasErrors('asset_scope');
+        $this->put($url, [...$data, 'asset_scope' => 'single'])->assertSessionHasErrors('asset_scope');
+        $this->put($url, $data)->assertRedirect();
+        $this->assertSame(2, $multi->fresh()->revision);
+        $this->assertSame(1, $single->fresh()->revision);
+        $this->assertSame(1, BastPreset::standard('return', 'multiple')->revision);
+        $this->actingAs($manager)->post(route('basts.store'), $payload)->assertRedirect();
+        $doc = Bast::sole();
+        $this->assertSame('JUDUL DEFAULT BARU', $doc->snapshot['draft_preset']['content']['title']);
+        $this->actingAs($admin)->put($url, [...$data, 'content' => array_replace($data['content'], ['title' => 'JUDUL REVISI KEDUA'])])->assertRedirect();
+        $this->assertStringContainsString('JUDUL DEFAULT BARU', view('basts.pdf', ['bast' => $doc->fresh()])->render());
+        $this->actingAs($manager)->put(route('basts.preset.update', $doc), ['preset_id' => ''])->assertRedirect();
+        $this->assertSame('JUDUL REVISI KEDUA', $doc->fresh()->snapshot['draft_preset']['content']['title']);
+    }
+
+    private function wordFile(string $paragraphs, string $relationships = ''): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'asetra-word-');
+        $zip = new \ZipArchive;
+        $zip->open($path, \ZipArchive::OVERWRITE);
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+        $zip->addFromString('_rels/.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+        $zip->addFromString('word/document.xml', '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'.$paragraphs.'<w:sectPr/></w:body></w:document>');
+        if ($relationships) {
+            $zip->addFromString('word/_rels/document.xml.rels', $relationships);
+        }
+        $zip->close();
+        $bytes = file_get_contents($path);
+        unlink($path);
+
+        return UploadedFile::fake()->createWithContent('draft.docx', $bytes);
+    }
+
+    private function fakeWordConverter(): BastWordPdfConverter
+    {
+        return new class extends BastWordPdfConverter
+        {
+            public string $xml = '';
+
+            protected function render(string $path, string $directory): string
+            {
+                $zip = new \ZipArchive;
+                $zip->open($path);
+                $this->xml = $zip->getFromName('word/document.xml');
+                $zip->close();
+                $pdf = new \FPDF;
+                $pdf->AddPage();
+                $pdf->SetFont('Arial', '', 12);
+                $pdf->Cell(0, 10, 'Word generated draft');
+
+                return $pdf->Output('S');
+            }
+        };
+    }
+
+    public function test_word_template_fills_split_runs_preserves_text_and_archives_pdf_with_appendix(): void
+    {
+        extract($this->fixture());
+        $converter = $this->fakeWordConverter();
+        $this->app->instance(BastWordPdfConverter::class, $converter);
+        $template = $this->wordFile('<w:p><w:r><w:t>No. {no</w:t></w:r><w:r><w:t>mor} / {tanggal}</w:t></w:r></w:p><w:p><w:r><w:t>{pihak_penyerah} &amp; {pihak_penerima}</w:t></w:r></w:p><w:p><w:r><w:t>{daftar_aset}</w:t></w:r></w:p>');
+        $sourceHash = hash_file('sha256', $template->getRealPath());
+
+        $this->actingAs($manager)->post(route('basts.store'), [...$payload, 'draft_source' => 'upload', 'draft_pdf' => $template])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $doc = Bast::sole();
+        $this->assertSame($sourceHash, $doc->snapshot['word_source_sha256']);
+        $this->assertStringContainsString('No. PRESET/001', $converter->xml);
+        $this->assertStringContainsString('Responsible &amp; Holder', $converter->xml);
+        $this->assertStringContainsString('LAMPIRAN DAFTAR ASET', $converter->xml);
+        $this->assertStringContainsString('pageBreakBefore', $converter->xml);
+        $this->assertStringContainsString('PRESET-A', $converter->xml);
+        $this->assertStringContainsString('PRESET-B', $converter->xml);
+        $this->assertStringNotContainsString('{daftar_aset}', $converter->xml);
+        $this->assertStringNotContainsString('{tanggal}', $converter->xml);
+        $this->assertSame('application/pdf', $doc->draftDocument()->firstOrFail()->mime);
+        $this->get(route('basts.pdf', $doc))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_word_validation_rejects_missing_unknown_external_and_wrong_asset_placeholders_without_mutating_assets(): void
+    {
+        extract($this->fixture());
+        $paragraph = fn ($text) => '<w:p><w:r><w:t>'.$text.'</w:t></w:r></w:p>';
+        $core = $paragraph('{nomor} {tanggal}');
+        $files = [
+            $this->wordFile($core),
+            $this->wordFile($core.$paragraph('{id_aset}')),
+            $this->wordFile($core.$paragraph('{salah}').$paragraph('{daftar_aset}')),
+            $this->wordFile($core.$paragraph('{daftar_aset}').$paragraph('Tanda tangan')),
+            $this->wordFile($core.$paragraph('{daftar_aset}'), '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r2" TargetMode="External" Target="https://example.test" Type="link"/></Relationships>'),
+        ];
+        $this->actingAs($manager);
+        foreach ($files as $file) {
+            $this->post(route('basts.store'), [...$payload, 'draft_source' => 'upload', 'draft_pdf' => $file])
+                ->assertSessionHasErrors('draft_pdf');
+        }
+        $this->assertDatabaseCount('basts', 0);
+        $this->assertDatabaseCount('bast_evidence', 0);
+        $this->assertFalse($a->fresh()->ever_bast);
+        $this->assertFalse($b->fresh()->ever_bast);
+    }
+
+    public function test_valid_single_word_template_fails_safely_when_converter_unavailable(): void
+    {
+        extract($this->fixture());
+        config(['asetra.soffice' => '/nonexistent/asetra-soffice']);
+        $file = $this->wordFile('<w:p><w:r><w:t>{nomor} {tanggal} {id_aset}</w:t></w:r></w:p>');
+        $this->actingAs($manager)->post(route('basts.store'), [...$payload, 'asset_ids' => [], 'draft_source' => 'upload', 'draft_pdf' => $file])
+            ->assertSessionHasErrors('draft_pdf');
+        $this->assertDatabaseCount('basts', 0);
+        $this->assertFalse($a->fresh()->ever_bast);
+    }
+
+    public function test_single_bap_word_uses_return_parties_and_single_asset_fields(): void
+    {
+        extract($this->fixture());
+        $this->actingAs($manager)->post(route('basts.store'), [...$payload, 'asset_ids' => []])->assertRedirect();
+        $handover = Bast::sole();
+        $this->post(route('basts.approve', $handover), ['confirmation' => 1])->assertRedirect();
+        $converter = $this->fakeWordConverter();
+        $this->app->instance(BastWordPdfConverter::class, $converter);
+        $file = $this->wordFile('<w:p><w:r><w:t>{jenis_dokumen} | {nomor} | {tanggal}</w:t></w:r></w:p><w:p><w:r><w:t>{pihak_penyerah} kepada {pihak_penerima}</w:t></w:r></w:p><w:p><w:r><w:t>{id_aset} | {nama_aset} | {tahun_perolehan}</w:t></w:r></w:p>');
+        $this->post(route('basts.store'), [...$payload, 'type' => 'return', 'number' => 'BAP/001', 'asset_ids' => [], 'occurred_at' => '2025-02-02', 'draft_source' => 'upload', 'draft_pdf' => $file])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertStringContainsString('BERITA ACARA PENGEMBALIAN (BAP)', $converter->xml);
+        $this->assertStringContainsString('Holder kepada Responsible', $converter->xml);
+        $this->assertStringContainsString('PRESET-A | Barang PRESET-A | 2025', $converter->xml);
+        $this->assertStringNotContainsString('LAMPIRAN DAFTAR ASET', $converter->xml);
+        $this->assertDatabaseCount('bast_evidence', 1);
     }
 }
