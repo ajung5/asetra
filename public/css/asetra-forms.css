@@ -149,3 +149,24 @@
         background: none;
     }
 }
+
+/* Five visible additional asset choices, with a responsive scroll viewport. */
+.bast-asset-viewport {
+    position: relative;
+    max-height: 18rem;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+.bast-asset-viewport .bast-asset-row {
+    margin: 0;
+    padding: .4rem 0;
+    align-items: flex-start;
+    min-height: 2.25rem;
+}
+.bast-asset-viewport .bast-asset-row[hidden] {
+    display: none !important;
+}
+.bast-asset-viewport .bast-asset-row span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}

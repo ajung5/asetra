@@ -24,9 +24,9 @@
             <label>Aset tambahan (opsional, maksimal 99)
                 <input type="search" id="bast-asset-search" placeholder="Cari ID atau nama aset">
             </label>
-            <div id="bast-additional-list" class="max-h-64 overflow-y-auto space-y-2 mt-2">
+            <div id="bast-additional-list" class="bast-asset-viewport mt-2" tabindex="0" aria-label="Daftar aset tambahan, gulir untuk pilihan lainnya">
                 @forelse ($additionalAssets as $item)
-                    <label class="flex items-start gap-2">
+                    <label class="bast-asset-row flex items-start gap-2" data-bast-asset-row>
                         <input class="!w-auto" type="checkbox" name="asset_ids[]" value="{{ $item->id }}"
                             @checked(in_array((string) $item->id, array_map('strval', (array) old('asset_ids', [])), true))>
                         <span>{{ $item->inventory_id }} · {{ $item->name }} · SN {{ $item->serial ?? '—' }}</span>
@@ -35,7 +35,8 @@
                     <p class="text-sm text-slate-500">Tidak ada aset tambahan yang sesuai.</p>
                 @endforelse
             </div>
-            <p class="text-xs text-slate-500 mt-2">Semua aset harus memiliki pemilik, jenis transaksi, dan pihak yang sama. Tanggal berlaku untuk seluruh aset.</p>
+            <p id="bast-asset-no-results" class="text-sm text-slate-500" hidden>Tidak ada aset yang cocok dengan pencarian.</p>
+            <p class="text-xs text-slate-500 mt-2">Maksimal 5 pilihan terlihat sekaligus; gulir atau cari aset lainnya. Semua aset harus memiliki pemilik, jenis transaksi, dan pihak yang sama. Tanggal berlaku untuk seluruh aset.</p>
         </fieldset>
         <p class="font-semibold">{{ $asset->holder_id ? 'Pengembalian aset' : 'Serah terima aset' }}</p>
         <label>Nomor BAST<input name="number" required value="{{ old('number') }}"
@@ -127,7 +128,7 @@
                 </p>
                 <details class="panel mt-3">
                     <summary class="font-semibold cursor-pointer">Panduan placeholder Word</summary>
-                    <p class="text-sm mt-2">Ketik placeholder dalam teks biasa. Wajib: <code>{nomor}</code> dan <code>{tanggal}</code>. Untuk 1 aset, gunakan <code>{id_aset}</code> atau <code>{daftar_aset}</code>. Untuk multi-aset, letakkan <code>{daftar_aset}</code> pada paragraf terakhir setelah tanda tangan (tanpa page break manual); sistem membuat lampiran tabel otomatis.</p>
+                    <p class="text-sm mt-2">Ketik placeholder dalam teks biasa. Wajib: <code>{nomor}</code> dan <code>{tanggal}</code>. Untuk 1 aset, gunakan <code>{id_aset}</code> atau <code>{daftar_aset}</code>. Untuk multi-aset, letakkan <code>{daftar_aset}</code> pada paragraf terakhir setelah tanda tangan (tanpa page break manual); sistem membuat lampiran A4 landscape sembilan kolom secara otomatis.</p>
                     <p class="text-sm mt-2 font-semibold">Dokumen dan para pihak (semua kategori)</p>
                     <div class="flex flex-wrap gap-2 mt-2">
                         @foreach (array_merge(App\Services\BastPresetText::TOKENS, array_diff(App\Services\BastWordTemplate::PARTY_TOKENS, ['{tahun_perolehan}'])) as $token)
@@ -147,7 +148,7 @@
         </fieldset>
         <button class="btn primary" type="submit" @disabled($dateBounds['min'] > $dateBounds['max'])>Buat & ajukan BAST</button>
     </form>
-    <script src="{{ asset('js/bast-assets.js') }}" defer></script>
+    <script src="{{ asset('js/bast-assets.js') }}?v={{ config('asetra.version') }}" defer></script>
     <script src="{{ asset('js/bast-recipient.js') }}?v={{ config('asetra.version') }}" defer></script>
     <script src="{{ asset('js/bast-draft.js') }}?v={{ config('asetra.version') }}" defer></script>
 @endsection

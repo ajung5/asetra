@@ -1,8 +1,23 @@
-# Asetra v1.19.0
+# Asetra v1.20.2
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 **Workflow saat ini:** Persetujuan aplikasi untuk seluruh transaksi pending hanya dilakukan oleh pengelola aktif Unit Kerja pemilik aset. Pemegang aset dan penanggung jawab tetap menjadi pihak dokumen; riwayat transaksi selesai memakai skema persetujuan asal. Persetujuan aplikasi bukan TTE.
+
+## Pembaruan v1.20.2 — stabilitas pengujian
+
+- PHPUnit memakai batas memori 512 MiB melalui phpunit.xml untuk menjalankan seluruh pengujian PDF dan Excel dalam satu proses. Pengaturan PHP web/produksi tidak diubah.
+- Fixture Excel selalu melepaskan worksheet setelah proses penulisan.
+
+## Pembaruan v1.20.1 — stabilitas upload Word
+
+- Pembacaan DOCX sesuai ukuran aktual XML; batas 2 MiB per XML dan 4 MiB total XML sebelum dekompresi. Batas total isi ZIP tetap 20 MiB.
+
+## Pembaruan v1.20.0 — format lampiran dan pemilihan aset
+
+- BAST/BAP multi-aset menggunakan dokumen utama A4 portrait, diikuti lampiran A4 landscape dengan sembilan kolom, catatan pemeriksaan dan tanda tangan pihak penyerah/penerima.
+- Template Word menggunakan lampiran landscape yang sama untuk placeholder `{daftar_aset}` multi-aset; PDF yang diunggah secara manual tetap utuh.
+- Klausul bernomor, subpoin huruf dan bullet pada preset memperoleh indentasi menggantung; daftar aset tambahan menampilkan maksimal lima pilihan sekaligus dengan scroll dan pencarian.
 
 ## Pembaruan v1.19.0 — preset bawaan dan template Word
 

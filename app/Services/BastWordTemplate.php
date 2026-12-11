@@ -14,6 +14,10 @@ final class BastWordTemplate
 {
     private const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 
+    private const MAX_XML_BYTES = 2 * 1024 * 1024;
+
+    private const MAX_TOTAL_XML_BYTES = 4 * 1024 * 1024;
+
     public const ASSET_TOKENS = [
         '{id_aset}' => 'inventory_id', '{kode_aset}' => 'code', '{nama_aset}' => 'name',
         '{merek}' => 'brand', '{tipe}' => 'model', '{serial_number}' => 'serial',
@@ -105,18 +109,24 @@ final class BastWordTemplate
             $edge->setAttributeNS(self::W, 'w:sz', '4');
             $edge->setAttributeNS(self::W, 'w:color', '808080');
         }
+        $multi = count($items) > 1;
+        $widths = $multi ? array_map(static fn ($mm) => (int) round($mm * 1440 / 25.4), array_values(BastAppendix::COLUMNS)) : [500, 4000, 4000];
         $grid = $table->appendChild($this->element($doc, 'tblGrid'));
-        foreach ([500, 4000, 4000] as $columnWidth) {
+        foreach ($widths as $columnWidth) {
             $column = $grid->appendChild($this->element($doc, 'gridCol'));
             $column->setAttributeNS(self::W, 'w:w', (string) $columnWidth);
         }
-        $rows = [[['No.'], ['Identitas aset'], ['Rincian aset']]];
-        foreach ($items as $i => $asset) {
-            $rows[] = [
-                [(string) ($i + 1)],
-                [$asset['name'] ?? '—', 'ID: '.($asset['inventory_id'] ?? '—'), 'Kode: '.($asset['code'] ?? '—'), 'Merek/tipe: '.($asset['brand'] ?? '—').' / '.($asset['model'] ?? '—'), 'Tahun: '.$this->year($asset)],
-                ['SN: '.($asset['serial'] ?? '—'), 'IMEI: '.($asset['imei'] ?? '—'), 'Jumlah: 1 '.($asset['unit'] ?? 'unit'), 'Kondisi: '.($asset['condition'] ?? '—'), 'Kelengkapan: '.($asset['accessories'] ?? '—')],
-            ];
+        if ($multi) {
+            $rows = [array_map(static fn ($label) => [$label], array_keys(BastAppendix::COLUMNS)), ...BastAppendix::rows($items)];
+        } else {
+            $rows = [[['No.'], ['Identitas aset'], ['Rincian aset']]];
+            foreach ($items as $i => $asset) {
+                $rows[] = [
+                    [(string) ($i + 1)],
+                    [$asset['name'] ?? '—', 'ID: '.($asset['inventory_id'] ?? '—'), 'Kode: '.($asset['code'] ?? '—'), 'Merek/tipe: '.($asset['brand'] ?? '—').' / '.($asset['model'] ?? '—'), 'Tahun: '.$this->year($asset)],
+                    ['SN: '.($asset['serial'] ?? '—'), 'IMEI: '.($asset['imei'] ?? '—'), 'Jumlah: 1 '.($asset['unit'] ?? 'unit'), 'Kondisi: '.($asset['condition'] ?? '—'), 'Kelengkapan: '.($asset['accessories'] ?? '—')],
+                ];
+            }
         }
         foreach ($rows as $i => $row) {
             $tr = $table->appendChild($this->element($doc, 'tr'));
@@ -130,11 +140,106 @@ final class BastWordTemplate
                 $tcPr = $cell->appendChild($this->element($doc, 'tcPr'));
                 $width = $tcPr->appendChild($this->element($doc, 'tcW'));
                 $width->setAttributeNS(self::W, 'w:type', 'dxa');
-                $width->setAttributeNS(self::W, 'w:w', $column === 0 ? '500' : '4000');
+                $width->setAttributeNS(self::W, 'w:w', (string) $widths[$column]);
+                if ($multi && $i === 0) {
+                    $shade = $tcPr->appendChild($this->element($doc, 'shd'));
+                    $shade->setAttributeNS(self::W, 'w:fill', 'EDEDED');
+                }
                 foreach ($lines as $line) {
-                    $cell->appendChild($this->paragraph($doc, preg_replace('/\s+/u', ' ', (string) $line) ?? '—'));
+                    $value = preg_replace('/\s+/u', ' ', (string) $line) ?? '—';
+                    $cell->appendChild($multi ? $this->styledParagraph($doc, $value, 19, $i === 0, $i === 0 || in_array($column, [0, 4, 6], true)) : $this->paragraph($doc, $value));
                 }
             }
+        }
+
+        return $table;
+    }
+
+    private function styledParagraph(DOMDocument $doc, string $text, int $halfPoints = 20, bool $bold = false, bool $center = false): DOMElement
+    {
+        $p = $this->paragraph($doc, $text);
+        $pPr = $this->element($doc, 'pPr');
+        $spacing = $pPr->appendChild($this->element($doc, 'spacing'));
+        $spacing->setAttributeNS(self::W, 'w:after', '40');
+        $spacing->setAttributeNS(self::W, 'w:line', '240');
+        $spacing->setAttributeNS(self::W, 'w:lineRule', 'auto');
+        if ($center) {
+            $pPr->appendChild($this->element($doc, 'jc'))->setAttributeNS(self::W, 'w:val', 'center');
+        }
+        $run = $p->firstChild;
+        $p->insertBefore($pPr, $run);
+        $rPr = $this->element($doc, 'rPr');
+        $rPr->appendChild($this->element($doc, 'rFonts'))->setAttributeNS(self::W, 'w:ascii', 'Arial');
+        if ($bold) {
+            $rPr->appendChild($this->element($doc, 'b'));
+        }
+        $rPr->appendChild($this->element($doc, 'sz'))->setAttributeNS(self::W, 'w:val', (string) $halfPoints);
+        $run->insertBefore($rPr, $run->firstChild);
+
+        return $p;
+    }
+
+    /** Close the preceding Word section unchanged and switch only the appendix to A4 landscape. */
+    private function landscapeAppendix(DOMDocument $doc, DOMElement $p): void
+    {
+        $body = $p->parentNode;
+        $section = null;
+        foreach ($body->childNodes as $child) {
+            if ($child instanceof DOMElement && $child->localName === 'sectPr') {
+                $section = $child;
+            }
+        }
+        if (! $section) {
+            $section = $body->appendChild($this->element($doc, 'sectPr'));
+        }
+        $break = $this->element($doc, 'p');
+        $pPr = $break->appendChild($this->element($doc, 'pPr'));
+        $pPr->appendChild($section->cloneNode(true));
+        $body->insertBefore($break, $p);
+
+        foreach (iterator_to_array($section->childNodes) as $child) {
+            if ($child instanceof DOMElement && in_array($child->localName, ['type', 'pgSz', 'pgMar', 'cols', 'pgNumType', 'titlePg'], true)) {
+                $section->removeChild($child);
+            }
+        }
+        // Insert in OOXML section order, before other optional section properties.
+        $next = $section->firstChild;
+        while ($next && ($next->nodeType !== XML_ELEMENT_NODE || in_array($next->localName, ['headerReference', 'footerReference', 'footnotePr', 'endnotePr'], true))) {
+            $next = $next->nextSibling;
+        }
+        $type = $section->insertBefore($this->element($doc, 'type'), $next);
+        $type->setAttributeNS(self::W, 'w:val', 'nextPage');
+        $size = $section->insertBefore($this->element($doc, 'pgSz'), $next);
+        foreach (['w' => '16838', 'h' => '11906', 'orient' => 'landscape'] as $attribute => $value) {
+            $size->setAttributeNS(self::W, 'w:'.$attribute, $value);
+        }
+        $margin = $section->insertBefore($this->element($doc, 'pgMar'), $next);
+        foreach (['top' => '822', 'bottom' => '794', 'left' => '964', 'right' => '964', 'header' => '360', 'footer' => '360', 'gutter' => '0'] as $attribute => $value) {
+            $margin->setAttributeNS(self::W, 'w:'.$attribute, $value);
+        }
+    }
+
+    private function appendixSignatures(DOMDocument $doc, Bast $bast): DOMElement
+    {
+        $table = $this->element($doc, 'tbl');
+        $props = $table->appendChild($this->element($doc, 'tblPr'));
+        $width = $props->appendChild($this->element($doc, 'tblW'));
+        $width->setAttributeNS(self::W, 'w:type', 'pct');
+        $width->setAttributeNS(self::W, 'w:w', '5000');
+        $grid = $table->appendChild($this->element($doc, 'tblGrid'));
+        $tr = $table->appendChild($this->element($doc, 'tr'));
+        $tr->appendChild($this->element($doc, 'trPr'))->appendChild($this->element($doc, 'cantSplit'));
+        foreach (BastAppendix::parties($bast) as $index => $party) {
+            $grid->appendChild($this->element($doc, 'gridCol'))->setAttributeNS(self::W, 'w:w', '7455');
+            $cell = $tr->appendChild($this->element($doc, 'tc'));
+            $cell->appendChild($this->styledParagraph($doc, $index === 0 ? 'PIHAK PENYERAH' : 'PIHAK PENERIMA', 21, true, true));
+            $cell->appendChild($this->styledParagraph($doc, $index === 0 ? 'Yang Menyerahkan' : 'Yang Menerima', 20, false, true));
+            for ($i = 0; $i < 4; $i++) {
+                $cell->appendChild($this->styledParagraph($doc, '', 20, false, true));
+            }
+            $cell->appendChild($this->styledParagraph($doc, $party['name'] ?? '—', 21, true, true));
+            $cell->appendChild($this->styledParagraph($doc, 'NIP. '.($party['nip'] ?? '—'), 20, false, true));
+            $cell->appendChild($this->styledParagraph($doc, $party['position'] ?? '—', 20, false, true));
         }
 
         return $table;
@@ -151,12 +256,27 @@ final class BastWordTemplate
                     $this->fail('Untuk multi-aset, letakkan {daftar_aset} di paragraf terakhir setelah tanda tangan.');
                 }
             }
-            $heading = $this->paragraph($doc, 'LAMPIRAN DAFTAR ASET');
-            $properties = $this->element($doc, 'pPr');
-            $properties->appendChild($this->element($doc, 'pageBreakBefore'));
-            $heading->insertBefore($properties, $heading->firstChild);
-            $p->parentNode->insertBefore($heading, $p);
-            $p->parentNode->insertBefore($this->paragraph($doc, 'Nomor: '.$bast->number), $p);
+            $this->landscapeAppendix($doc, $p);
+            $body = $p->parentNode;
+            foreach ([
+                [BastAppendix::title($bast), 23, true, true],
+                [BastAppendix::subtitle($bast), 23, true, true],
+                ['Nomor: '.$bast->number.'    |    Tanggal: '.$bast->occurred_at->format('d-m-Y'), 20, false, false],
+                ['Unit kerja pemilik: '.($bast->snapshot['opd']['name'] ?? '—').'    |    Total: '.count($bast->assetsSnapshot()).' item aset', 20, false, false],
+                ['Unit kerja pengguna: '.($bast->snapshot['holder_opd']['name'] ?? '—'), 20, false, false],
+                [$bast->type === 'return' ? 'RINCIAN BARANG YANG DIKEMBALIKAN' : 'RINCIAN BARANG YANG DISERAHTERIMAKAN', 21, true, false],
+            ] as [$text, $size, $bold, $center]) {
+                $body->insertBefore($this->styledParagraph($doc, $text, $size, $bold, $center), $p);
+            }
+            $body->insertBefore($this->table($doc, $bast->assetsSnapshot()), $p);
+            $body->insertBefore($this->styledParagraph($doc, 'Catatan pemeriksaan dan tindak lanjut yang disepakati:', 20, true), $p);
+            for ($i = 0; $i < 2; $i++) {
+                $body->insertBefore($this->styledParagraph($doc, str_repeat('.', 160), 19), $p);
+            }
+            $body->insertBefore($this->appendixSignatures($doc, $bast), $p);
+            $body->removeChild($p);
+
+            return;
         }
         $p->parentNode->replaceChild($this->table($doc, $bast->assetsSnapshot()), $p);
     }
@@ -224,6 +344,8 @@ final class BastWordTemplate
             $size = 0;
             $names = [];
             $parts = [];
+            $xmlEntries = [];
+            $xmlSize = 0;
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $stat = $zip->statIndex($i);
                 if ($stat === false || $stat['size'] < 0) {
@@ -247,8 +369,20 @@ final class BastWordTemplate
 
                     continue;
                 }
-                $bytes = $zip->getFromIndex($i, 20 * 1024 * 1024 + 1);
-                if ($bytes === false || strlen($bytes) !== $stat['size']) {
+                $xmlSize += $stat['size'];
+                if ($stat['size'] > self::MAX_XML_BYTES || $xmlSize > self::MAX_TOTAL_XML_BYTES) {
+                    $this->fail('Isi Word terlalu besar atau kompleks. Coba sederhanakan dokumen, lalu unggah lagi.');
+                }
+                if ($stat['size'] === 0) {
+                    $this->fail('File Word rusak atau memiliki komponen XML kosong.');
+                }
+                $xmlEntries[] = [$i, $name, $stat['size']];
+            }
+            // Validate the entire archive before decompressing any XML. PHP ZIP
+            // may allocate the requested length even for a tiny entry.
+            foreach ($xmlEntries as [$i, $name, $entrySize]) {
+                $bytes = $zip->getFromIndex($i, $entrySize + 1);
+                if ($bytes === false || strlen($bytes) !== $entrySize) {
                     $this->fail('File Word rusak atau terenkripsi.');
                 }
                 $doc = $this->xml($bytes);
@@ -271,6 +405,7 @@ final class BastWordTemplate
                 if (preg_match('~^word/(document|header\d+|footer\d+)\.xml$~', $name)) {
                     $parts[$name] = $doc;
                 }
+                unset($bytes, $xpath, $doc, $field);
             }
             $values = $this->values($bast);
             $seen = [];

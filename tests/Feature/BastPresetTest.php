@@ -7,6 +7,7 @@ use App\Models\Bast;
 use App\Models\BastPreset;
 use App\Models\Opd;
 use App\Models\User;
+use App\Services\BastDocuments;
 use App\Services\BastPdf;
 use App\Services\BastPresetPreview;
 use App\Services\BastPresetText;
@@ -15,6 +16,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use setasign\Fpdi\Fpdi;
+use setasign\Fpdi\PdfParser\StreamReader;
 use Tests\TestCase;
 
 class BastPresetTest extends TestCase
@@ -119,7 +122,7 @@ class BastPresetTest extends TestCase
         $returnHtml = view('basts.pdf', ['bast' => $returned])->render();
         [$main, $appendix] = explode('data-layout="asset-appendix"', $returnHtml, 2);
         $this->assertStringNotContainsString('PRESET-A', $main);
-        $this->assertStringContainsString('BERITA ACARA PENGEMBALIAN (BAP)', $appendix);
+        $this->assertStringContainsString('LAMPIRAN BERITA ACARA PENGEMBALIAN BARANG', $appendix);
         $this->assertStringContainsString('PRESET-B', $appendix);
     }
 
@@ -133,15 +136,27 @@ class BastPresetTest extends TestCase
         $this->assertStringContainsString('data-layout="signatures"', $main);
         $this->assertStringNotContainsString('PRESET-A', $main);
         $this->assertStringNotContainsString('PRESET-B', $main);
-        $this->assertStringContainsString('LAMPIRAN DAFTAR ASET', $appendix);
+        $this->assertStringContainsString('LAMPIRAN BERITA ACARA SERAH TERIMA BARANG', $appendix);
         $this->assertStringContainsString('PRESET-A', $appendix);
         $this->assertStringContainsString('PRESET-B', $appendix);
-        $this->assertStringContainsString('Tahun perolehan: 2025', $appendix);
+        $this->assertStringContainsString('2025', $appendix);
+        $this->assertStringContainsString('Nomor Seri (SN)', $appendix);
+        $this->assertStringContainsString('Kondisi / Keterangan', $appendix);
+        $this->assertStringContainsString('Catatan pemeriksaan dan tindak lanjut yang disepakati:', $appendix);
+        $this->assertStringContainsString('data-layout="appendix-signatures"', $appendix);
 
         $pdf = BastPdf::make($doc);
         $bytes = $pdf->output();
         $this->assertStringStartsWith('%PDF', $bytes);
-        $this->assertGreaterThanOrEqual(2, $pdf->getDomPDF()->getCanvas()->get_page_count());
+        $sizes = $this->pdfPageSizes($bytes);
+        $this->assertGreaterThanOrEqual(2, count($sizes));
+        $this->assertEqualsWithDelta(595.28, $sizes[0]['width'], 1);
+        $this->assertEqualsWithDelta(841.89, $sizes[0]['height'], 1);
+        $this->assertEqualsWithDelta(841.89, end($sizes)['width'], 1);
+        $this->assertEqualsWithDelta(595.28, end($sizes)['height'], 1);
+        if (getenv('ASETRA_PDF_QA_DIR')) {
+            file_put_contents(getenv('ASETRA_PDF_QA_DIR').'/multi.pdf', $bytes);
+        }
 
         $this->post(route('basts.cancel', $doc), ['reason' => 'Uji transaksi satu aset'])->assertRedirect();
         $this->post(route('basts.store'), array_replace($payload, ['number' => 'PRESET/003', 'asset_ids' => []]))->assertRedirect();
@@ -190,8 +205,14 @@ class BastPresetTest extends TestCase
         $this->assertSame(25, substr_count($appendix, 'data-layout="appendix-asset"'));
         $this->assertStringContainsString('LARGE-025', $appendix);
         $pdf = BastPdf::make($doc);
-        $this->assertStringStartsWith('%PDF', $pdf->output());
-        $this->assertGreaterThan(3, $pdf->getDomPDF()->getCanvas()->get_page_count());
+        $bytes = $pdf->output();
+        $this->assertStringStartsWith('%PDF', $bytes);
+        $sizes = $this->pdfPageSizes($bytes);
+        $this->assertGreaterThan(3, count($sizes));
+        $this->assertGreaterThanOrEqual(2, count(array_filter($sizes, fn ($page) => $page['width'] > $page['height'])));
+        if (getenv('ASETRA_PDF_QA_DIR')) {
+            file_put_contents(getenv('ASETRA_PDF_QA_DIR').'/multi-large.pdf', $bytes);
+        }
     }
 
     public function test_preview_pdf_uses_dummy_data_for_each_scope_without_creating_transactions(): void
@@ -313,7 +334,7 @@ class BastPresetTest extends TestCase
         $zip->open($path, \ZipArchive::OVERWRITE);
         $zip->addFromString('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
         $zip->addFromString('_rels/.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
-        $zip->addFromString('word/document.xml', '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'.$paragraphs.'<w:sectPr/></w:body></w:document>');
+        $zip->addFromString('word/document.xml', '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'.$paragraphs.'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="907" w:right="1134" w:bottom="907" w:left="1134"/></w:sectPr></w:body></w:document>');
         if ($relationships) {
             $zip->addFromString('word/_rels/document.xml.rels', $relationships);
         }
@@ -360,8 +381,12 @@ class BastPresetTest extends TestCase
         $this->assertSame($sourceHash, $doc->snapshot['word_source_sha256']);
         $this->assertStringContainsString('No. PRESET/001', $converter->xml);
         $this->assertStringContainsString('Responsible &amp; Holder', $converter->xml);
-        $this->assertStringContainsString('LAMPIRAN DAFTAR ASET', $converter->xml);
-        $this->assertStringContainsString('pageBreakBefore', $converter->xml);
+        $this->assertStringContainsString('LAMPIRAN BERITA ACARA SERAH TERIMA BARANG', $converter->xml);
+        $this->assertStringContainsString('w:orient="landscape"', $converter->xml);
+        $this->assertStringContainsString('w:val="nextPage"', $converter->xml);
+        $this->assertStringContainsString('Nomor Seri (SN)', $converter->xml);
+        $this->assertStringContainsString('PIHAK PENYERAH', $converter->xml);
+        $this->assertStringContainsString('Catatan pemeriksaan', $converter->xml);
         $this->assertStringContainsString('PRESET-A', $converter->xml);
         $this->assertStringContainsString('PRESET-B', $converter->xml);
         $this->assertStringNotContainsString('{daftar_aset}', $converter->xml);
@@ -393,6 +418,21 @@ class BastPresetTest extends TestCase
         $this->assertFalse($b->fresh()->ever_bast);
     }
 
+    public function test_oversized_word_xml_is_rejected_before_conversion(): void
+    {
+        extract($this->fixture());
+        $converter = $this->fakeWordConverter();
+        $this->app->instance(BastWordPdfConverter::class, $converter);
+        $file = $this->wordFile('<w:p><w:r><w:t>{nomor} {tanggal}'.str_repeat('x', 2 * 1024 * 1024).'</w:t></w:r></w:p><w:p><w:r><w:t>{daftar_aset}</w:t></w:r></w:p>');
+        $this->actingAs($manager)->post(route('basts.store'), [...$payload, 'draft_source' => 'upload', 'draft_pdf' => $file])
+            ->assertSessionHasErrors(['draft_pdf' => 'Isi Word terlalu besar atau kompleks. Coba sederhanakan dokumen, lalu unggah lagi.']);
+        $this->assertSame('', $converter->xml);
+        $this->assertDatabaseCount('basts', 0);
+        $this->assertDatabaseCount('bast_evidence', 0);
+        $this->assertFalse($a->fresh()->ever_bast);
+        $this->assertFalse($b->fresh()->ever_bast);
+    }
+
     public function test_valid_single_word_template_fails_safely_when_converter_unavailable(): void
     {
         extract($this->fixture());
@@ -418,7 +458,79 @@ class BastPresetTest extends TestCase
         $this->assertStringContainsString('BERITA ACARA PENGEMBALIAN (BAP)', $converter->xml);
         $this->assertStringContainsString('Holder kepada Responsible', $converter->xml);
         $this->assertStringContainsString('PRESET-A | Barang PRESET-A | 2025', $converter->xml);
-        $this->assertStringNotContainsString('LAMPIRAN DAFTAR ASET', $converter->xml);
+        $this->assertStringNotContainsString('LAMPIRAN BERITA ACARA', $converter->xml);
         $this->assertDatabaseCount('bast_evidence', 1);
+    }
+
+    private function pdfPageSizes(string $bytes): array
+    {
+        $pdf = new Fpdi('P', 'pt');
+        $count = $pdf->setSourceFile(StreamReader::createByString($bytes));
+        $sizes = [];
+        for ($i = 1; $i <= $count; $i++) {
+            $sizes[] = $pdf->getTemplateSize($pdf->importPage($i));
+        }
+
+        return $sizes;
+    }
+
+    public function test_numbered_preset_clauses_and_subclauses_are_indented_but_prose_is_not(): void
+    {
+        extract($this->fixture());
+        $preset = BastPreset::factory()->multiple()->create([
+            'content' => array_replace(BastPresetText::defaults('handover'), [
+                'terms' => '1. Poin utama
+a. Subpoin
+1.1. Subpoin numerik
+• Bullet
+Paragraf biasa',
+            ]),
+        ]);
+        $this->actingAs($manager)->post(route('basts.store'), [...$payload, 'preset_id' => $preset->id])->assertRedirect();
+        $html = view('basts.pdf', ['bast' => Bast::sole()])->render();
+        $this->assertStringContainsString('<p class="loan-clause">1. Poin utama</p>', $html);
+        $this->assertStringContainsString('<p class="loan-subclause">a. Subpoin</p>', $html);
+        $this->assertStringContainsString('<p class="loan-subclause">1.1. Subpoin numerik</p>', $html);
+        $this->assertStringContainsString('<p class="loan-clause">• Bullet</p>', $html);
+        $this->assertStringContainsString('<p class="">Paragraf biasa</p>', $html);
+    }
+
+    public function test_asset_picker_renders_scrollable_rows_and_search_without_limiting_selection(): void
+    {
+        extract($this->fixture());
+        for ($i = 1; $i <= 7; $i++) {
+            $item = $a->replicate();
+            $item->uuid = (string) Str::uuid();
+            $item->inventory_id = 'SCROLL-'.$i;
+            $item->name = 'Perangkat jaringan dengan nama panjang untuk menguji responsivitas daftar aset '.$i;
+            $item->save();
+        }
+        $html = $this->actingAs($manager)->get(route('basts.create', $a))->assertOk()
+            ->assertSee('Maksimal 5 pilihan terlihat sekaligus')->assertSee('SCROLL-7')->getContent();
+        $this->assertSame(8, substr_count($html, 'data-bast-asset-row'));
+        if (getenv('ASETRA_PDF_QA_DIR')) {
+            file_put_contents(getenv('ASETRA_PDF_QA_DIR').'/asset-picker.html', $html);
+        }
+    }
+
+    public function test_actual_word_conversion_preserves_portrait_and_landscape_when_configured(): void
+    {
+        $binary = getenv('ASETRA_TEST_SOFFICE');
+        if (! $binary || ! is_executable($binary)) {
+            $this->markTestSkipped('Set ASETRA_TEST_SOFFICE to a LibreOffice executable to run the optional integration test.');
+        }
+        config(['asetra.soffice' => $binary]);
+        extract($this->fixture());
+        $file = $this->wordFile('<w:p><w:r><w:t>{nomor} {tanggal}</w:t></w:r></w:p><w:p><w:r><w:t>{pihak_penyerah} kepada {pihak_penerima}</w:t></w:r></w:p><w:p><w:r><w:t>{daftar_aset}</w:t></w:r></w:p>');
+        $this->actingAs($manager)->post(route('basts.store'), [...$payload, 'draft_source' => 'upload', 'draft_pdf' => $file])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $bytes = BastDocuments::verifiedContent(Bast::sole()->draftDocument()->firstOrFail());
+        $sizes = $this->pdfPageSizes($bytes);
+        $this->assertGreaterThanOrEqual(2, count($sizes));
+        $this->assertGreaterThan($sizes[0]['width'], $sizes[0]['height']);
+        $this->assertGreaterThan(end($sizes)['height'], end($sizes)['width']);
+        if (getenv('ASETRA_PDF_QA_DIR')) {
+            file_put_contents(getenv('ASETRA_PDF_QA_DIR').'/word-multi.pdf', $bytes);
+        }
     }
 }

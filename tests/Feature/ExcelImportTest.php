@@ -7,6 +7,7 @@ use App\Models\AssetHistory;
 use App\Models\Audit;
 use App\Models\Opd;
 use App\Models\User;
+use App\Services\AssetCoordinates;
 use App\Services\ExcelImport;
 use App\Services\ImportSchema;
 use App\Services\ImportWorkbook;
@@ -86,8 +87,11 @@ class ExcelImportTest extends TestCase
         }
         $path = tempnam(sys_get_temp_dir(), 'asetra-xlsx-');
         $this->files[] = $path;
-        (new Xlsx($book))->setPreCalculateFormulas(false)->save($path);
-        $book->disconnectWorksheets();
+        try {
+            (new Xlsx($book))->setPreCalculateFormulas(false)->save($path);
+        } finally {
+            $book->disconnectWorksheets();
+        }
 
         return new UploadedFile($path, 'import.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
     }
@@ -146,7 +150,7 @@ class ExcelImportTest extends TestCase
         $this->assertNull($newAsset->latitude);
         $this->assertNull($newAsset->longitude);
         $this->assertTrue($newAsset->show_map_on_qr);
-        $this->assertSame('-6.571800,107.764400', \App\Services\AssetCoordinates::maps($newAsset)['point']);
+        $this->assertSame('-6.571800,107.764400', AssetCoordinates::maps($newAsset)['point']);
     }
 
     public function test_asset_import_rejects_old_coordinate_headers_and_invalid_public_map_choice(): void

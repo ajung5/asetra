@@ -578,7 +578,16 @@
             <div class="preset-terms">
                 <p class="loan-terms-heading">Dengan ketentuan sebagai berikut:</p>
                 @foreach (preg_split('/\R/u', $renderPreset('terms'), -1, PREG_SPLIT_NO_EMPTY) as $clause)
-                    <p>{{ $clause }}</p>
+                    @php
+                        $line = trim($clause);
+                        $class = match (true) {
+                            preg_match('/^(?:\d+(?:\.\d+)+[.)]?|\(?[a-z]\))[\s]+/u', $line) === 1 => 'loan-subclause',
+                            preg_match('/^[a-z]\.\s+/u', $line) === 1 => 'loan-subclause',
+                            preg_match('/^(?:\(?\d+[.)]|[IVXLCDM]+[.)]|[-•–])\s+/u', $line) === 1 => 'loan-clause',
+                            default => '',
+                        };
+                    @endphp
+                    <p @class([$class])>{{ $line }}</p>
                 @endforeach
             </div>
         @endif
@@ -645,7 +654,7 @@
             </tr>
         </table>
     </div>
-    @if ($multi)
+    @if ($multi && !($omitAppendix ?? false))
         @include('basts.pdf-appendix', ['items' => $items, 'bast' => $bast])
     @endif
     <div class="footer">Asetra v{{ config('asetra.version') }} • Dokumen {{ $bast->uuid }}</div>

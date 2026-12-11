@@ -2,6 +2,20 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.20.2] - 2026-12-11
+
+- Batas memori PHPUnit 512 MiB khusus pengujian PDF/XLSX beruntun; konfigurasi PHP produksi tetap.
+- Bersihkan worksheet fixture Excel melalui finally, termasuk jika writer gagal.
+
+## [1.20.1] - 2026-12-11
+
+- Perbaikan alokasi memori pembacaan DOCX sesuai ukuran komponen aktual; validasi ZIP dan batas XML dilakukan sebelum dekompresi.
+
+## [1.20.0] - 2026-12-11
+
+- Lampiran sembilan kolom A4 landscape pada BAST/BAP multi-aset, termasuk Word, dengan metadata, catatan, dan tanda tangan.
+- Indentasi klausul dinamis dan viewport lima pilihan aset tambahan dengan pencarian.
+
 ## [1.19.0] - 2026-12-11
 
 - Empat preset bawaan dapat diedit admin dan dipakai otomatis sesuai jenis berita acara serta jumlah aset.
