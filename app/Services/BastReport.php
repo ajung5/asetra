@@ -43,6 +43,8 @@ final class BastReport {
             $q->where(fn ($search) => $search->where('number', 'like', $term)
                 ->orWhere('snapshot->asset->name', 'like', $term)
                 ->orWhere('snapshot->asset->inventory_id', 'like', $term)
+                ->orWhereHas('additionalAssets', fn($a) => $a->where(fn($s) => $s->where('assets.name', 'like', $term)
+                    ->orWhere('assets.inventory_id', 'like', $term)->orWhere('assets.serial', 'like', $term)))
                 ->orWhere('snapshot->opd->name', 'like', $term)
                 ->orWhere('snapshot->holder_opd->name', 'like', $term));
         }

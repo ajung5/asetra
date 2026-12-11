@@ -64,6 +64,23 @@ class Bast extends Model {
         return $this->hasOne(BastEvidence::class)->where('kind', 'signed');
     }
 
+    public function additionalAssets() {
+        return $this->belongsToMany(Asset::class, 'bast_additional_assets');
+    }
+
+    public function scopeForAsset($query, int $id) {
+        return $query->where(fn($q) => $q->where('asset_id', $id)
+            ->orWhereHas('additionalAssets', fn($a) => $a->whereKey($id)));
+    }
+
+    public function assetIds(): array {
+        return array_values(array_unique([(int) $this->asset_id, ...$this->additionalAssets()->pluck('assets.id')->map(fn($id) => (int) $id)->all()]));
+    }
+
+    public function assetsSnapshot(): array {
+        return $this->snapshot['assets'] ?? [$this->snapshot['asset']];
+    }
+
     public function asset() {
         return $this->belongsTo(Asset::class);
     }

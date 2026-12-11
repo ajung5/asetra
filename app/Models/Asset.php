@@ -77,7 +77,7 @@ class Asset extends Model {
         if (!$this->holder_id) {
             return null;
         }
-        $handover = Bast::where('asset_id', $this->id)
+        $handover = Bast::forAsset($this->id)
             ->where('type', 'handover')
             ->where('status', 'completed')
             ->where('user_id', $this->holder_id)

@@ -212,7 +212,7 @@ class AssetController extends Controller {
                 $a = Asset::lockForUpdate()->findOrFail($asset->id);
                 abort_unless($a->isOperational(), 422, 'Aset nonaktif tidak dapat diedit.');
                 abort_if(
-                    Bast::where('pending_asset_id', $a->id)->exists(),
+                    Bast::forAsset($a->id)->where('status', 'pending')->exists(),
                     422,
                     'Selesaikan/batalkan BAST sebelum mengedit aset.'
                 );
@@ -245,7 +245,7 @@ class AssetController extends Controller {
             $actor->admin() ||
             $actor->hasFunctionInOpd('manager', (int) $asset->opd_id) ||
             $actor->hasFunctionInOpd('responsible', (int) $asset->opd_id);
-        $usageHistory = Bast::where('asset_id', $asset->id)
+        $usageHistory = Bast::forAsset($asset->id)
             ->where('status', 'completed')
             ->when(!$ownerAccess, fn($q) => $q->where('user_id', $actor->id))
             ->orderByDesc('occurred_at')

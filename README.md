@@ -1,8 +1,16 @@
-# Asetra v1.15.0
+# Asetra v1.16.0
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 **Workflow saat ini:** Persetujuan aplikasi untuk seluruh transaksi pending hanya dilakukan oleh pengelola aktif Unit Kerja pemilik aset. Pemegang aset dan penanggung jawab tetap menjadi pihak dokumen; riwayat transaksi selesai memakai skema persetujuan asal. Persetujuan aplikasi bukan TTE.
+
+## Pembaruan v1.16.0 — BAST/BAP multi-aset
+
+- Pengguna dapat mengajukan serah terima aset tersedia di Unit Kerja penugasannya untuk dirinya sendiri, atau pengembalian aset yang sedang dipegang. Penanggung jawab dan pengelola mengajukan transaksi sesuai Unit Kerja pemilik.
+- Satu nomor BAST/BAP memuat maksimal 100 aset dengan pemilik dan pihak yang sama. Persetujuan tetap hanya oleh pengelola pemilik; perubahan pemegang, riwayat, dan pembatalan bersifat atomik.
+- Dokumen lama tetap terbaca. Jalankan `php artisan migrate --force` sebelum menggunakan aplikasi.
+- Halaman HTTP 4xx/5xx menggunakan pesan Bahasa Indonesia yang ramah dan tidak menampilkan detail internal server. Validasi formulir dan respons JSON tetap mengikuti mekanisme Laravel.
+- Untuk menjaga integritas arsip, penghapusan/pemulihan otomatis rantai yang memiliki BAST multi-aset serta reset/purge terkait diblokir. Dokumen pending dapat dibatalkan seperti biasa.
 
 ## Pembaruan v1.15.0 — inventaris, kemudahan penggunaan, dan dokumen
 

@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'version' => '1.15.0',
+    'version' => '1.16.0',
     'google_maps_browser_key' => env('ASETRA_GOOGLE_MAPS_BROWSER_KEY'),
     'tracking_url' => env('ASETRA_TRACKING_URL'),
     'government' => 'PEMERINTAH DAERAH KABUPATEN SUBANG',

@@ -6,17 +6,6 @@
     $ownerParty = $two ? $s['responsible'] : $s['manager'];
     $sender = $return ? $s['user'] : $ownerParty;
     $recipient = $return ? $ownerParty : $s['user'];
-    // Presentation only: preserve the stored snapshot, including comma decimal numbers.
-    $accessories = array_values(
-        array_filter(
-            array_map(
-                'trim',
-                preg_split('/\R+|;|(?<!\d),|,(?!\d)/u', (string) ($a['accessories'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?:
-                [],
-            ),
-            static fn($item) => $item !== '' && $item !== '-' && $item !== '—',
-        ),
-    );
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -450,6 +439,23 @@
     </div>
     <p data-layout="after-recipient">
         Dengan identitas barang sebagai berikut:</p>
+    @foreach ($bast->assetsSnapshot() as $a)
+    @php
+    // Presentation only: preserve the stored snapshot, including comma decimal numbers.
+    $accessories = array_values(
+        array_filter(
+            array_map(
+                'trim',
+                preg_split('/\R+|;|(?<!\d),|,(?!\d)/u', (string) ($a['accessories'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?:
+                [],
+            ),
+            static fn($item) => $item !== '' && $item !== '-' && $item !== '—',
+        ),
+    );
+    @endphp
+    @if (count($bast->assetsSnapshot()) > 1)
+        <p><strong>Barang {{ $loop->iteration }} dari {{ $loop->count }}</strong></p>
+    @endif
     <div class="goods">
         @foreach (['Kode Barang' => $a['code'], 'ID Barang' => $a['inventory_id'], 'Nama Barang' => $a['name'], 'Merek/Type' => $a['brand'] . ' / ' . ($a['model'] ?? ''), 'IMEI' => $a['imei'] ?? '-', 'Serial Number' => $a['serial'] ?? '-', 'Tahun Perolehan' => substr($a['acquired_at'], 0, 4), 'Jumlah' => '1 ' . $a['unit'], 'Kelengkapan' => $a['accessories'] ?? '-', 'Kondisi' => $a['condition']] as $label => $value)
             <div class="field-row{{ $label === 'Kelengkapan' ? ' goods-accessories' : '' }}"
@@ -492,6 +498,7 @@
             </div>
         @endforeach
     </div>
+    @endforeach
     @if (!$return)
         <div class="loan-terms">
             <p class="loan-terms-heading" data-layout="loan-terms-heading">Dengan ketentuan sebagai berikut :</p>

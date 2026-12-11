@@ -2,6 +2,13 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.16.0] - 2026-12-11
+
+- Pengajuan BAST/BAP oleh pengguna dan penanggung jawab dengan kontrol akses sesuai penugasan.
+- Dokumen multi-aset, PDF dan laporan multi-item, riwayat per aset, dan validasi transaksi atomik.
+- Halaman HTTP error modern dengan fallback 4xx/5xx.
+- Proteksi penghapusan/reset/purge terhadap rantai transaksi multi-aset untuk menjaga integritas data.
+
 ## [1.15.0] - 2026-12-10
 
 ### Added

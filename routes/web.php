@@ -43,6 +43,7 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::post('/assets/{asset}/lifecycle/{action}', [AssetLifecycleController::class, 'update'])->middleware('throttle:30,1')->name('assets.lifecycle.update');
     Route::get('/assets/{asset}/lifecycle/evidence/{evidence}', [AssetLifecycleController::class, 'evidence'])->whereNumber('evidence')->name('assets.lifecycle.evidence');
     Route::get('/assets/{asset}/bast', [BastController::class, 'create'])->name('basts.create');
+    Route::get('/basts/choose', [BastController::class, 'choose'])->name('basts.choose');
     Route::get('/basts', [BastController::class, 'index'])->name('basts.index');
     Route::get('/pengembalian', [BastController::class, 'index'])->name('basts.returns');
     Route::get('/basts/report/{type}', [BastController::class, 'report'])->whereIn('type', ['handover','return'])->name('basts.report');

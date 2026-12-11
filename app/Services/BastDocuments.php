@@ -111,7 +111,7 @@ final class BastDocuments {
         }
         DB::transaction(function () use ($actor, $bast, $payloads, $signatureType) {
             // Match the lock order used by BAST workflow, deletion and lifecycle.
-            Asset::lockForUpdate()->findOrFail($bast->asset_id);
+            Asset::whereIn('id', $bast->assetIds())->orderBy('id')->lockForUpdate()->get();
             $locked = Bast::lockForUpdate()->findOrFail($bast->id);
             abort_unless(self::canUpload($actor, $locked), 403);
             abort_unless(self::fullyApproved($locked), 422, 'BAST belum selesai.');

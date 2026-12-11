@@ -32,7 +32,25 @@ class Access {
         return $u->active &&
             ($u->admin() ||
                 $u->hasFunctionInOpd('manager', (int) $a->opd_id) ||
-                $u->hasFunctionInOpd('responsible', (int) $a->opd_id));
+                $u->hasFunctionInOpd('responsible', (int) $a->opd_id) ||
+                ($a->holder_id === $u->id && $u->hasFunctionInOpd('holder', (int) $a->holderOpdId())) ||
+                ($a->holder_id === null && $u->hasFunctionInOpd('holder', (int) $a->opd_id)));
+    }
+
+    public static function canPrepareForOthers(User $u, Asset $a): bool {
+        return $u->active && ($u->admin() || $u->hasFunctionInOpd('manager', (int) $a->opd_id)
+            || $u->hasFunctionInOpd('responsible', (int) $a->opd_id));
+    }
+
+    public static function preparationAssets(User $u) {
+        return Asset::query()->operational()
+            ->whereNotIn('assets.id', Bast::where('status', 'pending')->select('asset_id'))
+            ->whereNotIn('assets.id', \Illuminate\Support\Facades\DB::table('bast_additional_assets')
+                ->join('basts', 'basts.id', '=', 'bast_additional_assets.bast_id')->where('basts.status', 'pending')->select('bast_additional_assets.asset_id'))
+            ->when(!$u->admin(), fn($q) => $q->where(fn($s) =>
+            $s->whereIn('opd_id', $u->opdIdsForFunctions(['manager', 'responsible']))
+                ->orWhere('holder_id', $u->id)
+                ->orWhere(fn($a) => $a->whereNull('holder_id')->whereIn('opd_id', $u->opdIdsForFunctions(['holder'])))));
     }
 
     public static function prepareBast(User $u, Asset $a): void {

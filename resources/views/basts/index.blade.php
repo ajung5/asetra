@@ -6,8 +6,9 @@
         <div>
             <p class="dark-eyebrow">Asetra / {{ $type === 'return' ? 'Pengembalian' : 'Serah Terima' }}</p>
             <h1>{{ $type === 'return' ? 'Pengembalian aset' : 'Serah terima aset' }}</h1>
-            <p>Pantau persetujuan transaksi dan kelengkapan dokumen bertanda tangan. Buat transaksi melalui detail aset.</p>
+            <p>Pantau persetujuan transaksi dan kelengkapan dokumen bertanda tangan. Buat transaksi dari daftar aset yang dapat diajukan.</p>
         </div>
+        <a class="btn primary" href="{{ route('basts.choose', ['type' => $type]) }}">Buat {{ $type === 'return' ? 'BAP' : 'BAST' }}</a>
         <a class="btn" href="{{ route('basts.report', ['type' => $type, ...$filters]) }}"><x-icon name="download" />Ekspor
             laporan CSV</a>
         @if ($admin)
@@ -76,7 +77,7 @@
                         <tr>
                             @if ($admin)
                                 <td data-label="Pilih" class="asetra-choice-col">
-                                    @if (!$b->signed_document_exists && !$b->draft_document_exists)
+                                    @if (!$b->signed_document_exists && !$b->draft_document_exists && count($b->assetsSnapshot()) === 1)
                                         <input type="checkbox" class="!w-auto" name="ids[]" value="{{ $b->id }}"
                                             aria-label="Pilih BAST {{ $b->number }}">
                                     @else<span title="Arsip dilindungi">—</span>@endif
@@ -84,10 +85,10 @@
                             @endif
                             <td data-label="BAST"><a class="asetra-record-name" href="{{ route('basts.show', $b) }}">{{ $b->number }}</a>
                                 <small class="asetra-cell-note">{{ $b->type === 'return' ? 'Pengembalian' : 'Serah terima' }} · {{ $b->occurred_at->format('d-m-Y') }}</small></td>
-                            <td data-label="Aset"><strong>{{ $b->snapshot['asset']['name'] ?? '—' }}</strong>
+                            <td data-label="Aset"><strong>{{ implode(' · ', array_column($b->assetsSnapshot(), 'name')) }}</strong>
                                 <small class="asetra-cell-note asetra-clip-two">{{ $b->snapshot['holder_opd']['name'] ?? ($b->snapshot['opd']['name'] ?? '—') }}</small></td>
-                            <td data-label="ID Aset / IMEI"><div><strong>{{ $b->snapshot['asset']['inventory_id'] ?? '—' }}</strong>
-                                <small class="asetra-cell-note">IMEI {{ $b->snapshot['asset']['imei'] ?? '—' }}</small></div></td>
+                            <td data-label="ID Aset / IMEI"><div><strong>{{ implode(' · ', array_column($b->assetsSnapshot(), 'inventory_id')) }}</strong>
+                                <small class="asetra-cell-note">IMEI {{ implode(' · ', array_map(fn($a) => $a['imei'] ?? '—', $b->assetsSnapshot())) }}</small></div></td>
                             <td data-label="Status"><span class="dark-pill {{ $b->status === 'completed' ? 'green' : ($b->status === 'pending' ? 'amber' : ($b->status === 'cancelled' ? 'red' : 'grey')) }}">{{ App\Services\BastReport::STATUS[$b->status] ?? $b->status }}</span>
                                 <small class="asetra-cell-note">Persetujuan {{ $b->approvalCount() }}/{{ count($b->signerSlots()) }}</small></td>
                             <td data-label="Arsip">
@@ -98,7 +99,7 @@
                                 @else<span class="dark-pill grey">Belum selesai</span>@endif
                             </td>
                             <td data-label="Aksi"><div class="asetra-row-actions"><a class="btn" href="{{ route('basts.show', $b) }}">Detail</a>
-                                @if ($admin && !$b->signed_document_exists && !$b->draft_document_exists)
+                                @if ($admin && !$b->signed_document_exists && !$b->draft_document_exists && count($b->assetsSnapshot()) === 1)
                                     <button type="button" class="btn bast-danger" data-bast-single="{{ $b->id }}"
                                         aria-label="Hapus BAST {{ $b->number }}">Hapus</button>
                                 @endif

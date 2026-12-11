@@ -65,6 +65,11 @@ class BastDeletion {
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
+            if (DB::table('bast_additional_assets')->whereIn('bast_id', $ids)
+                ->orWhereIn('asset_id', $assets->pluck('id'))
+                ->orWhereIn('bast_id', DB::table('basts')->whereIn('asset_id', $assets->pluck('id'))->select('id'))->exists()) {
+                $this->reject('Riwayat multi-aset dilindungi dari penghapusan. Batalkan dokumen pending atau pertahankan riwayat selesai.');
+            }
             $plans = [];
             $found = 0;
             foreach ($assets as $asset) {
@@ -231,6 +236,10 @@ class BastDeletion {
             $assets = Asset::whereIn('id', $entries->pluck('asset_id'))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             foreach ($entries as $entry) {
                 $asset = $assets->get($entry['asset_id']);
+                if (DB::table('bast_additional_assets')->where('asset_id', $entry['asset_id'])
+                    ->orWhereIn('bast_id', DB::table('basts')->where('asset_id', $entry['asset_id'])->select('id'))->exists()) {
+                    $this->reject('Aset kini terhubung dengan riwayat multi-aset. Pemulihan otomatis ditolak.');
+                }
                 if (!$asset || !$asset->isOperational() || !hash_equals($entry['after'], $this->fingerprint($asset->id, $payload['schema']))) {
                     $this->reject('Data aset atau transaksi telah berubah sejak dihapus. Pemulihan otomatis ditolak.');
                 }
@@ -341,6 +350,9 @@ class BastDeletion {
                 DB::table('basts')->whereIn('asset_id', $protected)->exists()
             ) {
                 $this->reject('Reset ditolak: terdapat BAST aset nonaktif yang harus dipertahankan.');
+            }
+            if (DB::table('bast_additional_assets')->exists()) {
+                $this->reject('Reset ditolak: dokumen multi-aset harus dipertahankan.');
             }
             $basts = DB::table('basts')->orderBy('id')->lockForUpdate()->get();
             if (DB::table('bast_evidence')->exists()) {

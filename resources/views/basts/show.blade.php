@@ -20,15 +20,17 @@
             <div class="bast-asset-heading">
                 <div class="min-w-0">
                     <p class="bast-detail-label">Aset dalam transaksi</p>
-                    <h2>{{ $assetSnapshot['name'] ?? 'Aset' }}</h2>
+                    <h2>{{ count($bast->assetsSnapshot()) }} aset dalam dokumen</h2>
                 </div>
                 <span class="dark-pill {{ $bast->status === 'completed' ? 'green' : ($bast->status === 'pending' ? 'amber' : ($bast->status === 'cancelled' ? 'red' : 'grey')) }}">
                     {{ App\Services\BastReport::STATUS[$bast->status] ?? $bast->status }}
                 </span>
             </div>
             <dl class="bast-asset-facts">
-                <div><dt>ID aset</dt><dd>{{ $assetSnapshot['inventory_id'] ?? '—' }}</dd></div>
-                <div><dt>IMEI</dt><dd>{{ $assetSnapshot['imei'] ?? '—' }}</dd></div>
+                @foreach ($bast->assetsSnapshot() as $item)
+                    <div><dt>{{ $loop->iteration }}. {{ $item['name'] ?? 'Aset' }}</dt>
+                        <dd>ID aset {{ $item['inventory_id'] ?? '—' }} · IMEI {{ $item['imei'] ?? '—' }} · SN {{ $item['serial'] ?? '—' }}</dd></div>
+                @endforeach
                 <div><dt>Unit Kerja pemilik</dt><dd>{{ $bast->snapshot['opd']['name'] ?? '—' }}</dd></div>
                 @if (isset($bast->snapshot['holder_opd']))
                     <div><dt>Unit Kerja pengguna</dt><dd>{{ $bast->snapshot['holder_opd']['name'] }}</dd></div>
@@ -77,7 +79,7 @@
 
     @include('basts.evidence')
 
-    @if(auth()->user()->admin() && !$draft && $documents->isEmpty())
+    @if(auth()->user()->admin() && !$draft && $documents->isEmpty() && count($bast->assetsSnapshot()) === 1)
         <link rel="stylesheet" href="{{ asset('css/bast-management.css') }}?v={{ config('asetra.version') }}">
         <section class="panel mt-6">
             <h2 class="font-semibold text-xl">Penghapusan BAST</h2>
@@ -88,6 +90,8 @@
             </form>
         </section>
         <script src="{{ asset('js/bast-management.js') }}?v={{ config('asetra.version') }}" defer></script>
+    @elseif(auth()->user()->admin() && count($bast->assetsSnapshot()) > 1)
+        <p class="panel mt-6 text-sm">Dokumen multi-aset dilindungi dari penghapusan untuk menjaga konsistensi riwayat.</p>
     @elseif(auth()->user()->admin() && $documents->isNotEmpty())
         <p class="panel mt-6 text-sm">Transaksi ini memiliki arsip bertanda tangan dan dilindungi dari penghapusan.</p>
     @endif

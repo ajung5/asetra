@@ -101,7 +101,7 @@ final class AssetLifecycle {
     private function noTransactions(Asset $a): void {
         abort_if(
             $a->ever_bast ||
-                Bast::where('asset_id', $a->id)->exists() ||
+                Bast::forAsset($a->id)->exists() ||
                 AssetHistory::where('asset_id', $a->id)
                     ->where(fn($q) => $q->whereNotNull('bast_id')->orWhereIn('event', ['handover', 'return']))
                     ->exists(),
@@ -141,7 +141,7 @@ final class AssetLifecycle {
             if ($action !== 'activate') {
                 abort_if($a->holder_id !== null, 422, 'Kembalikan aset dari pengguna terlebih dahulu.');
                 abort_if(
-                    Bast::where('asset_id', $a->id)->where('status', 'pending')->exists(),
+                    Bast::forAsset($a->id)->where('status', 'pending')->exists(),
                     422,
                     'Selesaikan atau batalkan BAST pending terlebih dahulu.'
                 );

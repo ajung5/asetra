@@ -5,7 +5,7 @@
             <h1>Buat BAST</h1>
             <p class="text-slate-500">{{ $asset->inventory_id }} · {{ $asset->name }}</p>
         </div>
-        <a class="btn h-fit" href="{{ route('assets.show', $asset) }}">Kembali</a>
+        <a class="btn h-fit" href="{{ App\Services\Access::canPrepareForOthers(auth()->user(), $asset) || $asset->holder_id === auth()->id() ? route('assets.show', $asset) : route('basts.choose') }}">Kembali</a>
     </div>
     <section class="panel mb-6">
         <p class="text-xs text-slate-500">Unit Kerja pemilik aset (tetap)</p><strong>{{ $asset->opd->name }}</strong>
@@ -18,6 +18,25 @@
         @csrf
         <input type="hidden" name="asset_id" value="{{ $asset->id }}">
         <input type="hidden" name="type" value="{{ $asset->holder_id ? 'return' : 'handover' }}">
+        <fieldset class="border rounded-lg p-3">
+            <legend class="font-semibold">Daftar aset dalam dokumen</legend>
+            <p class="text-sm mb-2">Aset utama: {{ $asset->inventory_id }} · {{ $asset->name }}</p>
+            <label>Aset tambahan (opsional, maksimal 99)
+                <input type="search" id="bast-asset-search" placeholder="Cari ID atau nama aset">
+            </label>
+            <div id="bast-additional-list" class="max-h-64 overflow-y-auto space-y-2 mt-2">
+                @forelse ($additionalAssets as $item)
+                    <label class="flex items-start gap-2">
+                        <input class="!w-auto" type="checkbox" name="asset_ids[]" value="{{ $item->id }}"
+                            @checked(in_array((string) $item->id, array_map('strval', (array) old('asset_ids', [])), true))>
+                        <span>{{ $item->inventory_id }} · {{ $item->name }} · SN {{ $item->serial ?? '—' }}</span>
+                    </label>
+                @empty
+                    <p class="text-sm text-slate-500">Tidak ada aset tambahan yang sesuai.</p>
+                @endforelse
+            </div>
+            <p class="text-xs text-slate-500 mt-2">Semua aset harus memiliki pemilik, jenis transaksi, dan pihak yang sama. Tanggal berlaku untuk seluruh aset.</p>
+        </fieldset>
         <p class="font-semibold">{{ $asset->holder_id ? 'Pengembalian aset' : 'Serah terima aset' }}</p>
         <label>Nomor BAST<input name="number" required value="{{ old('number') }}"
                 placeholder="Isi nomor resmi sesuai register instansi"></label>
@@ -98,6 +117,7 @@
         </fieldset>
         <button class="btn primary" type="submit" @disabled($dateBounds['min'] > $dateBounds['max'])>Buat & ajukan BAST</button>
     </form>
+    <script src="{{ asset('js/bast-assets.js') }}" defer></script>
     <script src="{{ asset('js/bast-recipient.js') }}?v={{ config('asetra.version') }}" defer></script>
     <script src="{{ asset('js/bast-draft.js') }}?v={{ config('asetra.version') }}" defer></script>
 @endsection

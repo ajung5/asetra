@@ -17,7 +17,7 @@ class BastWorkflow {
     /** Shared form/server bounds. Re-read inside the asset lock on submission. */
     public static function dateBounds(Asset $asset): array {
         $acquired = $asset->acquired_at->toDateString();
-        $last = Bast::where('asset_id', $asset->id)->where('status', 'completed')->max('occurred_at');
+        $last = Bast::forAsset($asset->id)->where('status', 'completed')->max('occurred_at');
         $last = $last ? substr((string) $last, 0, 10) : null;
 
         return [
@@ -69,10 +69,14 @@ class BastWorkflow {
 
     public function create(User $actor, array $d, ?UploadedFile $draft = null): Bast {
         return DB::transaction(function () use ($actor, $d, $draft) {
-            $a = Asset::lockForUpdate()->findOrFail($d['asset_id']);
+            $ids = array_values(array_unique(array_map('intval', [$d['asset_id'], ...($d['asset_ids'] ?? [])])));
+            abort_unless(count($ids) <= 100, 422, 'Maksimal 100 aset dalam satu dokumen.');
+            $assets = Asset::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            abort_unless($assets->count() === count($ids), 422, 'Ada aset yang tidak ditemukan.');
+            $a = $assets->get((int) $d['asset_id']);
             Access::prepareBast($actor, $a);
             abort_unless($a->isOperational(), 422, 'Aset nonaktif tidak dapat dibuatkan BAST.');
-            if (Bast::where('pending_asset_id', $a->id)->exists()) {
+            if (Bast::forAsset($a->id)->where('status', 'pending')->exists()) {
                 throw ValidationException::withMessages(['asset_id' => 'Masih ada BAST menunggu untuk aset ini.']);
             }
             $u = User::findOrFail($d['user_id']);
@@ -102,9 +106,22 @@ class BastWorkflow {
             }
             unset($d['holder_opd_id'], $d['manager_id']);
             abort_unless($u->id !== $r->id, 422, 'Penanggung jawab dan pengguna harus berbeda.');
-            $this->validateDate($a, $d['occurred_at'] ?? null);
-            // Monotonic marker: deletion/reset of a BAST never makes this asset eligible for permanent deletion.
-            $a->forceFill(['ever_bast' => true])->save();
+            foreach ($assets as $item) {
+                Access::prepareBast($actor, $item);
+                abort_unless(Access::canPrepareForOthers($actor, $item) ||
+                    ($actor->id === $u->id && ($d['type'] === 'return' || $holderOpdId === $ownerId)), 403);
+                abort_unless($item->isOperational() && (int) $item->opd_id === $ownerId, 422,
+                    'Semua aset harus aktif dan memiliki Unit Kerja pemilik yang sama.');
+                abort_unless($d['type'] === 'handover' ? $item->holder_id === null :
+                    ($item->holder_id === $u->id && $item->holderOpdId() === $holderOpdId), 422,
+                    'Status dan pengguna seluruh aset harus sesuai jenis transaksi.');
+                if (Bast::forAsset($item->id)->where('status', 'pending')->exists()) {
+                    throw ValidationException::withMessages(['asset_id' => 'Masih ada BAST menunggu untuk aset ' . $item->inventory_id . '.']);
+                }
+                $this->validateDate($item, $d['occurred_at'] ?? null);
+                $item->forceFill(['ever_bast' => true])->save();
+            }
+            unset($d['asset_ids']);
             $party = fn($p, $opdId) => [...$p->only(['id', 'name', 'nip']), 'position' => $p->positionForOpd($opdId)];
             $b = Bast::create([
                 ...$d,
@@ -116,6 +133,7 @@ class BastWorkflow {
                     'approval_mode' => 'manager_only',
                     'prepared_by' => $actor->only(['id', 'name']),
                     'asset' => $a->toArray(),
+                    ...(count($ids) > 1 ? ['assets' => collect($ids)->map(fn($id) => $assets->get($id)->toArray())->all()] : []),
                     'opd' => $a->opd->toArray(),
                     'holder_opd' => $holderOpd->toArray(),
                     'user' => $party($u, $holderOpdId),
@@ -123,6 +141,7 @@ class BastWorkflow {
                 ],
                 'approvals' => []
             ]);
+            $b->additionalAssets()->attach(array_values(array_diff($ids, [$a->id])));
             if ($draft !== null) {
                 $document = $b->draftDocument()->create([
                     ...BastDocuments::draftPayload($draft), 'kind' => 'draft', 'uploaded_by' => $actor->id,
@@ -141,8 +160,11 @@ class BastWorkflow {
 
     public function approve(User $actor, Bast $b): void {
         DB::transaction(function () use ($actor, $b) {
-            $a = Asset::lockForUpdate()->findOrFail($b->asset_id);
+            $ids = $b->assetIds();
+            $assets = Asset::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
             $b = Bast::lockForUpdate()->findOrFail($b->id);
+            abort_unless($assets->count() === count($ids), 409);
+            $a = $assets->firstWhere('id', $b->asset_id);
             Access::bast($actor, $b);
             abort_unless($b->status === 'pending', 422, 'BAST sudah ditutup.');
             abort_unless($a->isOperational(), 422, 'Aset nonaktif tidak dapat disetujui.');
@@ -159,23 +181,26 @@ class BastWorkflow {
             $approvals = $b->approvals ?? [];
             $approvals[$slot] = ['user_id' => $actor->id, 'at' => now()->toIso8601String()];
             $b->approvals = $approvals;
-            abort_unless(
-                $b->type === 'handover'
-                    ? $a->holder_id === null
-                    : $a->holder_id === $b->user_id && $a->holderOpdId() === $b->holderOpdId(),
-                409,
-                'Status pengguna aset berubah.'
-            );
-            $a->holder_id = $b->type === 'handover' ? $b->user_id : null;
-            $a->save();
+            foreach ($assets as $a) {
+                abort_unless($a->isOperational() && (int) $a->opd_id === (int) $b->snapshot['asset']['opd_id'], 409);
+                abort_unless(
+                    $b->type === 'handover'
+                        ? $a->holder_id === null
+                        : $a->holder_id === $b->user_id && $a->holderOpdId() === $b->holderOpdId(),
+                    409,
+                    'Status pengguna aset berubah.'
+                );
+                $a->holder_id = $b->type === 'handover' ? $b->user_id : null;
+                $a->save();
+                AssetHistory::create([
+                    'asset_id' => $a->id,
+                    'bast_id' => $b->id,
+                    'event' => $b->type,
+                    'snapshot' => array_replace($b->snapshot, ['asset' => collect($b->assetsSnapshot())->firstWhere('id', $a->id) ?? $b->snapshot['asset']])
+                ]);
+            }
             $b->status = 'completed';
             $b->pending_asset_id = null;
-            AssetHistory::create([
-                'asset_id' => $a->id,
-                'bast_id' => $b->id,
-                'event' => $b->type,
-                'snapshot' => $b->snapshot
-            ]);
             $b->save();
             Audit::create([
                 'actor_id' => $actor->id,
@@ -187,8 +212,10 @@ class BastWorkflow {
 
     public function cancel(User $actor, Bast $b, string $reason): void {
         DB::transaction(function () use ($actor, $b, $reason) {
-            $a = Asset::lockForUpdate()->findOrFail($b->asset_id);
+            $ids = $b->assetIds();
+            $assets = Asset::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
             $b = Bast::lockForUpdate()->findOrFail($b->id);
+            abort_unless($assets->count() === count($ids), 409);
             Access::bast($actor, $b);
             $canCancel =
                 $actor->admin() ||

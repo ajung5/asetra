@@ -89,6 +89,9 @@ class PurgeDemoData extends Command
                     }
                 }
                 $bastIds = $basts->pluck('id')->map(fn ($id) => (int) $id)->all();
+                if (DB::table('bast_additional_assets')->whereIn('bast_id', $bastIds)->orWhereIn('asset_id', $assetIds)->exists()) {
+                    throw new RuntimeException('Purge ditolak: data demo terhubung dengan dokumen multi-aset.');
+                }
                 if (DB::table('bast_evidence')->whereIn('bast_id', $bastIds)->exists()) {
                     throw new RuntimeException('Purge ditolak: BAST memiliki draf unggahan atau arsip bertanda tangan.');
                 }

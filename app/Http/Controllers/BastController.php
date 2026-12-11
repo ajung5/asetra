@@ -24,7 +24,7 @@ class BastController extends Controller {
         $metrics = BastReport::metrics($q, $filters);
         $perPage = in_array($r->integer('per_page'), [10, 25, 50, 100], true) ? $r->integer('per_page') : 10;
         $basts = $q->withExists(['signedDocument', 'draftDocument'])->orderByDesc('id')->paginate($perPage)->withQueryString();
-        $canReset = $r->user()->admin() && BastDeletion::resetAllowed() && !BastEvidence::exists();
+        $canReset = $r->user()->admin() && BastDeletion::resetAllowed() && !BastEvidence::exists() && !\Illuminate\Support\Facades\DB::table('bast_additional_assets')->exists();
         return response()
             ->view('basts.index', compact('basts', 'type', 'filters', 'metrics', 'canReset'))
             ->header('Cache-Control', 'private, no-store');
@@ -66,8 +66,8 @@ class BastController extends Controller {
                         $b->number,
                         $b->type === 'return' ? 'Pengembalian' : 'Serah Terima',
                         $b->occurred_at->toDateString(),
-                        $snapshot['asset']['inventory_id'] ?? '',
-                        $snapshot['asset']['name'] ?? '',
+                        implode(' | ', array_column($b->assetsSnapshot(), 'inventory_id')),
+                        implode(' | ', array_column($b->assetsSnapshot(), 'name')),
                         $snapshot['opd']['name'] ?? '',
                         $snapshot['holder_opd']['name'] ?? ($snapshot['opd']['name'] ?? ''),
                         BastReport::STATUS[$b->status] ?? $b->status,
@@ -91,6 +91,17 @@ class BastController extends Controller {
         );
     }
 
+    public function choose(Request $r) {
+        $type = $r->query('type') === 'return' ? 'return' : 'handover';
+        $search = $r->validate(['q' => 'nullable|string|max:150'])['q'] ?? '';
+        $assets = Access::preparationAssets($r->user())
+            ->when($search !== '', fn($q) => $q->where(fn($s) => $s->where('inventory_id', 'like', '%'.$search.'%')
+                ->orWhere('name', 'like', '%'.$search.'%')->orWhere('serial', 'like', '%'.$search.'%')))
+            ->when($type === 'return', fn($q) => $q->whereNotNull('holder_id'), fn($q) => $q->whereNull('holder_id'))
+            ->with('opd')->orderBy('inventory_id')->paginate(25)->withQueryString();
+        return view('basts.choose', compact('assets', 'type', 'search'));
+    }
+
     public function create(Request $r, Asset $asset) {
         Access::prepareBast($r->user(), $asset);
         abort_unless($asset->isOperational(), 422, 'Aset nonaktif tidak dapat dibuatkan BAST.');
@@ -100,8 +111,10 @@ class BastController extends Controller {
         $recipients = [];
         $users = User::where('active', true)->with('additionalAssignments')->orderBy('name')->get();
         $currentOpdId = $asset->holderOpdId();
+        $selfOnly = !Access::canPrepareForOthers($r->user(), $asset);
         foreach ($users as $person) {
-            if ($asset->holder_id && $person->id !== $asset->holder_id) {
+            if (($selfOnly && $person->id !== $r->user()->id) ||
+                ($asset->holder_id && $person->id !== $asset->holder_id)) {
                 continue;
             }
             $assignments = $person->additionalAssignments
@@ -118,6 +131,7 @@ class BastController extends Controller {
                     !isset($opds[$id]) ||
                     !in_array('holder', $assignment['functions'] ?? [], true) ||
                     !filled($assignment['position']) ||
+                    ($selfOnly && !$currentOpdId && $id !== (int) $asset->opd_id) ||
                     ($currentOpdId && $id !== $currentOpdId)
                 ) {
                     continue;
@@ -136,7 +150,12 @@ class BastController extends Controller {
             'opds' => $opds,
             'recipients' => $recipients,
             'currentOpdId' => $currentOpdId,
-            'dateBounds' => BastWorkflow::dateBounds($asset)
+            'dateBounds' => BastWorkflow::dateBounds($asset),
+            'additionalAssets' => Access::preparationAssets($r->user())
+                ->where('opd_id', $asset->opd_id)->where('holder_id', $asset->holder_id)
+                ->where('id', '!=', $asset->id)->orderBy('inventory_id')->get()
+                ->filter(fn($item) => Access::canPrepareBast($r->user(), $item)
+                    && $item->holderOpdId() === $currentOpdId)
         ]);
     }
 
@@ -145,7 +164,9 @@ class BastController extends Controller {
             'number' => 'required|string|max:100|unique:basts',
             'type' => 'required|in:handover,return',
             'occurred_at' => 'required|date_format:Y-m-d|before_or_equal:today',
-            'asset_id' => 'required|exists:assets,id',
+            'asset_id' => 'required|integer|exists:assets,id',
+            'asset_ids' => 'sometimes|array|max:99',
+            'asset_ids.*' => 'required|integer|distinct|different:asset_id|exists:assets,id',
             'user_id' => 'required|exists:users,id',
             'responsible_id' => 'required|exists:users,id',
             'holder_opd_id' => 'nullable|integer|exists:opds,id',
