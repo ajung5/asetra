@@ -14,6 +14,35 @@ final class BastPhotoAppendix
             !empty($item['photo_ids']) || (!empty($bast->snapshot['preview']) && isset($item['demo_photo'])));
     }
 
+    /** The first retained photo in the snapshot is the primary photo. */
+    public static function primaryPhotoId(array $item): ?string
+    {
+        return $item['photo_ids'][0] ?? null;
+    }
+
+    /** A uniform 3:2 canvas; preserve all content with white padding, not cropping. */
+    public static function fitPhoto(string $bytes): string
+    {
+        $source = @imagecreatefromstring($bytes);
+        if (!$source) {
+            throw new \RuntimeException('Foto lampiran tidak dapat dibaca.');
+        }
+        $canvas = imagecreatetruecolor(810, 540);
+        imagefill($canvas, 0, 0, imagecolorallocate($canvas, 255, 255, 255));
+        $scale = min(810 / imagesx($source), 540 / imagesy($source));
+        $w = max(1, (int) round(imagesx($source) * $scale));
+        $h = max(1, (int) round(imagesy($source) * $scale));
+        imagecopyresampled($canvas, $source, intdiv(810 - $w, 2), intdiv(540 - $h, 2), 0, 0, $w, $h, imagesx($source), imagesy($source));
+        ob_start();
+        imagejpeg($canvas, null, 80);
+        $jpeg = ob_get_clean();
+        if (!is_string($jpeg) || $jpeg === '') {
+            throw new \RuntimeException('Foto lampiran tidak dapat diproses.');
+        }
+
+        return $jpeg;
+    }
+
     /** Append after the existing inventory table, never modify its nine columns. */
     public static function appendTo(Fpdi $pdf, Bast $bast, float $unit = 1): void
     {
@@ -31,12 +60,12 @@ final class BastPhotoAppendix
         };
         $count = 0;
         foreach ($bast->assetsSnapshot() as $index => $item) {
-            $ids = $item['photo_ids'] ?? [];
+            $photoId = self::primaryPhotoId($item);
             $demo = !empty($bast->snapshot['preview']) && in_array($item['demo_photo'] ?? '', ['laptop', 'router'], true);
-            if (!$ids && !$demo) {
+            if (!$photoId && !$demo) {
                 continue;
             }
-            if ($count % 2 === 0) {
+            if ($count % 6 === 0) {
                 $pdf->AddPage('L', [$mm(210), $mm(297)]);
                 $pdf->SetTextColor(17, 17, 17);
                 $pdf->SetFont('Arial', 'B', 12);
@@ -55,41 +84,39 @@ final class BastPhotoAppendix
                 $pdf->SetFont('Arial', '', 8);
                 $write(17, 197, 263, 5, 'Asetra v'.config('asetra.version').' | Dokumen '.$text($bast->uuid, 70));
             }
-            $y = 34 + ($count % 2) * 79;
+            // Three assets across and two rows on each A4 landscape page.
+            $slot = $count % 6;
+            $x = 17 + ($slot % 3) * 89;
+            $y = 34 + intdiv($slot, 3) * 79;
             $pdf->SetFont('Arial', 'B', 10);
             $name = $text(($index + 1).'. '.$item['name'], 160);
-            while ($pdf->GetStringWidth($name) > $mm(261) && strlen($name) > 4) {
+            while ($pdf->GetStringWidth($name) > $mm(83) && strlen($name) > 4) {
                 $name = substr($name, 0, -4).'...';
             }
-            $write(17, $y, 263, 5, $name);
-            $pdf->SetFont('Arial', '', 8);
-            $write(17, $y + 5, 263, 5, 'ID: '.$text($item['inventory_id'], 100));
-            $pdf->SetFont('Arial', '', 9);
-            $photoCount = $demo ? 1 : count($ids);
-            for ($i = 0; $i < $photoCount; $i++) {
-                $bytes = $demo
-                    ? file_get_contents(resource_path('demo/asset-photo-'.$item['demo_photo'].'.jpg'))
-                    : AssetPhotos::bytes($item['uuid'], $ids[$i]);
-                $info = getimagesizefromstring($bytes);
-                $scale = min(82 / $info[0], 53 / $info[1]);
-                $w = $info[0] * $scale;
-                $h = $info[1] * $scale;
-                $x = 17 + $i * 89;
-                $pdf->Rect($mm($x), $mm($y + 11), $mm(85), $mm(55));
-                $path = tempnam(sys_get_temp_dir(), 'asetra-photo-');
-                if ($path === false) {
+            $write($x, $y, 85, 5, $name);
+            $pdf->SetFont('Arial', '', 7);
+            $pdf->SetXY($mm($x), $mm($y + 5));
+            $pdf->MultiCell($mm(85), $mm(3), 'ID: '.$text($item['inventory_id'], 100), 0, 'L');
+
+            $bytes = $demo
+                ? file_get_contents(resource_path('demo/asset-photo-'.$item['demo_photo'].'.jpg'))
+                : AssetPhotos::bytes($item['uuid'], $photoId);
+            $jpeg = self::fitPhoto($bytes);
+            $path = tempnam(sys_get_temp_dir(), 'asetra-photo-');
+            if ($path === false) {
+                throw new \RuntimeException('Tidak dapat menyiapkan foto lampiran.');
+            }
+            try {
+                if (file_put_contents($path, $jpeg) !== strlen($jpeg)) {
                     throw new \RuntimeException('Tidak dapat menyiapkan foto lampiran.');
                 }
-                try {
-                    if (file_put_contents($path, $bytes) !== strlen($bytes)) {
-                        throw new \RuntimeException('Tidak dapat menyiapkan foto lampiran.');
-                    }
-                    $pdf->Image($path, $mm($x + (85 - $w) / 2), $mm($y + 11 + (55 - $h) / 2), $mm($w), $mm($h), 'JPG');
-                } finally {
-                    @unlink($path);
-                }
-                $write($x, $y + 67, 85, 5, 'Foto '.($i + 1).($demo ? ' (contoh)' : ''), 'C');
+                $pdf->Image($path, $mm($x + 2), $mm($y + 16), $mm(81), $mm(54), 'JPG');
+                $pdf->Rect($mm($x + 2), $mm($y + 16), $mm(81), $mm(54));
+            } finally {
+                @unlink($path);
             }
+            $pdf->SetFont('Arial', '', 8);
+            $write($x, $y + 71, 85, 5, $demo ? 'Foto utama (contoh)' : 'Foto utama', 'C');
             ++$count;
         }
     }

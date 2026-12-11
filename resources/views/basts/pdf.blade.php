@@ -316,9 +316,12 @@
         .appendix-meta {
             font-size: 10pt;
             line-height: 13pt;
-            text-align: center;
+            text-align: left;
             margin-bottom: 4mm;
         }
+
+        .appendix-right { text-align: right; }
+        .appendix-center { text-align: center; }
 
         .appendix-table {
             width: 160mm;

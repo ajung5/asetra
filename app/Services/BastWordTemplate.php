@@ -145,9 +145,13 @@ final class BastWordTemplate
                     $shade = $tcPr->appendChild($this->element($doc, 'shd'));
                     $shade->setAttributeNS(self::W, 'w:fill', 'EDEDED');
                 }
-                foreach ($lines as $line) {
+                if ($multi) {
+                    $tcPr->appendChild($this->element($doc, 'vAlign'))->setAttributeNS(self::W, 'w:val', 'center');
+                }
+                foreach ($lines as $lineIndex => $line) {
                     $value = preg_replace('/\s+/u', ' ', (string) $line) ?? '—';
-                    $cell->appendChild($multi ? $this->styledParagraph($doc, $value, 19, $i === 0, $i === 0 || in_array($column, [0, 4, 6], true)) : $this->paragraph($doc, $value));
+                    $name = $multi && $i !== 0 && $column === 1 && $lineIndex === 0;
+                    $cell->appendChild($multi ? $this->styledParagraph($doc, $value, $name ? 20 : 19, $i === 0 || $name, $i === 0 || in_array($column, [0, 2, 3, 4, 5, 6], true)) : $this->paragraph($doc, $value));
                 }
             }
         }
@@ -219,6 +223,37 @@ final class BastWordTemplate
         }
     }
 
+    /** A borderless 158/105 mm metadata row matching the landscape reference. */
+    private function appendixMetadata(DOMDocument $doc, Bast $bast): DOMElement
+    {
+        $table = $this->element($doc, 'tbl');
+        $props = $table->appendChild($this->element($doc, 'tblPr'));
+        $width = $props->appendChild($this->element($doc, 'tblW'));
+        $width->setAttributeNS(self::W, 'w:type', 'dxa');
+        $width->setAttributeNS(self::W, 'w:w', '14910');
+        $borders = $props->appendChild($this->element($doc, 'tblBorders'));
+        foreach (['top', 'left', 'bottom', 'right', 'insideH', 'insideV'] as $edge) {
+            $borders->appendChild($this->element($doc, $edge))->setAttributeNS(self::W, 'w:val', 'nil');
+        }
+        $props->appendChild($this->element($doc, 'tblLayout'))->setAttributeNS(self::W, 'w:type', 'fixed');
+        $grid = $table->appendChild($this->element($doc, 'tblGrid'));
+        $row = $table->appendChild($this->element($doc, 'tr'));
+        foreach ([['Nomor: '.$bast->number, 8957, 'left'], ['Tanggal: '.$bast->occurred_at->format('d-m-Y'), 5953, 'right']] as [$label, $twips, $align]) {
+            $grid->appendChild($this->element($doc, 'gridCol'))->setAttributeNS(self::W, 'w:w', (string) $twips);
+            $cell = $row->appendChild($this->element($doc, 'tc'));
+            $tcPr = $cell->appendChild($this->element($doc, 'tcPr'));
+            $tcW = $tcPr->appendChild($this->element($doc, 'tcW'));
+            $tcW->setAttributeNS(self::W, 'w:type', 'dxa');
+            $tcW->setAttributeNS(self::W, 'w:w', (string) $twips);
+            $tcPr->appendChild($this->element($doc, 'vAlign'))->setAttributeNS(self::W, 'w:val', 'center');
+            $paragraph = $this->styledParagraph($doc, $label, 20);
+            $paragraph->firstChild->appendChild($this->element($doc, 'jc'))->setAttributeNS(self::W, 'w:val', $align);
+            $cell->appendChild($paragraph);
+        }
+
+        return $table;
+    }
+
     private function appendixSignatures(DOMDocument $doc, Bast $bast): DOMElement
     {
         $table = $this->element($doc, 'tbl');
@@ -258,13 +293,10 @@ final class BastWordTemplate
             }
             $this->landscapeAppendix($doc, $p);
             $body = $p->parentNode;
-            foreach ([
-                [BastAppendix::title($bast), 23, true, true],
-                ['Nomor: '.$bast->number.'    |    Tanggal: '.$bast->occurred_at->format('d-m-Y'), 20, false, false],
-                [$bast->type === 'return' ? 'RINCIAN BARANG YANG DIKEMBALIKAN' : 'RINCIAN BARANG YANG DISERAHTERIMAKAN', 21, true, false],
-            ] as [$text, $size, $bold, $center]) {
-                $body->insertBefore($this->styledParagraph($doc, $text, $size, $bold, $center), $p);
-            }
+            $body->insertBefore($this->styledParagraph($doc, BastAppendix::title($bast), 23, true, true), $p);
+            $body->insertBefore($this->appendixMetadata($doc, $bast), $p);
+            $sectionTitle = $bast->type === 'return' ? 'RINCIAN BARANG YANG DIKEMBALIKAN' : 'RINCIAN BARANG YANG DISERAHTERIMAKAN';
+            $body->insertBefore($this->styledParagraph($doc, $sectionTitle, 21, true), $p);
             $body->insertBefore($this->table($doc, $bast->assetsSnapshot()), $p);
             $body->insertBefore($this->styledParagraph($doc, 'Catatan pemeriksaan dan tindak lanjut yang disepakati:', 20, true), $p);
             $notes = $bast->snapshot['appendix_notes'] ?? '';

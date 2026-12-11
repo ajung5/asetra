@@ -32,7 +32,7 @@
                         <dd>
                             ID aset {{ $item['inventory_id'] ?? '—' }} · IMEI {{ $item['imei'] ?? '—' }} · SN {{ $item['serial'] ?? '—' }}
                             @if (count($bast->assetsSnapshot()) > 1)
-                                · {{ count($item['photo_ids'] ?? []) }} foto lampiran
+                                · {{ empty($item['photo_ids']) ? 0 : 1 }} foto lampiran
                             @endif
                         </dd>
                     </div>

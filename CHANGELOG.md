@@ -2,6 +2,14 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.21.3] - 2026-12-11
+
+- Selaraskan lampiran rincian BAST/BAP dengan referensi Word: metadata nomor dan tanggal saja, posisi kiri/kanan, nama aset tebal dan perataan sel.
+
+## [1.21.2] - 2026-12-11
+
+- Lampiran foto BAST/BAP hanya memakai foto pertama per aset, dengan rasio seragam 3:2 dan grid 6 aset per halaman; jumlah foto pada detail disesuaikan.
+
 ## [1.21.1] - 2026-12-11
 
 - Perbaiki direktif Blade pada jumlah foto lampiran detail BAST/BAP dan tambah assertion untuk aset dengan/tanpa foto.

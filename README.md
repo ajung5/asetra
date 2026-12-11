@@ -1,8 +1,16 @@
-# Asetra v1.21.1
+# Asetra v1.21.3
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 **Workflow saat ini:** Persetujuan aplikasi untuk seluruh transaksi pending hanya dilakukan oleh pengelola aktif Unit Kerja pemilik aset. Pemegang aset dan penanggung jawab tetap menjadi pihak dokumen; riwayat transaksi selesai memakai skema persetujuan asal. Persetujuan aplikasi bukan TTE.
+
+## Pembaruan v1.21.3 — konsistensi lampiran BAST/BAP
+
+- Metadata lampiran rincian hanya Nomor (kiri) dan Tanggal (kanan), dengan tabel sembilan kolom mengikuti referensi Word: nama aset tebal dan sel rata tengah vertikal. Lampiran Word memakai tabel metadata tanpa garis. Catatan, tanda tangan, status draft/preview dan lampiran foto tetap dipertahankan.
+
+## Pembaruan v1.21.2 — proporsi lampiran foto
+
+- Lampiran BAST/BAP multi-aset hanya menampilkan foto pertama dari snapshot setiap aset. Grid A4 landscape 3 × 2 menampung maksimal 6 aset per halaman, dengan kanvas seragam 3:2 (81 × 54 mm) dan padding putih tanpa crop/distorsi. Galeri master tetap maksimal 3 foto. Tidak ada migration tambahan.
 
 ## Pembaruan v1.21.1 — perbaikan detail BAST/BAP
 

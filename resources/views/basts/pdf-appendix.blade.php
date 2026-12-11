@@ -5,7 +5,8 @@
 @endphp
 <section class="asset-appendix" data-layout="asset-appendix">
     <div class="appendix-title">{{ App\Services\BastAppendix::title($bast) }}</div>
-    <table class="appendix-meta">
+    <table class="appendix-meta" data-layout="appendix-meta">
+        <colgroup><col style="width: 60%;"><col style="width: 40%;"></colgroup>
         <tr><td>Nomor: {{ $bast->number }}</td><td class="appendix-right">Tanggal: {{ $bast->occurred_at->format('d-m-Y') }}</td></tr>
     </table>
     @if ($bast->status !== 'completed')
@@ -27,9 +28,15 @@
             @foreach ($rows as $row)
                 <tr data-layout="appendix-asset">
                     @foreach ($row as $lines)
-                        <td class="{{ in_array($loop->index, [0, 4, 6], true) ? 'appendix-center' : '' }}">
+                        <td class="{{ in_array($loop->index, [0, 2, 3, 4, 5, 6], true) ? 'appendix-center' : '' }}">
+                            @php($isNameColumn = $loop->index === 1)
                             @foreach ($lines as $line)
-                                @if (!$loop->first)<br>@endif{{ $line }}
+                                @if (!$loop->first)<br>@endif
+                                @if ($isNameColumn && $loop->first)
+                                    <strong class="appendix-asset-name">{{ $line }}</strong>
+                                @else
+                                    {{ $line }}
+                                @endif
                             @endforeach
                         </td>
                     @endforeach

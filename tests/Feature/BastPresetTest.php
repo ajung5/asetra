@@ -165,6 +165,8 @@ class BastPresetTest extends TestCase
         $this->assertStringContainsString('LAMPIRAN BERITA ACARA SERAH TERIMA BARANG', $appendix);
         $this->assertStringContainsString('Nomor: PRESET/001', $appendix);
         $this->assertStringContainsString('Tanggal: 01-02-2025', $appendix);
+        $this->assertMatchesRegularExpression('/data-layout="appendix-meta"[^>]*>.*?<td>Nomor: PRESET\/001<\/td>.*?<td class="appendix-right">Tanggal: 01-02-2025<\/td>/s', $appendix);
+        $this->assertStringContainsString('class="appendix-asset-name"', $appendix);
         $this->assertStringNotContainsString('Unit kerja pemilik:', $appendix);
         $this->assertStringNotContainsString('Unit kerja pengguna:', $appendix);
         $this->assertStringNotContainsString('Total:', $appendix);
@@ -465,6 +467,8 @@ class BastPresetTest extends TestCase
         $this->assertStringContainsString('LAMPIRAN BERITA ACARA SERAH TERIMA BARANG', $converter->xml);
         $this->assertStringContainsString('Nomor: PRESET/001', $converter->xml);
         $this->assertStringContainsString('Tanggal: 01-02-2025', $converter->xml);
+        $this->assertStringNotContainsString('    |    Tanggal:', $converter->xml);
+        $this->assertStringContainsString('w:val="right"', $converter->xml);
         $this->assertStringNotContainsString('Unit kerja pemilik:', $converter->xml);
         $this->assertStringNotContainsString('Unit kerja pengguna:', $converter->xml);
         $this->assertStringNotContainsString('Total:', $converter->xml);
@@ -669,6 +673,44 @@ Paragraf biasa',
         $derived = \App\Services\BastUploadedFooter::render($ret, $bytes);
         $this->assertCount(2, $this->pdfPageSizes($derived));
         $this->assertSame(25600, BastDocuments::signedMaxKb($ret));
+    }
+
+    public function test_photo_appendix_selects_only_primary_photo_and_normalizes_proportion(): void
+    {
+        extract($this->fixture());
+        $ids = ['primary', 'second', 'third'];
+        $this->assertSame('primary', \App\Services\BastPhotoAppendix::primaryPhotoId(['photo_ids' => $ids]));
+        $this->assertNull(\App\Services\BastPhotoAppendix::primaryPhotoId([]));
+        foreach ([[600, 1000], [1000, 600], [600, 600]] as [$w, $h]) {
+            $source = imagecreatetruecolor($w, $h);
+            imagefill($source, 0, 0, imagecolorallocate($source, 30, 100, 150));
+            ob_start();
+            imagejpeg($source);
+            $bytes = ob_get_clean();
+            $normalized = \App\Services\BastPhotoAppendix::fitPhoto($bytes);
+            $size = getimagesizefromstring($normalized);
+            $this->assertSame(810, $size[0]);
+            $this->assertSame(540, $size[1]);
+            $decoded = imagecreatefromstring($normalized);
+            $center = imagecolorat($decoded, 405, 270);
+            $this->assertLessThan(200, ($center >> 16) & 255);
+            // Letterboxing keeps the unused margin white, not stretched.
+            $corner = imagecolorat($decoded, 0, 0);
+            $this->assertGreaterThan(245, ($corner >> 16) & 255);
+        }
+        $jpeg = file_get_contents(resource_path('demo/asset-photo-laptop.jpg'));
+        DB::transaction(fn () => \App\Services\AssetPhotos::replace($a, [], [$jpeg, $jpeg, $jpeg]));
+        $this->actingAs($manager)->post(route('basts.store'), $payload)->assertRedirect();
+        $doc = Bast::sole();
+        $this->assertCount(3, $doc->assetsSnapshot()[0]['photo_ids']);
+        $this->get(route('basts.show', $doc))->assertOk()->assertSee('1 foto lampiran')->assertDontSee('3 foto lampiran');
+        // Render only the photo appendix and count its JPEG image objects.
+        $pdf = new Fpdi('L', 'mm', 'A4');
+        $pdf->SetAutoPageBreak(false);
+        \App\Services\BastPhotoAppendix::appendTo($pdf, $doc);
+        $bytes = $pdf->Output('S');
+        $this->assertSame(1, preg_match_all('~/Subtype\s*/Image\b~', $bytes));
+        $this->assertCount(1, $this->pdfPageSizes($bytes));
     }
 
 }
