@@ -67,12 +67,13 @@
     word-break: normal;
 }
 @media (min-width: 761px) {
-    /* Give the short badges sufficient space without compressing their font. */
-    .asetra-dark .asetra-bast-table th:nth-last-child(5) { width: 20%; }
-    .asetra-dark .asetra-bast-table th:nth-last-child(4) { width: 14%; }
-    .asetra-dark .asetra-bast-table th:nth-last-child(3) { width: 15%; }
-    .asetra-dark .asetra-bast-table th:nth-last-child(2) { width: 18%; }
-    .asetra-dark .asetra-bast-table th:last-child { width: 14%; }
+    /* Size badge columns by measured content; leave ID/IMEI as the only flexible column. */
+    .asetra-dark .asetra-bast-table th:nth-last-child(6) { width: var(--bast-date-width, 17%); }
+    .asetra-dark .asetra-bast-table th:nth-last-child(5) { width: var(--bast-asset-width, 18%); }
+    .asetra-dark .asetra-bast-table th:nth-last-child(4) { width: auto; }
+    .asetra-dark .asetra-bast-table th:nth-last-child(3) { width: var(--bast-status-width, 15%); }
+    .asetra-dark .asetra-bast-table th:nth-last-child(2) { width: var(--bast-archive-width, 18%); }
+    .asetra-dark .asetra-bast-table th:last-child { width: var(--bast-action-width, 12%); }
 }
 @media (max-width: 760px) {
     /* The data-label pseudo-element and the stacked value are the only grid items. */

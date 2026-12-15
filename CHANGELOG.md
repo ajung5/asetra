@@ -2,6 +2,10 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.23.3] - 2026-12-15
+
+- Sesuaikan lebar kolom Status dan Arsip dengan badge terpanjang pada daftar BAST/BAP. Prioritaskan sisa lebar untuk ID Aset / IMEI; pertahankan font dan tampilan mobile.
+
 ## [1.23.2] - 2026-12-15
 
 - Ringkas badge Status dan Arsip pada daftar serah terima dan pengembalian dengan label bahasa Inggris. Pertahankan ukuran font, gunakan satu baris jika muat dan wrapping jika tidak; hapus catatan jumlah persetujuan dari daftar tanpa mengubah workflow.

@@ -143,6 +143,7 @@
             ])
         </form>
     @endif
+    <script src="{{ asset('js/bast-table-layout.js') }}?v={{ config('asetra.version') }}" defer></script>
     @if ($admin)
         <script src="{{ asset('js/bast-management.js') }}?v={{ config('asetra.version') }}" defer></script>
     @endif
