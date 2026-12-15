@@ -2,6 +2,10 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.23.4] - 2026-12-15
+
+- Maksimalkan lebar informasi setiap aset pada detail BAST/BAP, termasuk ID aset, IMEI, nomor seri, dan jumlah foto. Unit Kerja tetap responsif tanpa mengubah data atau alur transaksi.
+
 ## [1.23.3] - 2026-12-15
 
 - Sesuaikan lebar kolom Status dan Arsip dengan badge terpanjang pada daftar BAST/BAP. Prioritaskan sisa lebar untuk ID Aset / IMEI; pertahankan font dan tampilan mobile.

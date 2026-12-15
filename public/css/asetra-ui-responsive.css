@@ -624,12 +624,20 @@ html[data-asetra-theme='dark'] .asetra-coordinate-link {
 }
 .bast-asset-facts {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1.6fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
     margin-top: 18px;
 }
 .bast-asset-facts > div {
     min-width: 0;
+}
+/* Give every transaction asset the full width; only the work units share a row. */
+.bast-asset-facts > .bast-asset-item,
+.bast-asset-facts > .bast-asset-item + .bast-asset-unit:last-child {
+    grid-column: 1 / -1;
+}
+.bast-asset-facts dt {
+    overflow-wrap: anywhere;
 }
 .bast-asset-facts dd {
     margin-top: 4px;
@@ -647,9 +655,6 @@ html[data-asetra-theme='dark'] .asetra-coordinate-link {
     overflow-wrap: anywhere;
 }
 @media (max-width: 760px) {
-    .bast-asset-facts {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
     .bast-asset-summary {
         padding: 16px;
     }

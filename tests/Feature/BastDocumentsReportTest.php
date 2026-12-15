@@ -69,7 +69,9 @@ class BastDocumentsReportTest extends TestCase
     public function test_upload_requires_all_approvals_and_preserves_original_bytes(): void
     {
         extract($this->fixture());
-        $this->actingAs($manager)->get(route('basts.show',$bast))->assertOk()->assertDontSee('name="signed_pdf"',false);
+        $this->actingAs($manager)->get(route('basts.show',$bast))->assertOk()
+            ->assertSee('class="bast-asset-item"', false)->assertSee('class="bast-asset-unit"', false)
+            ->assertSee('ID aset DOC-1')->assertDontSee('name="signed_pdf"',false);
         $this->post(route('basts.evidence.store',$bast), $this->payload())->assertStatus(422);
         $workflow->approve($manager,$bast);
         $bast->refresh();
