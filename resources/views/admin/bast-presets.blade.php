@@ -38,7 +38,7 @@
                             <td data-label="Terakhir diubah">{{ $preset->updated_at->format('d-m-Y H:i') }}</td>
                             <td data-label="Aksi"><div class="asetra-row-actions asetra-preset-actions">
                                 <a class="btn" target="_blank" rel="noopener noreferrer" href="{{ route('admin.bast-presets.preview', [$type, $preset]) }}"><x-icon name="eye" />Preview</a>
-                                <a class="btn" aria-label="{{ $preset->default_key !== null ? 'Edit preset bawaan' : 'Edit preset' }}" href="{{ route('admin.bast-presets.edit', [$type, $preset]) }}"><x-icon name="edit" />Edit</a>
+                                <a class="btn" aria-label="{{ $preset->default_key !== null ? 'Kelola preset bawaan' : 'Kelola preset' }}" href="{{ route('admin.bast-presets.edit', [$type, $preset]) }}"><x-icon name="file" />Kelola</a>
                             </div></td>
                         </tr>
                     @empty

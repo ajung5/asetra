@@ -105,7 +105,7 @@ class BastWorkflow
                 $locked->update(['snapshot' => $snapshot]);
                 Audit::create([
                     'actor_id' => $actor->id, 'action' => 'bast.preset.updated',
-                    'data' => ['bast' => $locked->id, 'before' => $before, 'after' => $after],
+                    'data' => ['bast' => $locked->id, 'before' => BastWordPreset::auditSnapshot($before), 'after' => BastWordPreset::auditSnapshot($after)],
                 ]);
             }
         });

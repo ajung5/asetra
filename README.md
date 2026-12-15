@@ -1,8 +1,16 @@
-# Asetra v1.23.8
+# Asetra v1.23.9
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 **Workflow saat ini:** Persetujuan aplikasi untuk seluruh transaksi pending hanya dilakukan oleh pengelola aktif Unit Kerja pemilik aset. Pemegang aset dan penanggung jawab tetap menjadi pihak dokumen; riwayat transaksi selesai memakai skema persetujuan asal. Persetujuan aplikasi bukan TTE.
+
+## Pembaruan v1.23.9 — preset Word langsung (tanpa editor)
+
+- Admin membuat preset BAST/BAP dengan mengunggah DOCX maksimal 2 MB yang sudah berisi placeholder. Kelola nama, jumlah aset, status dan penggantian file. Preview PDF menggunakan data contoh tanpa menyimpan. Summernote dan editor redaksi/endpoint impor-ekspor editor tidak lagi tersedia.
+- Asetra mengisi placeholder pada salinan DOCX tanpa mengubah properti tabel, style atau border asli, lalu mengonversi melalui LibreOffice (konfigurasi `ASETRA_SOFFICE` yang sudah ada). Borderless tetap borderless; tabel lampiran aset yang dibangkitkan aplikasi tetap mengikuti format bawaan. Font server yang berbeda dapat mengubah layout; footer draft menyesuaikan skala halaman agar tidak menutupi konten.
+- Wajib {nomor}, {tanggal}; untuk satu aset {id_aset} atau {daftar_aset}; untuk multi-aset letakkan {daftar_aset} pada paragraf tersendiri di akhir body setelah tanda tangan. Lihat daftar placeholder pada form. Format .docx biasa tanpa makro, tautan/objek eksternal, atau field dinamis selain nomor halaman. PDF konversi maksimal 2 MB dan 100 halaman.
+- Preset lama dan PDF arsip bertanda tangan tetap dapat dipreview. Penggantian sumber Word membuat revisi; snapshot transaksi tidak ikut berubah. Tidak ada migration, ONLYOFFICE, atau dependensi baru; sumber DOCX dikodekan dalam JSON preset dan snapshot transaksi sehingga ukuran database/backup dapat bertambah.
+- Riwayat editor pada v1.23.0 dan v1.22.0 di bawah adalah dokumentasi historis, bukan alur penggunaan preset saat ini.
 
 ## Pembaruan v1.23.8 — identitas pengguna dan verifikasi QR
 

@@ -8,9 +8,12 @@ use Barryvdh\DomPDF\PDF as PdfDocument;
 
 final class BastPdf
 {
-    public static function make(Bast $bast): PdfDocument|BastMergedPdf
+    public static function make(Bast $bast): PdfDocument|BastMergedPdf|BastWordPresetPdf
     {
         $rich = $bast->snapshot['draft_preset']['content'] ?? [];
+        if (($rich['format'] ?? null) === 'word') {
+            return new BastWordPresetPdf($bast, $rich);
+        }
         if (($rich['format'] ?? null) === 'rich') {
             $main = self::configure(Pdf::loadView('basts.rich-pdf', [
                 'bast' => $bast,

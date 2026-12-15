@@ -2,6 +2,12 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.23.9] - 2026-12-15
+
+- Sederhanakan Master Preset BAST/BAP menjadi upload/ganti DOCX ber-placeholder dan preview PDF; hentikan editor redaksi/HTML dan endpoint pertukaran editor.
+- Isi placeholder langsung di salinan Word dan konversi melalui LibreOffice agar tabel tanpa border, kop, style dan layout Word tidak dibentuk ulang oleh HTML/Dompdf.
+- Validasi file dan hasil preview sebelum menyimpan revisi, pertahankan format lama dan snapshot transaksi, serta batasi penyimpanan data sumber Word pada audit.
+
 ## [1.23.8] - 2026-12-15
 
 - Tambahkan NIP dan jabatan sesuai Unit Kerja pengguna aktif pada card detail aset internal.

@@ -12,11 +12,24 @@ class BastWordPdfConverter
 {
     public function convert(UploadedFile $file, Bast $bast): string
     {
+        $bytes = file_get_contents($file->getRealPath());
+        if ($bytes === false) {
+            throw ValidationException::withMessages(['draft_pdf' => 'Word tidak dapat dibaca.']);
+        }
+
+        return $this->convertBytes($bytes, $bast);
+    }
+
+    public function convertBytes(string $bytes, Bast $bast): string
+    {
+        if ($bytes === '' || strlen($bytes) > BastDocuments::MAX_KB * 1024) {
+            throw ValidationException::withMessages(['draft_pdf' => 'File Word tidak valid atau melebihi 2 MB.']);
+        }
         $directory = storage_path('app/private/word-'.bin2hex(random_bytes(16)));
         File::makeDirectory($directory, 0700, true);
         try {
             $path = $directory.'/draft.docx';
-            if (! copy($file->getRealPath(), $path)) {
+            if (file_put_contents($path, $bytes) !== strlen($bytes)) {
                 throw ValidationException::withMessages(['draft_pdf' => 'Word tidak dapat disalin untuk diproses.']);
             }
             app(BastWordTemplate::class)->fill($path, $bast);

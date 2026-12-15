@@ -31,7 +31,9 @@ final class BastUploadedFooter
                 throw new \RuntimeException('Jumlah halaman PDF di luar batas 1 sampai 100.');
             }
 
-            $footer = 'Asetra v'.config('asetra.version').' '.chr(149).' Dokumen '.$bast->uuid;
+            $footer = ! empty($bast->snapshot['preview'])
+                ? 'Asetra v'.config('asetra.version').' - PREVIEW - BUKAN DOKUMEN RESMI'
+                : 'Asetra v'.config('asetra.version').' '.chr(149).' Dokumen '.$bast->uuid;
             for ($page = 1; $page <= $pages; $page++) {
                 // Source documents may be portrait, landscape or non-A4.
                 $template = $pdf->importPage($page);
