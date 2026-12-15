@@ -1,0 +1,43 @@
+.bast-preset-workspace{max-width:none;min-width:0}
+.bast-preset-workspace [hidden]{display:none!important}
+.bast-preset-metadata{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:1rem;align-items:end}
+.bast-preset-metadata>p{grid-column:1/-1}
+.bast-mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin-top:.7rem}
+.bast-mode-option{display:flex!important;align-items:center;gap:.65rem;border:1px solid var(--dark-border,#d1c9ba);padding:.8rem;border-radius:9px;cursor:pointer}
+.bast-mode-option:has(input:checked){border-color:#829371;background:#53644212}
+.bast-mode-option input,.bast-rich-check input{width:auto!important;margin:0!important;accent-color:#536442}
+.bast-mode-option strong,.bast-mode-option small,.bast-rich-check small{display:block}
+.bast-mode-option small,.bast-rich-check small{font-size:.8rem;opacity:.8}
+.bast-rich-upload{display:flex;align-items:center;justify-content:space-between;gap:1rem;border:1px dashed var(--dark-border,#d1c9ba);padding:1rem;border-radius:9px;margin-bottom:.7rem}
+.bast-file-button{position:relative;cursor:pointer;white-space:nowrap;overflow:hidden}
+.bast-file-button input{position:absolute;inset:0;opacity:0;width:100%!important;cursor:pointer}
+.bast-file-button:focus-within{outline:2px solid #829371;outline-offset:2px}
+.bast-editor-feedback{font-size:.875rem;margin:.5rem 0;color:var(--dark-text,#435237);overflow-wrap:anywhere}
+.bast-editor-feedback.is-error{color:#b83a32}
+.bast-rich-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,220px);gap:1rem;align-items:start}
+.bast-rich-main{min-width:0;border:1px solid var(--dark-border,#d1c9ba);border-radius:9px;overflow:hidden}
+.bast-rich-heading,.bast-rich-tools,.bast-editor-foot{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;padding:.7rem}
+.bast-rich-tools{justify-content:flex-start;border-top:1px solid var(--dark-border,#d1c9ba)}
+.bast-format-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.bast-format-actions select,.bast-rich-tools select{width:auto!important;max-width:100%;min-height:35px;font-size:.82rem}
+.bast-rich-tools .btn,.bast-format-actions .btn{font-size:.82rem}
+.bast-token-button{display:flex;align-items:center;justify-content:space-between;gap:.4rem;width:100%;padding:.4rem .5rem;margin:.35rem 0;border:1px solid var(--dark-border,#d1c9ba);border-radius:6px;color:inherit;background:transparent;overflow-wrap:anywhere;font-size:.82rem}
+.bast-token-button:hover{background:#8b9a6e22}
+.bast-rich-sidebar .panel{margin-bottom:.75rem;min-width:0;padding:.85rem}
+.bast-rich-check{display:flex!important;align-items:flex-start;gap:.5rem;margin:.7rem 0}
+.bast-editor-foot{font-size:.78rem;border-top:1px solid var(--dark-border,#d1c9ba)}
+/* Summernote Lite remains a light document canvas even when the application is in dark mode. */
+.bast-rich-main .note-editor.note-frame{border:0;border-radius:0;background:#f0f2ec;color:#242b22}
+.bast-rich-main .note-toolbar{background:#f5f6f2;color:#293126;border-bottom:1px solid #d8ddd1;display:flex;flex-wrap:wrap;gap:2px;padding:6px}
+.bast-rich-main .note-toolbar .note-btn{color:#293126;background:white;border:1px solid #d0d8c9;min-height:30px}
+.bast-rich-main .note-editing-area{background:#e6eae3;padding:12px}
+.bast-rich-main .note-editable{background:#fff!important;color:#111!important;max-width:794px;margin:0 auto;padding:28px 34px!important;line-height:1.45;font-family:Arial,Helvetica,sans-serif;font-size:14px;box-shadow:0 1px 5px #0002;overflow-wrap:anywhere}
+.bast-rich-main .note-editable p{margin:0 0 8px}.bast-rich-main .note-editable table{width:100%;border-collapse:collapse}
+.bast-rich-main .note-editable td,.bast-rich-main .note-editable th{border:1px solid #999;padding:5px}
+.bast-rich-main .note-editable table.asetra-signature td{border:0}
+.bast-rich-main .note-editable img{max-width:100%;height:auto}
+.bast-rich-main .note-editor input,.bast-rich-main .note-editor select{color:#293126;background:#fff}
+.bast-rich-main .note-dropdown-menu{background:#fff;color:#293126}
+.bast-rich-main .asetra-page-break{margin:18px 0;border-top:1px dashed #829371;border-bottom:1px dashed #829371;text-align:center;color:#65765b;background:#f3f6f0;font-size:11px}
+@media(max-width:1050px){.bast-rich-layout{grid-template-columns:minmax(0,1fr)}.bast-rich-sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}}
+@media(max-width:650px){.bast-preset-metadata,.bast-mode-grid,.bast-rich-sidebar{grid-template-columns:minmax(0,1fr)}.bast-rich-upload{align-items:flex-start;flex-direction:column}.bast-rich-main .note-editing-area{padding:5px}.bast-rich-main .note-editable{padding:17px 14px!important}.bast-rich-tools>*{max-width:100%}}

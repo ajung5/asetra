@@ -51,6 +51,16 @@ class BastDocumentsReportTest extends TestCase
         return UploadedFile::fake()->createWithContent('photo.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jH1sAAAAASUVORK5CYII='));
     }
 
+    private function scanPdf(): UploadedFile
+    {
+        $image = $this->photo();
+        $pdf = new \FPDF('P', 'mm', 'A4');
+        $pdf->AddPage();
+        $pdf->Image($image->getRealPath(), 10, 10, 180, 250, 'PNG');
+
+        return UploadedFile::fake()->createWithContent('scan.pdf', $pdf->Output('S'));
+    }
+
     private function payload(): array
     {
         return ['signed_pdf'=>$this->pdf(), 'signature_type'=>'tte', 'confirmed'=>'1'];
@@ -84,6 +94,14 @@ class BastDocumentsReportTest extends TestCase
         $response = $this->actingAs($holder)->get($url)->assertOk()->assertHeader('Content-Type','application/pdf');
         $this->assertSame($bytes,$response->getContent());
         $this->assertStringContainsString('attachment;', $response->headers->get('Content-Disposition'));
+        $previewUrl = route('basts.evidence.preview', [$bast, $doc->id]);
+        $this->get(route('basts.show', $bast))->assertOk()->assertSee($previewUrl);
+        $preview = $this->get($previewUrl)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringContainsString('no-store', $preview->headers->get('Cache-Control'));
+        $this->assertStringContainsString('inline;', $preview->headers->get('Content-Disposition'));
+        $this->assertSame($bytes, $preview->getContent());
+        $this->assertSame(hash('sha256', $bytes), $doc->fresh()->sha256);
+        $this->actingAs($outsider)->get($previewUrl)->assertForbidden();
         $this->actingAs($outsider)->get($url)->assertForbidden();
         $this->actingAs($manager)->post(route('basts.evidence.store',$bast), $this->payload())->assertSessionHasErrors('signed_pdf');
         $this->post(route('basts.evidence.photo',$bast), ['photo'=>$this->photo()])->assertRedirect();
@@ -146,7 +164,7 @@ class BastDocumentsReportTest extends TestCase
         $workflow->approve($manager,$bast);
         $return = $workflow->create($manager,array_replace($data,['type'=>'return','number'=>'DOC-RETURN','occurred_at'=>'2025-02-02']));
         $workflow->approve($manager,$return);
-        $this->actingAs($manager)->post(route('basts.evidence.store',$return), array_replace($this->payload(), ['signature_type'=>'wet','photo'=>$this->photo()]))->assertRedirect();
+        $this->actingAs($manager)->post(route('basts.evidence.store',$return), array_replace($this->payload(), ['signature_type'=>'wet','signed_pdf'=>$this->scanPdf(),'photo'=>$this->photo()]))->assertRedirect();
         $this->assertNull($asset->fresh()->holder_id);
         $this->assertDatabaseCount('bast_evidence',2);
         $this->actingAs($secondManager)->get(route('basts.index'))->assertOk()->assertSee('Serah Terima')->assertSee('DOC-HANDOVER')->assertDontSee('DOC-RETURN');
@@ -158,6 +176,10 @@ class BastDocumentsReportTest extends TestCase
         $this->assertStringNotContainsString('DOC-HANDOVER',$csv);
         $doc = $return->signedDocument()->firstOrFail();
         $this->get(route('basts.evidence.download',[$bast,$doc->id]))->assertNotFound();
+        $this->get(route('basts.evidence.preview', [$bast, $doc->id]))->assertNotFound();
+        $this->get(route('basts.evidence.preview', [$return, $return->evidence()->where('kind', 'photo')->sole()->id]))->assertNotFound();
+        $wetPreview = $this->get(route('basts.evidence.preview', [$return, $doc->id]))->assertOk();
+        $this->assertSame(base64_decode($doc->content, true), $wetPreview->getContent());
         $this->actingAs($outsider)->get(route('basts.returns'))->assertOk()->assertDontSee('DOC-RETURN');
         $csv = $this->get(route('basts.report',['type'=>'return']))->assertOk()->streamedContent();
         $this->assertStringNotContainsString('DOC-RETURN',$csv);

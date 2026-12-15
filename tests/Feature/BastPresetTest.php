@@ -11,6 +11,8 @@ use App\Services\BastDocuments;
 use App\Services\BastPdf;
 use App\Services\BastPresetPreview;
 use App\Services\BastPresetText;
+use App\Services\BastPresetWord;
+use App\Services\BastRichPreset;
 use App\Services\BastWordPdfConverter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -75,6 +77,110 @@ class BastPresetTest extends TestCase
         $bad['content']['opening'] = '{tidak_dikenal}';
         $this->post($route, $bad)->assertSessionHasErrors('content.opening');
         $this->assertDatabaseCount('bast_presets', 5);
+    }
+
+    public function test_word_preset_redaction_round_trip_requires_admin_and_explicit_save(): void
+    {
+        extract($this->fixture());
+        $data = ['name' => 'Preset Word', 'asset_scope' => 'multiple', 'active' => '1',
+            'content' => array_replace(BastPresetText::defaults('handover'), [
+                'opening' => 'Pada {tanggal}, kami menyerahkan barang & perlengkapan.',
+                'terms' => "1. Satu
+2. Dua < & >",
+            ])];
+        $export = route('admin.bast-presets.word-export', 'handover');
+        $import = route('admin.bast-presets.word-import', 'handover');
+        $this->actingAs($manager)->post($export, $data)->assertForbidden();
+        $this->actingAs($admin)->get(route('admin.bast-presets.create', 'handover'))->assertOk()
+            ->assertSee('Unduh Word (.docx)')->assertSee('Muat redaksi Word');
+        $response = $this->post($export, $data)->assertOk()
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        $file = UploadedFile::fake()->createWithContent('preset.docx', $response->getContent());
+        $this->assertSame($data['content'], app(BastPresetWord::class)->import($file));
+        $this->actingAs($manager)->post($import, [...$data, 'preset_word' => $file])->assertForbidden();
+        $this->actingAs($admin)->post($import, [...$data, 'preset_word' => $file])
+            ->assertRedirect(route('admin.bast-presets.create', 'handover'))
+            ->assertSessionHasInput('content.opening', $data['content']['opening']);
+        $this->assertDatabaseCount('bast_presets', 4);
+
+        $this->post(route('admin.bast-presets.store', 'handover'), $data)->assertRedirect();
+        $preset = BastPreset::whereNull('default_key')->sole();
+        $revised = array_replace($data['content'], ['terms' => 'Ketentuan setelah edit Word.']);
+        $replacement = UploadedFile::fake()->createWithContent('updated.docx', app(BastPresetWord::class)->export($revised));
+        $this->put(route('admin.bast-presets.word-import', ['handover', $preset]), [...$data, 'preset_word' => $replacement])
+            ->assertRedirect(route('admin.bast-presets.edit', ['handover', $preset]))
+            ->assertSessionHasInput('content.terms', $revised['terms']);
+        $this->assertSame(1, $preset->fresh()->revision);
+        $this->assertSame($data['content'], $preset->fresh()->content);
+        $this->put(route('admin.bast-presets.update', ['handover', $preset]), [...$data, 'content' => $revised])->assertRedirect();
+        $this->assertSame(2, $preset->fresh()->revision);
+        $this->assertSame($revised, $preset->fresh()->content);
+        $this->put(route('admin.bast-presets.word-import', ['return', $preset]), [...$data, 'preset_word' => $replacement])->assertNotFound();
+
+        $bad = UploadedFile::fake()->createWithContent('bad.docx', app(BastPresetWord::class)->export(
+            array_replace($revised, ['opening' => '{tanggal} {unknown}'])
+        ));
+        $this->post($import, [...$data, 'preset_word' => $bad])->assertSessionHasErrors('content.opening');
+        $this->post($import, [...$data, 'preset_word' => UploadedFile::fake()->createWithContent('bad.docx', 'invalid')])
+            ->assertSessionHasErrors('preset_word');
+        $this->assertDatabaseCount('bast_presets', 5);
+    }
+
+    public function test_rich_editor_import_validates_placeholder_and_keeps_old_snapshot(): void
+    {
+        extract($this->fixture());
+        $import = route('admin.bast-presets.rich-word-import', 'handover');
+        $word = $this->wordFile('<w:p><w:r><w:t>{no</w:t></w:r><w:r><w:t>mor} / {tanggal}</w:t></w:r></w:p><w:p><w:r><w:t>{pihak_penyerah} / {pihak_penerima}</w:t></w:r></w:p><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>PASAL 1</w:t></w:r></w:p><w:p><w:r><w:t>{daftar_aset}</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Contoh sel</w:t></w:r></w:p></w:tc></w:tr></w:tbl>');
+        $this->actingAs($manager)->postJson($import, ['preset_word' => $word])->assertForbidden();
+        $this->actingAs($admin)->get(route('admin.bast-presets.create', 'handover'))->assertOk()
+            ->assertSee('Editor dokumen')->assertSee('summernote-lite.min.js')->assertSee('Upload Word (.docx)');
+        $response = $this->postJson($import, ['preset_word' => $word])->assertOk();
+        $html = $response->json('html');
+        $this->assertStringContainsString('{nomor}', $html);
+        $this->assertStringContainsString('<strong>PASAL 1</strong>', $html);
+        $this->assertStringContainsString('<table>', $html);
+        $this->assertDatabaseCount('bast_presets', 4);
+        $data = ['name'=>'Preset Rich', 'asset_scope'=>'multiple', 'active'=>true, 'template_mode'=>'rich',
+            'rich_html'=>$html.'<script>alert(1)</script><img src="https://invalid.test/pixel" onerror="alert(1)">',
+            'append_assets'=>false, 'append_photos'=>false];
+        $store = route('admin.bast-presets.store', 'handover');
+        $this->post($store, [...$data,'append_assets'=>true])->assertSessionHasErrors('rich_html');
+        $this->post($store, [...$data,'rich_html'=>str_replace('{tanggal}','{invalid}',$html)])->assertSessionHasErrors('rich_html');
+        $this->post($store, $data)->assertSessionHasNoErrors()->assertRedirect();
+        $preset = BastPreset::whereNull('default_key')->sole();
+        $this->assertSame('rich', $preset->content['format']);
+        $this->assertStringNotContainsString('<script', $preset->content['html']);
+        $this->assertStringNotContainsString('invalid.test', $preset->content['html']);
+        $this->assertStringNotContainsString('onerror', $preset->content['html']);
+        $pdf = $this->post(route('admin.bast-presets.preview-form', 'handover'), $data)->assertOk()->assertHeader('Content-Type','application/pdf');
+        $this->assertStringStartsWith('%PDF-', $pdf->getContent());
+
+        $this->actingAs($manager)->post(route('basts.store'), [...$payload,'preset_id'=>$preset->id])->assertRedirect();
+        $doc = Bast::sole();
+        $snapshot = $doc->snapshot['draft_preset'];
+        $rendered = BastRichPreset::render($snapshot['content']['html'], $doc);
+        $this->assertStringContainsString('PASAL 1', $rendered);
+        $this->assertStringContainsString('rich-asset-table', $rendered);
+        $this->assertStringContainsString('PRESET-A', $rendered);
+        $this->assertStringNotContainsString('{daftar_aset}', $rendered);
+        $this->actingAs($admin)->put(route('admin.bast-presets.update',['handover',$preset]),[
+            ...$data, 'rich_html'=>str_replace('PASAL 1','PASAL 2',$html),
+        ])->assertRedirect();
+        $this->assertSame(2,$preset->fresh()->revision);
+        $this->assertSame($snapshot,$doc->fresh()->snapshot['draft_preset']);
+    }
+
+    public function test_rich_template_can_render_landscape_appendix_and_disable_photo_appendix(): void
+    {
+        $content = BastRichPreset::validate(BastRichPreset::example('return','multiple','appendix'),'multiple',true,false);
+        $preset = new BastPreset(['type'=>'return','asset_scope'=>'multiple','name'=>'Rich BAP','revision'=>1,'content'=>$content]);
+        $sample = BastPresetPreview::sample('return','multiple',$preset);
+        $pdf = BastPdf::make($sample)->output();
+        $reader = new Fpdi;
+        $count = $reader->setSourceFile(StreamReader::createByString($pdf));
+        $this->assertGreaterThanOrEqual(2,$count);
+        $size = $reader->getTemplateSize($reader->importPage($count));
+        $this->assertSame('L',$size['orientation']);
     }
 
     public function test_master_preset_table_includes_defaults_and_custom_presets_in_same_filtered_list(): void

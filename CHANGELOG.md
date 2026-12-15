@@ -2,6 +2,19 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.23.0] - 2026-12-15
+
+- Tambah editor dokumen master preset BAST/BAP dengan Summernote Lite 0.9.1 dan jQuery 3.7.1 lokal, toolbar format, pasal, placeholder, page break, gambar lokal dan lampiran otomatis.
+- Impor isi DOCX (body, format dasar, tabel), validasi placeholder, sanitasi HTML server-side, preview PDF data dummy dan renderer rich template. Format kompleks Word/header/footer/gambar tidak ikut diimpor; edit ulang di editor.
+- Pertahankan mode redaksi standar dan revisi/snapshot sebelumnya. Lampiran tabel landscape dan foto memakai renderer yang sudah tersedia; PDF arsip asli tetap utuh serta dapat dipreview.
+- Tidak ada migration atau dependensi Composer/NPM tambahan pada instalasi Asetra; aset vendor sudah disertakan dengan lisensi.
+
+## [1.22.0] - 2026-12-15
+
+- Tambah alur unduh, edit, dan muat ulang redaksi preset BAST/BAP melalui Word (.docx). Impor tidak otomatis menyimpan; placeholder, revisi dan snapshot tetap divalidasi. Layout dan format PDF tetap mengikuti Asetra.
+- Tambah Preview pada arsip PDF bertanda tangan, dengan otorisasi transaksi, verifikasi SHA-256 dan respons inline privat. Unduhan asli, TTE maupun tanda tangan basah, tidak diubah atau diberi footer tambahan.
+- Tidak ada migration ataupun dependensi Composer baru.
+
 ## [1.21.4] - 2026-12-11
 
 - Tambahkan lampiran foto utama untuk BAST/BAP satu aset, termasuk preview preset serta PDF turunan unggahan Word/PDF. Pertahankan dokumen utama, snapshot dan format multi-aset; tidak ada migration tambahan.

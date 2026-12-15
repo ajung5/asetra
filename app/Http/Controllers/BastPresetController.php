@@ -6,10 +6,15 @@ use App\Models\Audit;
 use App\Models\BastPreset;
 use App\Services\BastPresetPreview;
 use App\Services\BastPresetText;
+use App\Services\BastPresetWord;
+use App\Services\BastRichPreset;
+use App\Services\BastRichWord;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -58,14 +63,36 @@ class BastPresetController extends Controller
             'asset_scope' => 'required|in:single,multiple',
             'name' => 'required|string|max:150',
             'active' => 'required|boolean',
+        ]);
+        $mode = $request->validate(['template_mode' => 'nullable|in:legacy,rich'])['template_mode'] ?? 'legacy';
+        if ($mode === 'rich') {
+            $rich = $request->validate([
+                'rich_html' => 'required|string|max:'.BastRichPreset::MAX_BYTES,
+                'append_assets' => 'required|boolean',
+                'append_photos' => 'required|boolean',
+            ]);
+            $data['content'] = BastRichPreset::validate($rich['rich_html'], $data['asset_scope'], (bool) $rich['append_assets'], (bool) $rich['append_photos']);
+        } else {
+            $data['content'] = $this->validatedText($request->input('content'));
+        }
+
+        return $data;
+    }
+
+    private function validatedText(mixed $content): array
+    {
+        $data = Validator::make(['content' => $content], [
             'content' => 'required|array:title,opening,transfer,terms,closing',
             'content.title' => 'required|string|max:500',
             'content.opening' => 'required|string|max:1000',
             'content.transfer' => 'required|string|max:1000',
             'content.terms' => 'nullable|string|max:12000',
             'content.closing' => 'required|string|max:1000',
-        ]);
+        ])->validate();
         foreach ($data['content'] as $field => $value) {
+            if (preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f]/', $value ?? '')) {
+                throw ValidationException::withMessages(['content.'.$field => 'Redaksi memuat karakter kontrol yang tidak didukung.']);
+            }
             preg_match_all('/\{[^{}]+\}/u', $value ?? '', $matches);
             $unknown = array_diff($matches[0], BastPresetText::TOKENS);
             if ($unknown) {
@@ -77,7 +104,49 @@ class BastPresetController extends Controller
         }
         $data['content']['terms'] = $data['content']['terms'] ?? '';
 
-        return $data;
+        return $data['content'];
+    }
+
+    public function exportWord(Request $request, string $type, BastPresetWord $word): Response
+    {
+        $this->authorizeType($request, $type);
+        $content = $this->validatedText($request->input('content'));
+        $name = 'Redaksi-Preset-'.($type === 'return' ? 'BAP' : 'BAST').'.docx';
+
+        return response($word->export($content), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'Content-Disposition' => 'attachment; filename="'.$name.'"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function importWord(Request $request, string $type, BastPresetWord $word, ?BastPreset $preset = null): RedirectResponse
+    {
+        $this->authorizeType($request, $type, $preset);
+        $request->validate([
+            'preset_word' => 'required|file|extensions:docx|mimetypes:application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip|max:2048',
+        ]);
+        $content = $this->validatedText($word->import($request->file('preset_word')));
+        // Import only fills the form. An explicit Save creates a revision and audit event.
+        $input = $request->only(['name', 'asset_scope', 'active']);
+        $input['content'] = $content;
+        $input['template_mode'] = 'legacy';
+        $target = $preset
+            ? route('admin.bast-presets.edit', [$type, $preset])
+            : route('admin.bast-presets.create', $type);
+
+        return redirect($target)->withInput($input)->with('success', 'Redaksi Word dimuat. Periksa preview PDF, kemudian simpan preset.');
+    }
+
+    public function importRichWord(Request $request, string $type, BastRichWord $word): JsonResponse
+    {
+        $this->authorizeType($request, $type);
+        $request->validate([
+            'preset_word' => 'required|file|extensions:docx|mimetypes:application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip|max:2048',
+        ]);
+        return response()->json(['html' => $word->import($request->file('preset_word'))])
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function preview(Request $request, string $type, BastPreset $preset): Response

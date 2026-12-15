@@ -13,7 +13,7 @@ final class BastMergedPdf
 {
     private ?string $bytes = null;
 
-    public function __construct(private PDF $main, private ?PDF $appendix, private Bast $bast) {}
+    public function __construct(private PDF $main, private ?PDF $appendix, private Bast $bast, private bool $includePhotos = true) {}
 
     public function output(): string
     {
@@ -32,7 +32,7 @@ final class BastMergedPdf
             }
         }
 
-        BastPhotoAppendix::appendTo($merged, $this->bast, 72 / 25.4);
+        if ($this->includePhotos) BastPhotoAppendix::appendTo($merged, $this->bast, 72 / 25.4);
         return $this->bytes = $merged->Output('S');
     }
 

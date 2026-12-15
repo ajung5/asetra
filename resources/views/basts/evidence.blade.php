@@ -28,8 +28,14 @@
                     {{ number_format($document->size / 1024, 1, ',', '.') }} KB</p>
                 <p class="text-xs text-slate-500 break-all">SHA-256: {{ $document->sha256 }}</p>
             </div>
-            <a class="btn h-fit" href="{{ route('basts.evidence.download', [$bast, $document->id]) }}"><x-icon
-                    name="download" />Unduh {{ $document->kind === 'signed' ? 'dokumen' : 'foto' }}</a>
+            <div class="flex flex-wrap gap-2 items-start">
+                @if ($document->kind === 'signed')
+                    <a class="btn h-fit" target="_blank" rel="noopener noreferrer"
+                        href="{{ route('basts.evidence.preview', [$bast, $document->id]) }}"><x-icon name="eye" />Preview</a>
+                @endif
+                <a class="btn h-fit" href="{{ route('basts.evidence.download', [$bast, $document->id]) }}"><x-icon
+                        name="download" />Unduh {{ $document->kind === 'signed' ? 'dokumen' : 'foto' }}</a>
+            </div>
         </div>
     @endforeach
     @if ($canUpload && !$signed)

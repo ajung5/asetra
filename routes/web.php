@@ -65,12 +65,16 @@ Route::middleware(['auth', ActiveAccount::class])->group(function () {
     Route::post('/basts/{bast}/evidence', [BastEvidenceController::class, 'store'])->middleware('throttle:20,1')->name('basts.evidence.store');
     Route::post('/basts/{bast}/evidence/photo', [BastEvidenceController::class, 'photo'])->middleware('throttle:20,1')->name('basts.evidence.photo');
     Route::get('/basts/{bast}/evidence/{evidence}', [BastEvidenceController::class, 'download'])->whereNumber('evidence')->name('basts.evidence.download');
+    Route::get('/basts/{bast}/evidence/{evidence}/preview', [BastEvidenceController::class, 'preview'])->whereNumber('evidence')->name('basts.evidence.preview');
     Route::get('/admin', [AdminController::class, 'index'])->name('admin');
     Route::get('/admin/bast-presets/{type}', [BastPresetController::class, 'index'])->whereIn('type', ['handover', 'return'])->name('admin.bast-presets.index');
     Route::get('/admin/bast-presets/{type}/create', [BastPresetController::class, 'create'])->whereIn('type', ['handover', 'return'])->name('admin.bast-presets.create');
     Route::post('/admin/bast-presets/{type}', [BastPresetController::class, 'save'])->whereIn('type', ['handover', 'return'])->name('admin.bast-presets.store');
     Route::get('/admin/bast-presets/{type}/standard/{scope}/preview', [BastPresetController::class, 'previewStandard'])->whereIn('type', ['handover', 'return'])->whereIn('scope', ['single', 'multiple'])->middleware('throttle:20,1')->name('admin.bast-presets.preview-standard');
     Route::match(['post', 'put'], '/admin/bast-presets/{type}/preview', [BastPresetController::class, 'previewForm'])->whereIn('type', ['handover', 'return'])->middleware('throttle:20,1')->name('admin.bast-presets.preview-form');
+    Route::match(['post', 'put'], '/admin/bast-presets/{type}/word/export', [BastPresetController::class, 'exportWord'])->whereIn('type', ['handover', 'return'])->middleware('throttle:20,1')->name('admin.bast-presets.word-export');
+    Route::match(['post', 'put'], '/admin/bast-presets/{type}/word/import/{preset?}', [BastPresetController::class, 'importWord'])->whereIn('type', ['handover', 'return'])->whereNumber('preset')->middleware('throttle:20,1')->name('admin.bast-presets.word-import');
+    Route::post('/admin/bast-presets/{type}/rich-word/import', [BastPresetController::class, 'importRichWord'])->whereIn('type', ['handover', 'return'])->middleware('throttle:20,1')->name('admin.bast-presets.rich-word-import');
     Route::get('/admin/bast-presets/{type}/{preset}/preview', [BastPresetController::class, 'preview'])->whereIn('type', ['handover', 'return'])->whereNumber('preset')->middleware('throttle:20,1')->name('admin.bast-presets.preview');
     Route::get('/admin/bast-presets/{type}/{preset}/edit', [BastPresetController::class, 'edit'])->whereIn('type', ['handover', 'return'])->whereNumber('preset')->name('admin.bast-presets.edit');
     Route::put('/admin/bast-presets/{type}/{preset}', [BastPresetController::class, 'save'])->whereIn('type', ['handover', 'return'])->whereNumber('preset')->name('admin.bast-presets.update');

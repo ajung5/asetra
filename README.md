@@ -1,8 +1,21 @@
-# Asetra v1.21.4
+# Asetra v1.23.0
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 **Workflow saat ini:** Persetujuan aplikasi untuk seluruh transaksi pending hanya dilakukan oleh pengelola aktif Unit Kerja pemilik aset. Pemegang aset dan penanggung jawab tetap menjadi pihak dokumen; riwayat transaksi selesai memakai skema persetujuan asal. Persetujuan aplikasi bukan TTE.
+
+## Pembaruan v1.23.0 — editor dokumen preset BAST/BAP
+
+- Admin dapat memilih Editor dokumen (Summernote Lite lokal) atau Redaksi standar. Template rich memakai satu dokumen A4 portrait, toolbar pasal, format, tabel, placeholder, gambar JPEG/PNG lokal dan page break. Contoh standar/pasal/pasal-lampiran dapat dimuat; konfirmasi diperlukan sebelum mengganti isi.
+- Word .docx maksimal 2 MB diimpor ke editor tanpa LibreOffice tambahan: body, format teks dasar, paragraf dan tabel. Header/footer, gambar, section/orientasi halaman, style kompleks dan penomoran otomatis tidak dipertahankan secara identik; rapikan di editor. Impor tidak menyimpan preset otomatis. Jalankan Preview PDF sebelum Simpan.
+- Placeholder nomor, tanggal, penyerah dan penerima wajib. Data tunggal tidak boleh dipakai pada multi-aset. Letakkan {daftar_aset} pada paragraf tersendiri atau pilih lampiran tabel landscape otomatis (tidak keduanya). Foto aset diaktifkan melalui checkbox; catatan memakai placeholder {catatan_lampiran} atau catatan pada lampiran tabel. Pilihan rich disimpan dalam snapshot dan tidak mengubah transaksi lama.
+- Signed PDF (TTE maupun scan) dapat dipreview di tab baru, dengan pemeriksaan akses dan SHA-256. File asli tetap byte-exact tanpa footer tambahan. Vendor Summernote Lite/jQuery lokal tanpa CDN; tidak ada migration atau npm build yang diperlukan. Bersihkan cache dan jalankan test setelah patch.
+
+## Pembaruan v1.22.0 — edit redaksi preset melalui Word dan preview arsip
+
+- Di Master Preset BAST/BAP, pilih Tambah/Edit, Unduh Word (.docx), edit kolom kanan pada tabel dengan Word/LibreOffice, lalu Muat redaksi Word, periksa preview PDF dan Simpan preset. Hanya teks lima bagian yang diimpor, bukan tata letak atau style Word. Pertahankan label dan placeholder; gunakan penomoran manual. Tidak memakai LibreOffice pada server untuk proses pertukaran redaksi ini.
+- Preview pada Arsip dokumen bertanda tangan tersedia di sebelah tombol Unduh dokumen. PDF asli tetap privat dan diverifikasi terhadap SHA-256 sebelum dikirim, tanpa perubahan byte. Footer otomatis hanya untuk salinan draf; PDF TTE atau scan tanda tangan basah menyimpan footer jika sudah terdapat pada file unggahan.
+- Tidak ada migration/dependensi baru. Setelah patch, bersihkan cache dan jalankan pengujian.
 
 ## Pembaruan v1.21.4 — foto BAST/BAP satu aset
 

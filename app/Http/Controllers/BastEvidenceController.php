@@ -37,6 +37,25 @@ class BastEvidenceController extends Controller {
         return redirect()->route('basts.show', $bast)->with('success', 'Foto dokumentasi berhasil disimpan.');
     }
 
+    public function preview(Request $request, Bast $bast, int $evidence)
+    {
+        Access::bast($request->user(), $bast);
+        $row = $bast->evidence()->where('kind', 'signed')->findOrFail($evidence);
+        abort_unless($row->mime === 'application/pdf', 404);
+        $bytes = BastDocuments::verifiedContent($row);
+        $name = ($bast->type === 'return' ? 'BAP' : 'BAST').'-'.$bast->id.'-signed.pdf';
+
+        return response($bytes, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$name.'"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Frame-Options' => 'SAMEORIGIN',
+            'Content-Security-Policy' => "default-src 'none'; frame-ancestors 'self'",
+            'Content-Length' => (string) strlen($bytes),
+        ]);
+    }
+
     public function download(Request $request, Bast $bast, int $evidence) {
         Access::bast($request->user(), $bast);
         $row = $bast->evidence()->whereIn('kind', ['signed', 'photo'])->findOrFail($evidence);

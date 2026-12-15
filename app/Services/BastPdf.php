@@ -10,6 +10,20 @@ final class BastPdf
 {
     public static function make(Bast $bast): PdfDocument|BastMergedPdf
     {
+        $rich = $bast->snapshot['draft_preset']['content'] ?? [];
+        if (($rich['format'] ?? null) === 'rich') {
+            $main = self::configure(Pdf::loadView('basts.rich-pdf', [
+                'bast' => $bast,
+                'html' => BastRichPreset::render($rich['html'], $bast),
+            ])->setPaper('a4', 'portrait'));
+            $main->getDomPDF()->getOptions()->setIsRemoteEnabled(false);
+            $main->getDomPDF()->getOptions()->setIsPhpEnabled(false);
+            $appendix = ! empty($rich['append_assets']) ? self::configure(Pdf::loadView('basts.pdf-appendix-document', [
+                'bast' => $bast, 'items' => $bast->assetsSnapshot(),
+            ])->setPaper('a4', 'landscape')) : null;
+            $photos = ! empty($rich['append_photos']) && BastPhotoAppendix::hasPhotos($bast);
+            return $appendix || $photos ? new BastMergedPdf($main, $appendix, $bast, $photos) : $main;
+        }
         $multi = count($bast->assetsSnapshot()) > 1;
         $main = self::configure(Pdf::loadView('basts.pdf', ['bast' => $bast, 'omitAppendix' => $multi])->setPaper('a4', 'portrait'));
         if (! $multi) {
