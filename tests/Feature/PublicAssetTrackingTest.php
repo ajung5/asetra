@@ -19,7 +19,7 @@ class PublicAssetTrackingTest extends TestCase
     {
         $opd = Opd::create(['name' => 'OPD Publik Contoh', 'address' => 'PRIVATE-ADDRESS-190']);
         $manager = User::create(['name' => 'PRIVATE-MANAGER-190', 'email' => 'manager190@example.test', 'password' => 'TestingPassword123', 'role' => 'user', 'functions' => ['manager'], 'opd_id' => $opd->id, 'active' => true]);
-        $holder = User::create(['name' => 'PRIVATE-HOLDER-190', 'email' => 'holder190@example.test', 'password' => 'TestingPassword123', 'role' => 'user', 'functions' => ['holder'], 'opd_id' => $opd->id, 'active' => true]);
+        $holder = User::create(['name' => 'PRIVATE-HOLDER-190', 'email' => 'holder190@example.test', 'nip' => '198101012010011002', 'position' => 'PRIVATE-POSITION-190', 'password' => 'TestingPassword123', 'role' => 'user', 'functions' => ['holder'], 'opd_id' => $opd->id, 'active' => true]);
         $asset = Asset::create(['uuid' => (string) Str::uuid(), 'inventory_id' => 'PUB-190', 'code' => '1.3.2.06.02.01.022', 'name' => 'Router <Test>', 'category' => 'Jaringan', 'brand' => 'MikroTik', 'model' => 'RB750Gr3', 'serial' => 'PRIVATE-SERIAL-190', 'imei' => 'PRIVATE-IMEI-190', 'acquired_at' => '2025-01-12', 'price' => 987654321, 'condition' => 'Baik', 'location' => 'PRIVATE-LOCATION-190', 'note' => 'PRIVATE-NOTE-190', 'opd_id' => $opd->id, 'holder_id' => $holder->id, 'unit' => 'Unit']);
         return [$asset, $manager, $holder];
     }
@@ -32,13 +32,14 @@ class PublicAssetTrackingTest extends TestCase
             ->assertSee($asset->code)->assertSee('MikroTik')->assertSee('RB750Gr3')->assertSee('2025')->assertSee('Unit Kerja pemilik')->assertSee('OPD Publik Contoh')
             ->assertSee('Serial Number')->assertSee('IMEI')
             ->assertViewHas('verification', fn ($verification) =>
-                $verification['fields']['Serial Number'] === str_repeat('•', strlen($asset->serial) - 4).substr($asset->serial, -4)
-                && $verification['fields']['IMEI'] === str_repeat('•', strlen($asset->imei) - 4).substr($asset->imei, -4))
+                $verification['fields']['Serial Number'] === $asset->serial
+                && $verification['fields']['IMEI'] === $asset->imei)
+            ->assertSee($asset->serial)->assertSee($asset->imei)
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
             ->assertHeader('Referrer-Policy', 'no-referrer')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
-        foreach (['PRIVATE-SERIAL-190', 'PRIVATE-IMEI-190', 'PRIVATE-LOCATION-190', 'PRIVATE-NOTE-190', 'PRIVATE-ADDRESS-190', 'PRIVATE-HOLDER-190', 'PRIVATE-MANAGER-190', 'holder190@example.test', '987654321', '987.654.321', '2025-01-12', 'Riwayat pengguna aset'] as $secret) {
+        foreach (['198101012010011002', 'PRIVATE-POSITION-190', 'PRIVATE-LOCATION-190', 'PRIVATE-NOTE-190', 'PRIVATE-ADDRESS-190', 'PRIVATE-HOLDER-190', 'PRIVATE-MANAGER-190', 'holder190@example.test', '987654321', '987.654.321', '2025-01-12', 'Riwayat pengguna aset'] as $secret) {
             $response->assertDontSee($secret);
         }
         $this->get(route('assets.show', $asset))->assertRedirect(route('login'));
@@ -61,9 +62,15 @@ class PublicAssetTrackingTest extends TestCase
         $asset->update(['serial' => 'AB12', 'imei' => '987']);
         $this->get(route('track', $asset->uuid))->assertOk()
             ->assertViewHas('verification', fn ($verification) =>
-                $verification['fields']['Serial Number'] === '••••'
-                && $verification['fields']['IMEI'] === '•••')
-            ->assertDontSee('AB12')->assertDontSee('987');
+                $verification['fields']['Serial Number'] === 'AB12'
+                && $verification['fields']['IMEI'] === '987')
+            ->assertSee('AB12')->assertSee('987');
+
+        $asset->update(['serial' => '0', 'imei' => '0']);
+        $this->get(route('track', $asset->uuid))->assertOk()
+            ->assertViewHas('verification', fn ($verification) =>
+                $verification['fields']['Serial Number'] === '0'
+                && $verification['fields']['IMEI'] === '0');
     }
 
     public function test_asset_coordinates_only_appear_on_operational_opted_in_qr_pages(): void

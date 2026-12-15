@@ -2,6 +2,15 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.23.8] - 2026-12-15
+
+- Tambahkan NIP dan jabatan sesuai Unit Kerja pengguna aktif pada card detail aset internal.
+- Tampilkan SN dan IMEI lengkap pada verifikasi QR publik; pertahankan pembatasan data internal, rate limit dan header keamanan.
+
+## [1.23.7] - 2026-12-15
+
+- Maksimalkan area informasi card Pengguna aset saat ini pada halaman detail dan dialog aset dengan tata letak responsif.
+
 ## [1.23.6] - 2026-12-15
 
 - Perbaiki kesalahan kompilasi Blade pada daftar BAST/BAP akibat pencampuran direktif PHP inline dan blok. Pertahankan ringkasan aset dan label Tanda Tangan Elektronik.

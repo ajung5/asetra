@@ -293,16 +293,11 @@ class AssetController extends Controller {
             if ($asset !== null) {
                 $showLocation = $asset->isOperational() && $asset->show_map_on_qr;
                 $location = $showLocation ? AssetCoordinates::currentOpd($asset) : null;
-                // Public tracking is unauthenticated: never disclose complete device identifiers.
-                $maskIdentifier = static function ($value): string {
+                // Public tracking intentionally exposes the allowlisted SN and IMEI in full.
+                // All user identities and other internal fields remain excluded.
+                $publicIdentifier = static function ($value): string {
                     $value = trim((string) $value);
-                    if ($value === '') {
-                        return '—';
-                    }
-                    $length = mb_strlen($value);
-                    return $length > 4
-                        ? str_repeat('•', $length - 4) . mb_substr($value, -4)
-                        : str_repeat('•', $length);
+                    return $value === '' ? '—' : $value;
                 };
                 $verification = [
                     'name' => $asset->name,
@@ -313,8 +308,8 @@ class AssetController extends Controller {
                         'Kode barang' => $asset->code,
                         'Merek' => $asset->brand ?: '—',
                         'Type' => $asset->model ?: '—',
-                        'Serial Number' => $maskIdentifier($asset->serial),
-                        'IMEI' => $maskIdentifier($asset->imei),
+                        'Serial Number' => $publicIdentifier($asset->serial),
+                        'IMEI' => $publicIdentifier($asset->imei),
                         'Tahun perolehan' => $asset->acquired_at?->year ?? '—',
                         'Unit Kerja pemilik' => $asset->opd?->name ?? '—',
                         ...($location ? ['Lokasi aset saat ini' => $location->name] : []),

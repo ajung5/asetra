@@ -111,10 +111,34 @@ class InventoryTest extends TestCase
         $this->post(route('assets.labels'), ['ids' => [$a->id]])->assertForbidden();
         $this->get(route('track', $a->uuid))->assertOk()->assertSee($a->inventory_id)
             ->assertSee('Serial Number')->assertSee('IMEI')
-            ->assertSee(str_repeat('•', strlen($a->serial) - 4).substr($a->serial, -4))
-            ->assertSee(str_repeat('•', strlen($a->imei) - 4).substr($a->imei, -4))
-            ->assertDontSee($a->serial)->assertDontSee($a->imei);
+            ->assertSee($a->serial)->assertSee($a->imei);
         $this->get(route('assets.show', $a))->assertForbidden();
+    }
+
+    public function test_current_holder_card_shows_responsive_fields_in_detail_and_fragment(): void
+    {
+        [$asset, $manager, $holder, $responsible] = $this->fixture();
+        $url = route('assets.show', $asset);
+        $fragment = route('assets.show', ['asset' => $asset, 'modal' => 1, 'fragment' => 1]);
+
+        $this->actingAs($manager)->get($url)->assertOk()
+            ->assertSee('class="asset-current-holder-grid"', false)
+            ->assertSee('Belum ada pengguna aktif.')->assertSee('Unit Kerja pemilik')
+            ->assertDontSee('<dt>NIP</dt>', false)->assertDontSee('<dt>Jabatan</dt>', false);
+        $this->get($fragment)->assertOk()->assertSee('class="asset-current-holder-grid"', false);
+
+        $workflow = app(BastWorkflow::class);
+        $bast = $workflow->create($manager, $this->data($asset, $manager, $holder, $responsible));
+        $workflow->approve($manager, $bast);
+
+        foreach ([$url, $fragment] as $detailUrl) {
+            $this->get($detailUrl)->assertOk()
+                ->assertSee('class="asset-current-holder-grid"', false)
+                ->assertSee($holder->name)->assertSee('Unit Kerja pengguna aktif')
+                ->assertSee('<dd>'.$holder->nip.'</dd>', false)
+                ->assertSee('<dd>'.$holder->position.'</dd>', false)
+                ->assertSee('Unit Kerja pemilik')->assertDontSee('Belum ada pengguna aktif.');
+        }
     }
 
     public function test_pages_filters_sort_labels_and_admin(): void

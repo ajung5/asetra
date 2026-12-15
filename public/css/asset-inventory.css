@@ -181,6 +181,41 @@
     }
 }
 
+/* Current holder: distribute the available card width across its visible fields. */
+.asetra-dark .asset-current-holder {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+.asetra-dark .asset-current-holder-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px 24px;
+    margin: 0;
+}
+.asetra-dark .asset-current-holder-grid > div {
+    flex: 1 1 max(220px, 28%);
+    min-width: 0;
+    max-width: 100%;
+}
+.asetra-dark .asset-current-holder-grid dt {
+    color: var(--dark-muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.asetra-dark .asset-current-holder-grid dd {
+    color: var(--dark-text);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    margin: 4px 0 0;
+    overflow-wrap: anywhere;
+}
+
 /* History has its own sizing; inventory's 1% checkbox column must not apply. */
 .asset-history-panel {
     margin-top: 2rem;

@@ -1,7 +1,10 @@
 @unless(request()->boolean('modal') && request()->boolean('fragment'))
     <link rel="stylesheet" href="{{ asset('css/asset-inventory.css') }}?v={{ config('asetra.version') }}">
 @endunless
-@php($canManage = auth()->user()->admin() || auth()->user()->hasFunctionInOpd('manager', (int) $asset->opd_id))
+@php
+    $canManage = auth()->user()->admin() || auth()->user()->hasFunctionInOpd('manager', (int) $asset->opd_id);
+    $currentHolderOpdId = $asset->holderOpdId();
+@endphp
 <div class="asset-detail-head">
     <div class="asset-detail-identity">
         <p class="asset-detail-inventory-id">{{ $asset->inventory_id }}</p>
@@ -23,15 +26,32 @@
         @endif
     </div>
 </div>
-<section class="panel mb-6">
-    <h2 class="text-xl font-semibold mb-4">Pengguna aset saat ini</h2>
-    @if($asset->holder_id)
-        <p class="font-semibold">{{ $asset->holder?->name ?? 'Pengguna tidak ditemukan' }}</p>
-        <p class="text-sm text-slate-500">Unit Kerja pengguna aktif: {{ App\Models\Opd::find($asset->holderOpdId())?->name ?? '—' }}</p>
-    @else
-        <p>Belum ada pengguna aktif.</p>
-    @endif
-    <p class="text-sm text-slate-500 mt-2">Unit Kerja pemilik: {{ $asset->opd->name }}</p>
+<section class="panel mb-6 asset-current-holder" aria-labelledby="asset-current-holder-title">
+    <h2 id="asset-current-holder-title" class="text-xl font-semibold mb-4">Pengguna aset saat ini</h2>
+    <dl class="asset-current-holder-grid">
+        <div>
+            <dt>Nama pengguna</dt>
+            <dd>{{ $asset->holder_id ? ($asset->holder?->name ?? 'Pengguna tidak ditemukan') : 'Belum ada pengguna aktif.' }}</dd>
+        </div>
+        @if($asset->holder_id)
+            <div>
+                <dt>NIP</dt>
+                <dd>{{ $asset->holder?->nip ?: '—' }}</dd>
+            </div>
+            <div>
+                <dt>Jabatan</dt>
+                <dd>{{ $asset->holder?->positionForOpd((int) $currentHolderOpdId) ?: '—' }}</dd>
+            </div>
+            <div>
+                <dt>Unit Kerja pengguna aktif</dt>
+                <dd>{{ App\Models\Opd::find($currentHolderOpdId)?->name ?? '—' }}</dd>
+            </div>
+        @endif
+        <div>
+            <dt>Unit Kerja pemilik</dt>
+            <dd>{{ $asset->opd->name }}</dd>
+        </div>
+    </dl>
 </section>
 <div class="grid lg:grid-cols-[1fr_240px] gap-6">
     <section class="panel grid md:grid-cols-3 gap-6">

@@ -1,8 +1,17 @@
-# Asetra v1.23.6
+# Asetra v1.23.8
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 **Workflow saat ini:** Persetujuan aplikasi untuk seluruh transaksi pending hanya dilakukan oleh pengelola aktif Unit Kerja pemilik aset. Pemegang aset dan penanggung jawab tetap menjadi pihak dokumen; riwayat transaksi selesai memakai skema persetujuan asal. Persetujuan aplikasi bukan TTE.
+
+## Pembaruan v1.23.8 — identitas pengguna dan verifikasi QR
+
+- Card Pengguna aset saat ini menambahkan NIP dan jabatan sesuai Unit Kerja pengguna aktif. Informasi tersebut hanya ditampilkan pada detail internal yang sudah dilindungi akses.
+- Verifikasi aset publik melalui QR menampilkan Serial Number dan IMEI lengkap sebagai bagian dari allowlist. Detail pengguna, NIP, jabatan, harga, dan riwayat tetap privat. Siapa pun yang memiliki URL QR dapat membaca SN dan IMEI tanpa login; pengelola perlu memastikan klasifikasi dan persetujuan publikasi data.
+
+## Pembaruan v1.23.7 — card pengguna aset saat ini
+
+- Nama pengguna, Unit Kerja pengguna aktif, dan Unit Kerja pemilik ditata berdampingan menggunakan seluruh lebar card jika ruang tersedia, dan otomatis tersusun ulang pada layar sempit. Berlaku pada detail aset langsung dan dialog inventaris; data dan alur transaksi tidak berubah.
 
 ## Pembaruan v1.23.6 — perbaikan kompilasi Blade daftar transaksi
 
@@ -517,7 +526,7 @@ Tes: `php artisan test --filter=PurgeDemoDataTest`.
 - The same UUID produces the same QR URL regardless of request host or `APP_URL`. The UI refuses to generate printable labels when the permanent origin is missing/invalid. Configuration validation checks syntax, not DNS/TLS reachability. Do not print until scanning a sample from a phone against production succeeds. Keep the host short enough for QR readability.
 - **Deployment:** point permanent DNS hostname to the production service, install a valid TLS certificate, and serve the application at the origin root (with `/track/{uuid}` and `/images/subang.png` accessible). Alternatively keep the permanent host online and configure a temporary HTTP 302/307 redirect of `/track/{uuid}` to the same path on the actual production application. Preserve the UUID path exactly, use a fixed administrator-configured destination (never a user-supplied target), and do not cache the redirect. At each migration keep the QR hostname reachable, update DNS/reverse proxy/redirect, retain HTTPS and preserve all asset UUIDs when moving the database. Keep `ASETRA_TRACKING_URL` unchanged. Set `APP_DEBUG=false` on public production. Apply `php artisan config:clear` (or rebuild config cache according to deployment procedure). Rate limit forwarded clients correctly at a trusted reverse proxy; avoid trusting arbitrary forwarded headers.
 - Legacy QR with an old reachable hostname can continue working if that hostname still serves or redirects `/track/{uuid}`. Previously printed `localhost`/private-IP QR cannot be rewritten by an application update; reprint once, or manually extract its UUID and open the corresponding permanent URL. A lost/uncontrolled hostname cannot be rescued by code. Moving the application without moving/preserving the database UUIDs does not preserve tracking.
-- Public `/track/{uuid}` is read-only, 60 requests/minute per Laravel throttle identity, returns limited fields only: name, inventory ID, goods code, brand, type, acquisition year, owning Unit Kerja and active/nonactive registration status. No serial number, IMEI, price, location, user identity, history or BAST. Unknown/invalid UUID returns a generic 404. UUIDs are identifiers, not secrets or authentication credentials. Do not include confidential information in the publicly displayed master-data fields. Confirm publication approval/data classification before exposing the service. Noindex and no-store headers are defense in depth, not access control; anyone who has the URL can read the public data. Public verification confirms a registry record, not physical authenticity or proof of ownership. Private detail, exports, label printing, lifecycle, BAST and mutations retain their original access checks.
+- Public `/track/{uuid}` is read-only, 60 requests/minute per Laravel throttle identity, returns limited fields only: name, inventory ID, goods code, brand, type, full serial number and IMEI, acquisition year, owning Unit Kerja, active/nonactive registration status, and current Unit Kerja location/map when enabled for an operational asset. No price, internal room/location, user identity (including NIP and position), history or BAST. Unknown/invalid UUID returns a generic 404. UUIDs are identifiers, not secrets or authentication credentials. Do not include confidential information in the publicly displayed master-data fields. Confirm publication approval/data classification before exposing the service. Noindex and no-store headers are defense in depth, not access control; anyone who has the URL can read the public data. Public verification confirms a registry record, not physical authenticity or proof of ownership. Private detail, exports, label printing, lifecycle, BAST and mutations retain their original access checks.
 - No schema migration, UUID regeneration, DB reset or change to the 70 x 40 mm label geometry. New unit/feature cases cover host independence, invalid origin, public/private boundary, nonactive/missing records, rate limiting and legacy regression semantics. Full PHPUnit remains mandatory.
 
 ## v1.9.1 — Terminologi Unit Kerja

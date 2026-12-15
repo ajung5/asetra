@@ -53,7 +53,8 @@ class CrossOpdHandoverTest extends TestCase
         $this->assertSame($owner->id,$asset->fresh()->opd_id);
         $this->assertSame($recipient->id,$asset->fresh()->holder_id);
         $this->assertSame($target->id,$asset->fresh()->holderOpdId());
-        $this->actingAs($recipient)->get(route('assets.show',$asset))->assertOk()->assertSee('Penerima');
+        $this->actingAs($recipient)->get(route('assets.show',$asset))->assertOk()->assertSee('Penerima')
+            ->assertSee('<dt>Jabatan</dt>', false)->assertSee('<dd>Plt. Camat</dd>', false);
         $this->get(route('assets.edit',$asset))->assertForbidden();
         $this->get(route('assets.show',$unrelated))->assertForbidden();
         $this->get(route('basts.show',$b))->assertOk()->assertSee('Unit Kerja pengguna');
