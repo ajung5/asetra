@@ -78,7 +78,8 @@ class BastDocumentsReportTest extends TestCase
         $snapshot = $bast->snapshot;
         $approvals = $bast->approvals;
         $this->actingAs($outsider)->post(route('basts.evidence.store',$bast), $this->payload())->assertForbidden();
-        $this->actingAs($secondManager)->get(route('basts.show',$bast))->assertOk()->assertSee('name="signed_pdf"',false);
+        $this->actingAs($secondManager)->get(route('basts.show',$bast))->assertOk()->assertSee('name="signed_pdf"',false)
+            ->assertSee('Tanda Tangan Elektronik</option>', false)->assertDontSee('>TTE</option>', false);
         $this->post(route('basts.evidence.store',$bast), array_replace($this->payload(), ['signed_pdf'=>UploadedFile::fake()->createWithContent('wrong.pdf','not a PDF')]))->assertSessionHasErrors('signed_pdf');
         $this->assertDatabaseCount('bast_evidence',0);
         $file = $this->pdf();
@@ -174,6 +175,7 @@ class BastDocumentsReportTest extends TestCase
             ->assertSee('data-label="Arsip" class="bast-archive-cell"', false)
             ->assertSee('bast-cell-stack', false)->assertSee('bast-badge-label', false)
             ->assertSee('js/bast-table-layout.js', false)
+            ->assertSee('class="bast-asset-first asetra-clip-two"', false)->assertDontSee('class="bast-asset-more"', false)
             ->assertSee('>Done</span>', false)->assertSee('>Not uploaded</span>', false)
             ->assertDontSee('<small class="asetra-cell-note">Persetujuan', false);
         $this->get(route('basts.returns'))->assertOk()->assertSee('DOC-RETURN')->assertDontSee('DOC-HANDOVER')->assertSee('>Uploaded</span>', false)
@@ -181,6 +183,7 @@ class BastDocumentsReportTest extends TestCase
             ->assertSee('data-label="Arsip" class="bast-archive-cell"', false)
             ->assertSee('bast-cell-stack', false)->assertSee('bast-badge-label', false)
             ->assertSee('js/bast-table-layout.js', false)
+            ->assertSee('class="bast-asset-first asetra-clip-two"', false)->assertDontSee('class="bast-asset-more"', false)
             ->assertSee('>Done</span>', false)->assertDontSee('<small class="asetra-cell-note">Persetujuan', false);
         $this->get(route('basts.returns',['document'=>'missing']))->assertOk()->assertDontSee('DOC-RETURN');
         $this->get(route('basts.returns',['from'=>'2025-02-03']))->assertOk()->assertDontSee('DOC-RETURN');

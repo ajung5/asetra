@@ -258,6 +258,44 @@ class BastPresetTest extends TestCase
         $this->assertStringContainsString('PRESET-B', $appendix);
     }
 
+    public function test_transaction_list_blade_compiles_to_valid_php(): void
+    {
+        $compiled = app('blade.compiler')->compileString(
+            file_get_contents(resource_path('views/basts/index.blade.php'))
+        );
+
+        $this->assertNotEmpty(token_get_all($compiled, TOKEN_PARSE));
+    }
+
+    public function test_transaction_lists_summarize_multi_asset_rows_and_keep_details_complete(): void
+    {
+        extract($this->fixture());
+        $c = $a->replicate();
+        $c->uuid = (string) Str::uuid();
+        $c->inventory_id = 'PRESET-C';
+        $c->name = 'Barang PRESET-C';
+        $c->save();
+        $payload['asset_ids'] = [$b->id, $c->id];
+
+        $this->actingAs($manager)->post(route('basts.store'), $payload)->assertSessionHasNoErrors()->assertRedirect();
+        $handover = Bast::sole();
+        $this->get(route('basts.index'))->assertOk()
+            ->assertSee('Barang PRESET-A')->assertSee('+2 aset lainnya')->assertSee('Unit Preset')
+            ->assertSee('class="bast-asset-more" href="'.route('basts.show', $handover).'"', false)
+            ->assertSee('PRESET-A · PRESET-B · …')->assertDontSee('Barang PRESET-B')->assertDontSee('PRESET-C');
+        $this->get(route('basts.show', $handover))->assertOk()
+            ->assertSee('Barang PRESET-A')->assertSee('Barang PRESET-B')->assertSee('Barang PRESET-C');
+        $this->post(route('basts.approve', $handover), ['confirmation' => 1])->assertRedirect();
+        $this->post(route('basts.store'), [...$payload, 'type' => 'return', 'number' => 'BAP/RINGKAS', 'occurred_at' => '2025-02-02'])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $return = Bast::where('number', 'BAP/RINGKAS')->sole();
+        $this->get(route('basts.returns'))->assertOk()
+            ->assertSee('Barang PRESET-A')->assertSee('+2 aset lainnya')->assertSee('Unit Preset')
+            ->assertSee('class="bast-asset-more" href="'.route('basts.show', $return).'"', false)
+            ->assertSee('PRESET-A · PRESET-B · …')->assertDontSee('Barang PRESET-B')->assertDontSee('PRESET-C');
+        $this->get(route('basts.show', $return))->assertOk()->assertSee('Barang PRESET-C');
+    }
+
     public function test_multi_asset_appendix_follows_signatures_and_single_asset_stays_inline(): void
     {
         extract($this->fixture());

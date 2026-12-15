@@ -1,7 +1,9 @@
 @extends('layout')
 @section('content')
     <link rel="stylesheet" href="{{ asset('css/bast-management.css') }}?v={{ config('asetra.version') }}">
-    @php($admin = auth()->user()->admin())
+    @php
+        $admin = auth()->user()->admin();
+    @endphp
     <div class="dark-hero">
         <div>
             <p class="dark-eyebrow">Asetra / {{ $type === 'return' ? 'Pengembalian' : 'Serah Terima' }}</p>
@@ -74,10 +76,16 @@
                 </tr></thead>
                 <tbody>
                     @forelse($basts as $b)
+                        @php
+                            $items = array_values($b->assetsSnapshot());
+                            $assetCount = count($items);
+                            $firstItem = $items[0] ?? [];
+                            $visibleItems = array_slice($items, 0, 2);
+                        @endphp
                         <tr>
                             @if ($admin)
                                 <td data-label="Pilih" class="asetra-choice-col">
-                                    @if (!$b->signed_document_exists && !$b->draft_document_exists && count($b->assetsSnapshot()) === 1)
+                                    @if (!$b->signed_document_exists && !$b->draft_document_exists && $assetCount === 1)
                                         <input type="checkbox" class="!w-auto" name="ids[]" value="{{ $b->id }}"
                                             aria-label="Pilih BAST {{ $b->number }}">
                                     @else<span title="Arsip dilindungi">—</span>@endif
@@ -85,10 +93,22 @@
                             @endif
                             <td data-label="BAST"><a class="asetra-record-name" href="{{ route('basts.show', $b) }}">{{ $b->number }}</a>
                                 <small class="asetra-cell-note">{{ $b->type === 'return' ? 'Pengembalian' : 'Serah terima' }} · {{ $b->occurred_at->format('d-m-Y') }}</small></td>
-                            <td data-label="Aset"><strong>{{ implode(' · ', array_column($b->assetsSnapshot(), 'name')) }}</strong>
-                                <small class="asetra-cell-note asetra-clip-two">{{ $b->snapshot['holder_opd']['name'] ?? ($b->snapshot['opd']['name'] ?? '—') }}</small></td>
-                            <td data-label="ID Aset / IMEI"><div><strong>{{ implode(' · ', array_column($b->assetsSnapshot(), 'inventory_id')) }}</strong>
-                                <small class="asetra-cell-note">IMEI {{ implode(' · ', array_map(fn($a) => $a['imei'] ?? '—', $b->assetsSnapshot())) }}</small></div></td>
+                            <td data-label="Aset">
+                                <div class="bast-asset-cell-content">
+                                    <strong class="bast-asset-first asetra-clip-two" title="{{ $firstItem['name'] ?? '—' }}">{{ $firstItem['name'] ?? '—' }}</strong>
+                                    @if ($assetCount > 1)
+                                        <a class="bast-asset-more" href="{{ route('basts.show', $b) }}"
+                                            aria-label="Lihat {{ $assetCount - 1 }} aset lainnya pada {{ $b->number }}">+{{ $assetCount - 1 }} aset lainnya</a>
+                                    @endif
+                                    <small class="asetra-cell-note asetra-clip-two">{{ $b->snapshot['holder_opd']['name'] ?? ($b->snapshot['opd']['name'] ?? '—') }}</small>
+                                </div>
+                            </td>
+                            <td data-label="ID Aset / IMEI">
+                                <div class="bast-asset-cell-content">
+                                    <strong>{{ implode(' · ', array_map(fn($item) => $item['inventory_id'] ?? '—', $visibleItems)) }}{{ $assetCount > 2 ? ' · …' : '' }}</strong>
+                                    <small class="asetra-cell-note">IMEI {{ implode(' · ', array_map(fn($item) => $item['imei'] ?? '—', $visibleItems)) }}{{ $assetCount > 2 ? ' · …' : '' }}</small>
+                                </div>
+                            </td>
                             <td data-label="Status" class="bast-status-cell">
                                 <div class="bast-cell-stack">
                                     <span class="dark-pill bast-cell-badge {{ $b->status === 'completed' ? 'green' : ($b->status === 'pending' ? 'amber' : ($b->status === 'cancelled' ? 'red' : 'grey')) }}">
@@ -108,7 +128,7 @@
                                 </div>
                             </td>
                             <td data-label="Aksi"><div class="asetra-row-actions"><a class="btn" href="{{ route('basts.show', $b) }}">Detail</a>
-                                @if ($admin && !$b->signed_document_exists && !$b->draft_document_exists && count($b->assetsSnapshot()) === 1)
+                                @if ($admin && !$b->signed_document_exists && !$b->draft_document_exists && $assetCount === 1)
                                     <button type="button" class="btn bast-danger" data-bast-single="{{ $b->id }}"
                                         aria-label="Hapus BAST {{ $b->number }}">Hapus</button>
                                 @endif

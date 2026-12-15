@@ -30,6 +30,29 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* Compact transaction summaries; one value wrapper also preserves the mobile card grid. */
+.asetra-dark .asetra-bast-table .bast-asset-cell-content {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+.asetra-dark .asetra-bast-table .bast-asset-first {
+    overflow-wrap: anywhere;
+}
+.asetra-dark .asetra-bast-table .bast-asset-more {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 4px;
+    color: var(--dark-blue);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    overflow-wrap: anywhere;
+}
+
 /* Keep pills compact and on one line whenever their own cell has enough room. */
 .asetra-dark .asetra-bast-table .bast-cell-stack {
     display: flex;

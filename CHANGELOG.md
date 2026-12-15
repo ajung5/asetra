@@ -2,6 +2,15 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.23.6] - 2026-12-15
+
+- Perbaiki kesalahan kompilasi Blade pada daftar BAST/BAP akibat pencampuran direktif PHP inline dan blok. Pertahankan ringkasan aset dan label Tanda Tangan Elektronik.
+
+## [1.23.5] - 2026-12-15
+
+- Ringkas kolom Aset dan Unit Kerja serta ID Aset / IMEI untuk transaksi multi-aset pada daftar serah terima dan pengembalian. Tautan jumlah aset lainnya membuka detail lengkap.
+- Perjelas label pilihan TTE pada form unggah menjadi Tanda Tangan Elektronik tanpa mengubah nilai internal atau workflow.
+
 ## [1.23.4] - 2026-12-15
 
 - Maksimalkan lebar informasi setiap aset pada detail BAST/BAP, termasuk ID aset, IMEI, nomor seri, dan jumlah foto. Unit Kerja tetap responsif tanpa mengubah data atau alur transaksi.

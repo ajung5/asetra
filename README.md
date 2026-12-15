@@ -1,8 +1,17 @@
-# Asetra v1.23.4
+# Asetra v1.23.6
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 **Workflow saat ini:** Persetujuan aplikasi untuk seluruh transaksi pending hanya dilakukan oleh pengelola aktif Unit Kerja pemilik aset. Pemegang aset dan penanggung jawab tetap menjadi pihak dokumen; riwayat transaksi selesai memakai skema persetujuan asal. Persetujuan aplikasi bukan TTE.
+
+## Pembaruan v1.23.6 — perbaikan kompilasi Blade daftar transaksi
+
+- Gunakan bentuk blok PHP Blade secara konsisten agar pemrosesan @php tidak mengambil markup dan direktif perulangan di antara dua blok. Perbaikan berlaku untuk daftar serah terima dan pengembalian; ringkasan aset dan label jenis tanda tangan versi 1.23.5 dipertahankan.
+
+## Pembaruan v1.23.5 — ringkasan daftar transaksi
+
+- Daftar serah terima dan pengembalian menampilkan nama aset pertama (maksimal dua baris), tautan +N aset lainnya untuk transaksi multi-aset, serta Unit Kerja. ID Aset / IMEI meringkas dua aset pertama; detail transaksi tetap menampilkan seluruh aset.
+- Pilihan jenis tanda tangan saat unggah arsip menggunakan label Tanda Tangan Elektronik; nilai internal tte dan proses penyimpanan PDF asli tidak berubah.
 
 ## Pembaruan v1.23.4 — detail aset transaksi
 

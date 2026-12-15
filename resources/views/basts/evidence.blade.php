@@ -44,7 +44,7 @@
             @csrf
             <label>Jenis tanda tangan<select name="signature_type" required>
                     <option value="">Pilih jenis tanda tangan</option>
-                    <option value="tte" @selected(old('signature_type') === 'tte')>TTE</option>
+                    <option value="tte" @selected(old('signature_type') === 'tte')>Tanda Tangan Elektronik</option>
                     <option value="wet" @selected(old('signature_type') === 'wet')>Tanda tangan basah</option>
                 </select></label>
             <label>Dokumen PDF bertanda tangan (wajib)<input type="file" name="signed_pdf"
