@@ -2,6 +2,10 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.23.1] - 2026-12-15
+
+- Perbaiki tumpang tindih badge Status dan Arsip pada tabel daftar serah terima serta pengembalian. Label membungkus sesuai lebar kolom dan catatan persetujuan tetap berada di bawah status pada tampilan desktop maupun mobile. Tidak mengubah status, data arsip, atau alur transaksi.
+
 ## [1.23.0] - 2026-12-15
 
 - Tambah editor dokumen master preset BAST/BAP dengan Summernote Lite 0.9.1 dan jQuery 3.7.1 lokal, toolbar format, pasal, placeholder, page break, gambar lokal dan lampiran otomatis.

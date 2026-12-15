@@ -167,8 +167,14 @@ class BastDocumentsReportTest extends TestCase
         $this->actingAs($manager)->post(route('basts.evidence.store',$return), array_replace($this->payload(), ['signature_type'=>'wet','signed_pdf'=>$this->scanPdf(),'photo'=>$this->photo()]))->assertRedirect();
         $this->assertNull($asset->fresh()->holder_id);
         $this->assertDatabaseCount('bast_evidence',2);
-        $this->actingAs($secondManager)->get(route('basts.index'))->assertOk()->assertSee('Serah Terima')->assertSee('DOC-HANDOVER')->assertDontSee('DOC-RETURN');
-        $this->get(route('basts.returns'))->assertOk()->assertSee('DOC-RETURN')->assertDontSee('DOC-HANDOVER')->assertSee('Dokumen sudah diunggah');
+        $this->actingAs($secondManager)->get(route('basts.index'))->assertOk()->assertSee('Serah Terima')->assertSee('DOC-HANDOVER')->assertDontSee('DOC-RETURN')
+            ->assertSee('data-label="Status" class="bast-status-cell"', false)
+            ->assertSee('data-label="Arsip" class="bast-archive-cell"', false)
+            ->assertSee('bast-cell-stack', false)->assertSee('bast-badge-label', false);
+        $this->get(route('basts.returns'))->assertOk()->assertSee('DOC-RETURN')->assertDontSee('DOC-HANDOVER')->assertSee('Dokumen sudah diunggah')
+            ->assertSee('data-label="Status" class="bast-status-cell"', false)
+            ->assertSee('data-label="Arsip" class="bast-archive-cell"', false)
+            ->assertSee('bast-cell-stack', false)->assertSee('bast-badge-label', false);
         $this->get(route('basts.returns',['document'=>'missing']))->assertOk()->assertDontSee('DOC-RETURN');
         $this->get(route('basts.returns',['from'=>'2025-02-03']))->assertOk()->assertDontSee('DOC-RETURN');
         $csv = $this->get(route('basts.report',['type'=>'return','from'=>'2025-02-01','to'=>'2025-02-28']))->assertOk()->streamedContent();

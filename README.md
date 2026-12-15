@@ -1,8 +1,12 @@
-# Asetra v1.23.0
+# Asetra v1.23.1
 
 Aplikasi manajemen aset Unit Kerja dengan Laravel 13, Blade, Tailwind CSS, QR, dan PDF BAST.
 
 **Workflow saat ini:** Persetujuan aplikasi untuk seluruh transaksi pending hanya dilakukan oleh pengelola aktif Unit Kerja pemilik aset. Pemegang aset dan penanggung jawab tetap menjadi pihak dokumen; riwayat transaksi selesai memakai skema persetujuan asal. Persetujuan aplikasi bukan TTE.
+
+## Pembaruan v1.23.1 — perataan daftar BAST/BAP
+
+- Badge pada kolom Status dan Arsip di daftar serah terima serta pengembalian dibatasi pada ruang kolom masing-masing. Teks panjang membungkus, catatan persetujuan tetap satu grup dengan status, dan isi kartu mobile tidak bertumpuk. Tidak ada migration atau perubahan alur persetujuan.
 
 ## Pembaruan v1.23.0 — editor dokumen preset BAST/BAP
 
