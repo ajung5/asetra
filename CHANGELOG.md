@@ -2,6 +2,10 @@
 
 Riwayat perubahan Asetra. Versi mengikuti Semantic Versioning.
 
+## [1.23.2] - 2026-12-15
+
+- Ringkas badge Status dan Arsip pada daftar serah terima dan pengembalian dengan label bahasa Inggris. Pertahankan ukuran font, gunakan satu baris jika muat dan wrapping jika tidak; hapus catatan jumlah persetujuan dari daftar tanpa mengubah workflow.
+
 ## [1.23.1] - 2026-12-15
 
 - Perbaiki tumpang tindih badge Status dan Arsip pada tabel daftar serah terima serta pengembalian. Label membungkus sesuai lebar kolom dan catatan persetujuan tetap berada di bawah status pada tampilan desktop maupun mobile. Tidak mengubah status, data arsip, atau alur transaksi.

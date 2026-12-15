@@ -170,11 +170,14 @@ class BastDocumentsReportTest extends TestCase
         $this->actingAs($secondManager)->get(route('basts.index'))->assertOk()->assertSee('Serah Terima')->assertSee('DOC-HANDOVER')->assertDontSee('DOC-RETURN')
             ->assertSee('data-label="Status" class="bast-status-cell"', false)
             ->assertSee('data-label="Arsip" class="bast-archive-cell"', false)
-            ->assertSee('bast-cell-stack', false)->assertSee('bast-badge-label', false);
-        $this->get(route('basts.returns'))->assertOk()->assertSee('DOC-RETURN')->assertDontSee('DOC-HANDOVER')->assertSee('Dokumen sudah diunggah')
+            ->assertSee('bast-cell-stack', false)->assertSee('bast-badge-label', false)
+            ->assertSee('>Done</span>', false)->assertSee('>Not uploaded</span>', false)
+            ->assertDontSee('<small class="asetra-cell-note">Persetujuan', false);
+        $this->get(route('basts.returns'))->assertOk()->assertSee('DOC-RETURN')->assertDontSee('DOC-HANDOVER')->assertSee('>Uploaded</span>', false)
             ->assertSee('data-label="Status" class="bast-status-cell"', false)
             ->assertSee('data-label="Arsip" class="bast-archive-cell"', false)
-            ->assertSee('bast-cell-stack', false)->assertSee('bast-badge-label', false);
+            ->assertSee('bast-cell-stack', false)->assertSee('bast-badge-label', false)
+            ->assertSee('>Done</span>', false)->assertDontSee('<small class="asetra-cell-note">Persetujuan', false);
         $this->get(route('basts.returns',['document'=>'missing']))->assertOk()->assertDontSee('DOC-RETURN');
         $this->get(route('basts.returns',['from'=>'2025-02-03']))->assertOk()->assertDontSee('DOC-RETURN');
         $csv = $this->get(route('basts.report',['type'=>'return','from'=>'2025-02-01','to'=>'2025-02-28']))->assertOk()->streamedContent();

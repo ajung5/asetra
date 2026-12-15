@@ -92,19 +92,18 @@
                             <td data-label="Status" class="bast-status-cell">
                                 <div class="bast-cell-stack">
                                     <span class="dark-pill bast-cell-badge {{ $b->status === 'completed' ? 'green' : ($b->status === 'pending' ? 'amber' : ($b->status === 'cancelled' ? 'red' : 'grey')) }}">
-                                        <span class="bast-badge-label">{{ App\Services\BastReport::STATUS[$b->status] ?? $b->status }}</span>
+                                        <span class="bast-badge-label">{{ ['pending' => 'Pending', 'completed' => 'Done', 'cancelled' => 'Canceled'][$b->status] ?? 'Unknown' }}</span>
                                     </span>
-                                    <small class="asetra-cell-note">Persetujuan {{ $b->approvalCount() }}/{{ count($b->signerSlots()) }}</small>
                                 </div>
                             </td>
                             <td data-label="Arsip" class="bast-archive-cell">
                                 <div class="bast-cell-stack">
                                     @if ($b->signed_document_exists)
-                                        <span class="dark-pill bast-cell-badge green"><span class="bast-badge-label">Dokumen sudah diunggah</span></span>
+                                        <span class="dark-pill bast-cell-badge green"><span class="bast-badge-label">Uploaded</span></span>
                                     @elseif($b->status === 'completed')
-                                        <span class="dark-pill bast-cell-badge amber"><span class="bast-badge-label">Belum diunggah</span></span>
+                                        <span class="dark-pill bast-cell-badge amber"><span class="bast-badge-label">Not uploaded</span></span>
                                     @else
-                                        <span class="dark-pill bast-cell-badge grey"><span class="bast-badge-label">Belum selesai</span></span>
+                                        <span class="dark-pill bast-cell-badge grey"><span class="bast-badge-label">Not ready</span></span>
                                     @endif
                                 </div>
                             </td>
